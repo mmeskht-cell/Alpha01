@@ -223,14 +223,14 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not await actions([["alpha_next_day","NEXT_DAY"],["alpha_prepare_day","DAY_PREP"],["alpha_open","OPEN_IDLE"]]): return false
 	if not await serve_until("alpha_service_g04_return_d3"): return false
 	var before_return: Dictionary = host.session.snapshot()
-	if not await click_navigation(host,"visitor_papers") or not await click("b2_service_deliver","CUSTOMER_ACTIVE"): return false
+	if not await click_navigation(host,"visitor_papers") or not await click("b2_service_deliver","CUSTOMER_EXIT"): return false
 	var delivered: Dictionary = host.session.snapshot()
 	if not check(delivered.items.W002S.owner_id=="G04" and delivered.items.W002S.custodian_id=="G04"
 		and delivered.items.W002S.provenance_id==before.items.W002S.provenance_id
 		and delivered.wallets.player.VKC==before_return.wallets.player.VKC+40
 		and delivered.wallets.G04.VKC==before_return.wallets.G04.VKC-40
 		and delivered.ledger==before_return.ledger,"actual paid return transfers only the contracted fee and custody"): return false
-	if not await actions([["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"]]): return false
+	if not await click("alpha_ack_exit","OPEN_IDLE"): return false
 	var final: Dictionary = host.session.snapshot()
 	if not await click_navigation(host,"ledger") or not await click_navigation(host,"folio_inbound") or not await click_navigation(host,"service_service_w002s"): return false
 	var paid := host.find_child("section_body_3",true,false) as Label

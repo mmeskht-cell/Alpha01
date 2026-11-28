@@ -333,7 +333,7 @@ func english_reading_route(resolution: Vector2i) -> bool:
 	if not check(acquired.revision==before.revision+1 and not pixels.is_empty(),"one real F5 lens drop acquires the observed pixels"): return false
 	if not await click_navigation(host,"apply_tool"): return false
 	if not check(host.session.snapshot()==acquired and displayed_surface_pixels()==pixels,"reapplying a known lens is free and keeps the same pixels"): return false
-	if not await click_navigation(host,"notes") or not comparison_controls_fit(): return false
+	if not await click_navigation(host,"notes") or not await comparison_controls_fit(): return false
 	await capture("f5_menu_surface_comparison_"+str(resolution.y)+"_en",resolution)
 	await release_host()
 	if not await open_f5(directory,"en"): return false
