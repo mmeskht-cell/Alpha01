@@ -453,14 +453,14 @@ func _intro_scene() -> void:
 		# Only actual adopted portraits can be used; never substitute a different actor.
 		var portrait := counter_portraits.get(str(line.speaker)) as Texture2D
 		if portrait!=null:
-			pic(portrait,946,45,310,340).name = "intro_actor"
+			pic(portrait,946,45,310,280).name = "intro_actor"
 		if _intro_page==3 and intro_step_index>0:
 			if r2_phone_art!=null:
-				pic(r2_phone_art,504,220,272,168).name = "intro_phone"
+				pic(r2_phone_art,504,155,272,168).name = "intro_phone"
 			else:
-				_prop(interaction,"phone",Rect2(504,220,272,168)).name = "intro_phone"
+				_prop(interaction,"phone",Rect2(504,155,272,168)).name = "intro_phone"
 	var beat: Array = captions[BEATS[_intro_page]]
-	var panel_top := 409 if staged else 337
+	var panel_top := 337
 	var frame := paper(56,panel_top,1168,697-panel_top,Color("#1c1b18f2"))
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rule := paper(82,panel_top+14,1116,2,Color("#a38660"))

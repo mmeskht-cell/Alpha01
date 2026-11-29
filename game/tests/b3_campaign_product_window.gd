@@ -81,6 +81,7 @@ func intro_reading_witness(size: Vector2i,beat: int,step: int,opening: Dictionar
 		and scroll.get_global_rect().has_area() and body.position.y>=heading.position.y+heading.size.y
 		and body.size.y>=body.get_combined_minimum_size().y and host.session.snapshot()==opening,
 		"approved localized intro beat keeps readable text and state "+str(beat)): return false
+	if not check(scroll.get_global_rect().encloses(body.get_global_rect()),"whole staged utterance is visible without scrolling at the selected reading size"): return false
 	for id: String in ["intro_motion","intro_mute","intro_skip","intro_next"]:
 		var target := host.find_child(id,true,false) as Button
 		if not check(target!=null and target.size.y>=44 and root.get_visible_rect().encloses(target.get_global_rect())
@@ -202,6 +203,10 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	if not await click("alpha_open","OPEN_IDLE"): return false
 	if not await click("alpha_next_customer","CUSTOMER_ENTER") or not await click("alpha_ack_entry","CUSTOMER_ACTIVE"): return false
 	if not check(host.session.alpha_view().active.id=="alpha_marcus_intro" and visible_action("alpha_contract_decline"),"intro hands off to the real first supply agreement without automatic acceptance"): return false
+	var agreement := host.find_child("alpha_contract_rad1_first",true,false) as Label
+	var accept := host.find_child("alpha_contract_accept",true,false) as Button
+	var decline := host.find_child("alpha_contract_decline",true,false) as Button
+	if not check(agreement!=null and accept!=null and decline!=null and agreement.text.contains("Marcus · Terms offered" if prefs.language=="en" else "마르쿠스 · 제안받음") and agreement.text.contains("RAD-1 supply agreement" if prefs.language=="en" else "RAD-1 공급 계약") and accept.text==("Accept terms" if prefs.language=="en" else "조건 수락") and decline.text==("Decline" if prefs.language=="en" else "거절"),"actual supply terms and both choices follow the selected locale"): return false
 	await capture("campaign_intro_live_contract_"+str(size.y),size)
 	if not await actions([["alpha_contract_decline","CUSTOMER_ACTIVE"],["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"],["alpha_next_customer","CUSTOMER_ENTER"]]): return false
 	if not check(host.session.alpha_view().active.actor_id=="G01" and host.standing_actor.is_visible_in_tree() and visible_action("counter_subtitle"),"first real customer appears and speaks at the counter"): return false
