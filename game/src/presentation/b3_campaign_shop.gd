@@ -4,6 +4,9 @@ const Campaign = preload("res://src/content/b3_integrated_campaign_seed.gd")
 const Slots = preload("res://src/content/b3_campaign_slots.gd")
 var campaign_save_root := Slots.ROOT
 
+func _staged_intro_enabled() -> bool:
+	return true
+
 func _slot() -> String:
 	return Slots.KEY
 

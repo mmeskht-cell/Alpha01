@@ -20,5 +20,102 @@
     "It’s time to hear Marcus’s supply terms."
   ],
   "g01": "Do you buy things here?",
-  "reply": "Let’s see what you have."
+  "reply": "Let’s see what you have.",
+  "stages": {
+    "port": [
+      {
+        "speaker": "narrator",
+        "name": "Kravensk",
+        "text": "2032. Kravensk, Republic of Velska. A port city that once held 1.12 million people."
+      },
+      {
+        "speaker": "news",
+        "name": "May 17 · Incident announcement",
+        "text": "An incident at the central research complex has been announced."
+      },
+      {
+        "speaker": "news",
+        "name": "July 27 · Medical transfer notice",
+        "text": "Medical transfers suspended after further clashes."
+      },
+      {
+        "speaker": "news",
+        "name": "August 1 · Evacuation notice",
+        "text": "General evacuation halted. Around 20,000 people remain."
+      }
+    ],
+    "ledger": [
+      {
+        "speaker": "record",
+        "name": "July 26 · Final ledger",
+        "text": "Stock: zero. Outstanding contracts closed out. Shop closed."
+      },
+      {
+        "speaker": "record",
+        "name": "July 28 · Transfer notice",
+        "text": "Transfer approval revoked."
+      },
+      {
+        "speaker": "sister",
+        "name": "Sister · Earlier message",
+        "text": "Call me when you leave. I've got the room ready."
+      },
+      {
+        "speaker": "narrator",
+        "name": "August to October",
+        "text": "Transfers did not resume. Living expenses and treatment drew down what money was left."
+      }
+    ],
+    "clinic": [
+      {
+        "speaker": "record",
+        "name": "October 31 · Medical record",
+        "text": "Alexei Barin, 38. PCDS, commonly called Grey Disease. One dose of RAD-1 on hand."
+      },
+      {
+        "speaker": "ian",
+        "name": "Ian",
+        "text": "With the dose you have, we can suppress the symptoms for about five days. I can't promise another supply after that."
+      },
+      {
+        "speaker": "record",
+        "name": "Medicine envelope · Contact",
+        "text": "Marcus. RAD-1 suppresses the disease; it is not a cure."
+      },
+      {
+        "speaker": "thought",
+        "name": "Alexei",
+        "text": "I need money for more."
+      }
+    ],
+    "shutter": [
+      {
+        "speaker": "narrator",
+        "name": "Opening preparations",
+        "text": "The shutter rises. Empty shelves, inspection tools. 180 VKC and 0 USD remain."
+      },
+      {
+        "speaker": "sora",
+        "name": "Sora · Call",
+        "text": "Are you open? I sent someone over who wants to sell you something."
+      },
+      {
+        "speaker": "alexei",
+        "name": "Alexei",
+        "text": "All right."
+      },
+      {
+        "speaker": "sora",
+        "name": "Sora · Call",
+        "text": "I'm glad you opened again."
+      }
+    ],
+    "counter": [
+      {
+        "speaker": "thought",
+        "name": "Alexei",
+        "text": "It's time to hear Marcus's supply terms."
+      }
+    ]
+  }
 }

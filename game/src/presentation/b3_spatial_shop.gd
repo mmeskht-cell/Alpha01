@@ -92,6 +92,7 @@ var provisional_amount: int = 1
 var captions: Dictionary
 var intro_shutter_seen := false
 var intro_scroll_offset := 0
+var intro_step_index := 0
 var drawer := ""
 var zoom := false
 var reverse := false
@@ -374,16 +375,49 @@ func _intro_captions() -> Dictionary:
 	for key: String in ["g01","reply"]:
 		var line: Variant = translated.get(key)
 		if line is String and not line.is_empty(): base[key] = line
+	# Never carry Korean staged dialogue into a translated page on validation failure.
+	if _valid_intro_stages(translated.get("stages")):
+		base["stages"] = translated.stages
+	else:
+		base.erase("stages")
 	return base
 
+func _staged_intro_enabled() -> bool:
+	# Legacy F5 reference profiles keep the historical five-page witness.
+	return false
+
+func _valid_intro_stages(stages: Variant) -> bool:
+	if not stages is Dictionary or stages.size()!=BEATS.size(): return false
+	for key: String in BEATS:
+		var rows: Variant = stages.get(key)
+		if not rows is Array or rows.is_empty() or rows.size()>8: return false
+		for row: Variant in rows:
+			if not row is Dictionary or row.size()!=3: return false
+			if row.get("speaker","") not in ["narrator","news","record","sister","ian","thought","sora","alexei"]: return false
+			for field: String in ["name","text"]:
+				var value: Variant = row.get(field)
+				if not value is String or value.strip_edges().is_empty() or value.length()>256: return false
+	return true
+
+func _intro_sequence() -> Array:
+	if not _staged_intro_enabled(): return []
+	var stages: Variant = captions.get("stages",{})
+	if not _valid_intro_stages(stages): return []
+	return stages[BEATS[_intro_page]]
+
 func intro_next() -> void:
-	if _intro_page == BEATS.size()-1:
+	var sequence := _intro_sequence()
+	if intro_step_index+1<sequence.size():
+		intro_step_index += 1
+	elif _intro_page == BEATS.size()-1:
 		intro_skip()
+		return
 	else:
 		_intro_page += 1
-		intro_scroll_offset = 0
-		sound.local_page()
-		refresh()
+		intro_step_index = 0
+	intro_scroll_offset = 0
+	sound.local_page()
+	refresh()
 
 func _intro_scene() -> void:
 	match _intro_page:
@@ -405,18 +439,32 @@ func _intro_scene() -> void:
 			var lift := shutter.create_tween()
 			lift.tween_property(shutter,"position:y",-420,0.65)
 			lift.tween_callback(shutter.queue_free)
+	var sequence := _intro_sequence()
+	var staged := not sequence.is_empty()
+	var line: Dictionary = sequence[intro_step_index] if staged else {}
 	if _intro_page in [1,2]: _intro_insert(_intro_page==1)
+	if staged:
+		# Only actual adopted portraits can be used; never substitute a different actor.
+		var portrait := counter_portraits.get(str(line.speaker)) as Texture2D
+		if portrait!=null:
+			pic(portrait,946,45,310,340).name = "intro_actor"
+		if _intro_page==3 and intro_step_index>0:
+			if r2_phone_art!=null:
+				pic(r2_phone_art,504,220,272,168).name = "intro_phone"
+			else:
+				_prop(interaction,"phone",Rect2(504,220,272,168)).name = "intro_phone"
 	var beat: Array = captions[BEATS[_intro_page]]
-	var frame := paper(56,337,1168,360,Color("#1c1b18f2"))
+	var panel_top := 409 if staged else 337
+	var frame := paper(56,panel_top,1168,697-panel_top,Color("#1c1b18f2"))
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rule := paper(82,351,1116,2,Color("#a38660"))
+	var rule := paper(82,panel_top+14,1116,2,Color("#a38660"))
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var scroll := ScrollContainer.new()
 	scroll.name = "intro_reading"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.focus_mode = Control.FOCUS_ALL
-	place(scroll,90,365,1095,234)
+	place(scroll,90,panel_top+28,1095,599-(panel_top+28))
 	scroll.set_deferred("scroll_vertical",intro_scroll_offset)
 	scroll.get_v_scroll_bar().value_changed.connect(func(value:float)->void:
 		if scroll.is_inside_tree(): intro_scroll_offset = roundi(value))
@@ -425,9 +473,14 @@ func _intro_scene() -> void:
 	page.add_theme_constant_override("separation",8)
 	scroll.add_child(page)
 	var heading := _board_line(page,"intro_heading",str(beat[0]),true)
-	heading.add_theme_font_size_override("font_size",roundi(28.0*reading_scale/100.0))
+	heading.add_theme_font_size_override("font_size",roundi((17.0 if staged else 28.0)*reading_scale/100.0))
 	heading.add_theme_color_override("font_color",Color("#eddbba"))
-	var body := _board_line(page,"intro_body",str(beat[1]))
+	if staged:
+		var speaker := _board_line(page,"intro_speaker",str(line.name),true)
+		speaker.set_meta("speaker_id",str(line.speaker))
+		speaker.add_theme_font_size_override("font_size",roundi(20.0*reading_scale/100.0))
+		speaker.add_theme_color_override("font_color",Color("#e9b97f"))
+	var body := _board_line(page,"intro_body",str(line.text) if staged else str(beat[1]))
 	body.add_theme_font_size_override("font_size",roundi(18.0*reading_scale/100.0))
 	body.add_theme_constant_override("line_spacing",5)
 	body.add_theme_color_override("font_color",Color("#efebe2"))
@@ -436,7 +489,10 @@ func _intro_scene() -> void:
 	_intro_action("intro_motion",motion,Rect2(90,626,221,48),_toggle_counter_motion)
 	_intro_action("intro_mute",mute,Rect2(321,626,199,48),_toggle_counter_sound)
 	_intro_action("intro_skip",_counter_copy("건너뛰기","Skip intro"),Rect2(778,626,183,48),intro_skip)
-	var next := _counter_copy("개점 준비","Prepare to open") if _intro_page==BEATS.size()-1 else _counter_copy("다음","Next")
+	if staged:
+		var progress := words("%d/5 · %d/%d"%[_intro_page+1,intro_step_index+1,sequence.size()],536,632,222,38,13)
+		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var next := _counter_copy("개점 준비","Prepare to open") if _intro_page==BEATS.size()-1 and intro_step_index+1>=sequence.size() else _counter_copy("다음","Next")
 	_intro_action("intro_next",next,Rect2(974,626,211,48),intro_next,true)
 
 func _intro_insert(ledger: bool) -> void:
@@ -446,6 +502,10 @@ func _intro_insert(ledger: bool) -> void:
 	var sheet := _desk_paper("file" if ledger else "intake",Rect2(135,54,810,264))
 	var title := _counter_copy("크라벤스크   /   중고상점 영업부","Kravensk   /   Secondhand Shop Ledger") if ledger else _counter_copy("크라벤스크   /   진료 기록","Kravensk   /   Medical Record")
 	var inscription := _counter_copy("7.26   재고 0   /   미결 정리\n7.28   이송 승인 취소","July 26   Stock: 0\nOutstanding contracts closed out\nJuly 28   Transfer approval revoked") if ledger else _counter_copy("10.31   알렉세이 바린 · 38세\nRAD-1   1회분","October 31   Alexei Barin · age 38\nRAD-1   One dose")
+	if _staged_intro_enabled() and ledger and intro_step_index==0:
+		inscription = _counter_copy("7.26   재고 0   /   미결 정리","July 26   Stock: 0\nOutstanding contracts closed out")
+	elif _staged_intro_enabled() and ledger and intro_step_index==1:
+		inscription = _counter_copy("7.28   이송 승인 취소","July 28   Transfer approval revoked")
 	_intro_paper_label(sheet,"intro_insert_title",title,Rect2(34,17,735,64),18)
 	_intro_paper_label(sheet,"intro_insert_body",inscription,Rect2(34,86,735,153),16)
 
@@ -632,6 +692,10 @@ func _rebuild_stage() -> void:
 			command_button("alpha_close",_counter_copy("영업 마감","Close shop"),1010,580,205)
 		"CUSTOMER_ENTER":
 			_desk_action("alpha_ack_entry",str(captions.reply) if visit=="visit_g01" else _counter_copy("어서 오세요","Come in"),Rect2(514,451,250,44),func()->void: _submit("alpha_ack_entry")).flat = true
+			if visit=="visit_g01":
+				_counter_caption(str(captions.g01),str(v.active.actor_id))
+			elif str(v.active.get("actor_id","")).begins_with("G") or v.active.get("actor_id","")=="alpha_broker":
+				_counter_caption(CounterDialogue.situation("entry_greeting",str(v.active.actor_id),counter_language,_speech_scope(v)),str(v.active.actor_id))
 		"CUSTOMER_EXIT":
 			_desk_action("alpha_ack_exit",_counter_copy("손님 배웅","See customer out"),CUSTOMER_EXIT_ACTION,func()->void: _submit("alpha_ack_exit")).flat = true
 			var records: Array = session.snapshot().ledger
@@ -639,7 +703,7 @@ func _rebuild_stage() -> void:
 			var paid_items: bool = not records.is_empty() and records.back().visit_id==visit and not records.back().get("root_ids",[]).is_empty()
 			if paid_items and v.npc_context.get("current_offer",{}).get("response","")=="accepted":
 				speech_key = "exit_purchase" if records.back().to=="player" else "exit_delivered"
-			_counter_caption(CounterDialogue.situation(speech_key,str(v.active.get("actor_id","")),counter_language),str(v.active.get("actor_id","")))
+			_counter_caption(CounterDialogue.situation(speech_key,str(v.active.get("actor_id","")),counter_language,_speech_scope(v)),str(v.active.get("actor_id","")))
 			if not records.is_empty() and records.back().visit_id==visit:
 				var receipt: Dictionary = records.back()
 				var docket := _desk_paper("receipt",Rect2(817,449,391,144))
@@ -1554,21 +1618,30 @@ func _evidence_hand(v: Dictionary,a: Dictionary) -> void:
 		var face_stamp := _counter_copy("제시 예정","Attached") if marked else _counter_copy("내 관찰","Private")
 		if card.public_active: face_stamp = _counter_copy("공개 · 재제시","Shared · resend") if marked else _counter_copy("공개됨","Shared")
 		elif card.get("ever_disclosed",false) and not marked: face_stamp = _counter_copy("철회함","Withdrawn")
-		var caption := face_stamp+"\n"+fact
-		var note := _r2_action("fact_"+slot,caption,Rect2(35+(index-first)*width,610+((index-first)%2)*5,width-7,89),func()->void:
+		# Keep the full fact in the tooltip and the observation book, and give
+		# the physical card a bounded, measured face instead of overflowing it.
+		var rect := Rect2(35+(index-first)*width,605,width-7,102)
+		var note := _r2_action("fact_"+slot,"",rect,func()->void:
 			_submit("alpha_card_toggle",{"slot":slot,"selected":not marked}))
-		_mark_evidence_card(note,"marked" if marked else ("shown" if card.public_active else "card"))
+		var points := roundi(14.0*reading_scale/100.0)
+		note.add_theme_font_size_override("font_size",points)
 		note.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.autowrap_mode = TextServer.AUTOWRAP_OFF
+		note.clip_text = true
 		note.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var caption := _bounded_card_face(note.get_theme_font("font"),points,face_stamp,fact,rect.size)
+		note.text = caption
+		note.size = rect.size
+		_mark_evidence_card(note,"marked" if marked else ("shown" if card.public_active else "card"))
 		note.tooltip_text = stamp+"\n"+_observation_line(card)
 		motion_subjects["card_"+slot] = note
 		note.set_drag_forwarding(func(_at:Vector2)->Variant:
 			var preview := Button.new()
 			preview.text = caption
 			preview.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			preview.add_theme_font_size_override("font_size",roundi(16.0*reading_scale/100.0))
+			preview.autowrap_mode = TextServer.AUTOWRAP_OFF
+			preview.clip_text = true
+			preview.add_theme_font_size_override("font_size",points)
 			preview.custom_minimum_size = note.size*stage.scale
 			preview.position = -preview.custom_minimum_size*0.5
 			preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1582,6 +1655,31 @@ func _evidence_hand(v: Dictionary,a: Dictionary) -> void:
 			hand_page = (hand_page+1)%(last_page+1)
 			refresh())
 		more.tooltip_text = _counter_copy("감정 카드 %d/%d","Evidence cards %d/%d")%[hand_page+1,last_page+1]
+
+func _bounded_card_face(font: Font,points: int,stamp: String,fact: String,extent: Vector2) -> String:
+	var available := extent.x-24.0
+	var budget := maxi(1,mini(2,floori((extent.y-8.0)/font.get_height(points))-1))
+	var lines: Array[String] = []
+	var remaining := fact.replace("\n"," ").strip_edges()
+	while not remaining.is_empty() and lines.size()<budget:
+		var count := 0
+		while count<remaining.length() and font.get_string_size(remaining.left(count+1),HORIZONTAL_ALIGNMENT_LEFT,-1,points).x<=available:
+			count += 1
+		if count==0: break
+		if count==remaining.length():
+			lines.append(remaining)
+			remaining = ""
+			break
+		if lines.size()==budget-1:
+			while count>0 and font.get_string_size(remaining.left(count)+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,points).x>available:
+				count -= 1
+			lines.append(remaining.left(count).strip_edges()+"…")
+			break
+		var split := remaining.left(count).rfind(" ")
+		if split>0: count = split
+		lines.append(remaining.left(count).strip_edges())
+		remaining = remaining.substr(count).strip_edges()
+	return stamp+"\n"+"\n".join(lines)
 
 func _mark_evidence_card(button: Button,form: String) -> void:
 	var sheet := button.get_node_or_null("NotePaper") as PaperProp
@@ -1652,14 +1750,22 @@ func _open_offer_basis() -> void:
 	drawer_scroll = 0
 	open_drawer("notes")
 
+func _speech_scope(v: Dictionary) -> String:
+	var actor := str(v.active.get("actor_id",""))
+	if not actor.begins_with("G") and actor!="alpha_broker": return ""
+	# Public visit identity and actual submitted offer count. Private inspections
+	# and opening drawers cannot change the sentence or select a new variant.
+	return str(v.active.get("id",""))+"/"+str(v.appraisal.get("offers",[]).size())
+
 func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 	var a: Dictionary = v.appraisal
 	var actor := str(v.active.actor_id)
 	var public_context: Dictionary = v.get("npc_context",{})
+	var speech_scope := _speech_scope(v)
 	if not counter_reply.is_empty() and (a.is_empty() or counter_step==CounterStep.PRESENTED or papers_open): return counter_reply
 	if a.get("accepted",{}).is_empty() and not purposes.is_empty():
 		if papers_open or (counter_step==CounterStep.PRESENTED and public_context.get("current_offer",{}).is_empty()):
-			return CounterDialogue.situation("purpose_"+purposes[0],actor,counter_language)
+			return CounterDialogue.situation("purpose_"+purposes[0],actor,counter_language,speech_scope)
 	if a.is_empty():
 		var original := _b2_npc_line(v)
 		return original if not original.is_empty() else _text(v.active.purpose_key)
@@ -1671,19 +1777,19 @@ func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 			# Only acknowledge a previous encounter if it actually happened.
 			var prior_visit := CampaignCatalog.visit_id(item_id,false)
 			if state.alpha_shop.outcomes.get(prior_visit,"")=="departed":
-				return CounterDialogue.bid("catalog_retry",int(v.customer_bid_vkc),actor,counter_language)
+				return CounterDialogue.bid("catalog_retry",int(v.customer_bid_vkc),actor,counter_language,speech_scope)
 		if public_context.get("prior",{}).get("outcome","")=="departed":
-			return CounterDialogue.bid("bid_return",int(v.customer_bid_vkc),actor,counter_language)
-		return CounterDialogue.bid("bid_open",int(v.customer_bid_vkc),actor,counter_language)
+			return CounterDialogue.bid("bid_return",int(v.customer_bid_vkc),actor,counter_language,speech_scope)
+		return CounterDialogue.bid("bid_open",int(v.customer_bid_vkc),actor,counter_language,speech_scope)
 	if v.has("customer_ask_vkc") and public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty():
-		return CounterDialogue.bid("catalog_ask",int(v.customer_ask_vkc),actor,counter_language)
+		return CounterDialogue.bid("catalog_ask",int(v.customer_ask_vkc),actor,counter_language,speech_scope)
 	if counter_step==CounterStep.NEGOTIATION and public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty():
 		# Contextual transition, not a repeat of the opening purpose or a fabricated quote.
 		return _counter_copy("어느 정도로 생각하세요?","What price did you have in mind?")
 	if r2_room_active and v.active.id=="visit_g01":
 		if public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty() and public_context.get("prior",{}).is_empty():
 			return str(captions.g01)
-	return CounterDialogue.line(public_context,bool(a.we_buy),actor,counter_language)
+	return CounterDialogue.line(public_context,bool(a.we_buy),actor,counter_language,speech_scope)
 
 
 func _counter_caption(speech: String,actor: String) -> void:
@@ -3606,7 +3712,7 @@ func _submit(kind: String,payload: Dictionary={}) -> void:
 	feedback_copy = _committed_caption(kind,cash_moved)
 	var reply: String = {"alpha_service_accept":"service_accepted","alpha_service_decline":"request_declined","alpha_service_deliver":"service_delivered","alpha_service_return_unpaid":"service_returned","alpha_commission_accept":"commission_accepted","alpha_commission_decline":"request_declined","alpha_commission_deliver":"commission_delivered","alpha_fx_trade":"paper_settled","week_pledge":"paper_settled","alpha_contract_accept":"commission_accepted","alpha_contract_decline":"request_declined"}.get(kind,"")
 	if not reply.is_empty() and session.alpha_view().phase=="CUSTOMER_ACTIVE":
-		counter_reply = CounterDialogue.situation(reply,str(session.alpha_view().active.actor_id),counter_language)
+		counter_reply = CounterDialogue.situation(reply,str(session.alpha_view().active.actor_id),counter_language,_speech_scope(session.alpha_view()))
 		refresh()
 	else:
 		_show_committed_caption()

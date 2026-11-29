@@ -70,12 +70,14 @@ func verify_title_settings(size: Vector2i,location: String,locale: String) -> bo
 	var focus := root.gui_get_focus_owner()
 	return check(focus!=null and focus.name=="menu_settings","return from settings restores the previous menu action")
 
-func intro_reading_witness(size: Vector2i,beat: int,opening: Dictionary,expected: Array) -> bool:
+func intro_reading_witness(size: Vector2i,beat: int,step: int,opening: Dictionary,expected: Array,line: Dictionary) -> bool:
 	var scroll := host.find_child("intro_reading",true,false) as ScrollContainer
 	var heading := host.find_child("intro_heading",true,false) as Label
 	var body := host.find_child("intro_body",true,false) as Label
-	if not check(host._intro and host._intro_page==beat and scroll!=null and heading!=null and body!=null
-		and heading.text==expected[beat] and body.text.contains("\n" if beat!=4 else ".")
+	var speaker := host.find_child("intro_speaker",true,false) as Label
+	if not check(host._intro and host._intro_page==beat and host.intro_step_index==step and scroll!=null and heading!=null and body!=null and speaker!=null
+		and heading.text==expected[beat] and body.text==line.text and speaker.text==line.name and speaker.get_meta("speaker_id","")==line.speaker
+		and speaker.position.y>=heading.position.y+heading.size.y and body.position.y>=speaker.position.y+speaker.size.y
 		and scroll.get_global_rect().has_area() and body.position.y>=heading.position.y+heading.size.y
 		and body.size.y>=body.get_combined_minimum_size().y and host.session.snapshot()==opening,
 		"approved localized intro beat keeps readable text and state "+str(beat)): return false
@@ -106,7 +108,9 @@ func intro_reading_witness(size: Vector2i,beat: int,opening: Dictionary,expected
 					"actual intro inscription line fits without horizontal clipping"): return false
 			if not check(inscription.get_combined_minimum_size().y<=inscription.size.y,
 				"actual intro inscription fits vertically"): return false
-	await capture("campaign_intro_"+str(beat)+"_"+str(size.y)+"_"+host.counter_language,size)
+	if beat==3 and step>0:
+		if not check(visible_action("intro_phone"),"Sora communication uses the counter phone prop"): return false
+	await capture("campaign_intro_"+str(beat)+"_"+str(step)+"_"+str(size.y)+"_"+host.counter_language,size)
 	return true
 
 func verify_feedback_geometry(expected: String) -> bool:
@@ -184,10 +188,26 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	if not await click_navigation(host,"intro_motion"): return false
 	if not check(host.reduce_motion and not host.sound.diagnostic_view().motion and not TitlePreferences.read(Slots.preferences_path(location)).motion,"intro reduced motion restored on disk"): return false
 	var headings := ["크라벤스크 항만 기록","7.26  마지막 장부","10.31  진료 기록","11.1  08:00    EXIT NOT INCLUDED","카운터 위의 약속"] if prefs.language=="ko" else ["Kravensk Port Records","July 26 · Final Ledger","October 31 · Medical Record","November 1 · 08:00 · EXIT NOT INCLUDED","An Agreement at the Counter"]
+	var intro_catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/alpha_b3/spatial_intro_"+str(prefs.language)+".json"))
+	var beats := ["port","ledger","clinic","shutter","counter"]
+	var expected_speakers := [["narrator","news","news","news"],["record","record","sister","narrator"],["record","ian","record","thought"],["narrator","sora","alexei","sora"],["thought"]]
 	for beat in range(5):
-		if not await intro_reading_witness(size,beat,initial,headings): return false
-		if not await click_navigation(host,"intro_next"): return false
+		var authored: Array = intro_catalog.stages[beats[beat]]
+		if not check(authored.size()==expected_speakers[beat].size(),"approved scene has its complete authored sequence"): return false
+		for step in range(authored.size()):
+			if not check(authored[step].speaker==expected_speakers[beat][step],"approved speaker order remains intact"): return false
+			if not await intro_reading_witness(size,beat,step,initial,headings,authored[step]): return false
+			if not await click_navigation(host,"intro_next"): return false
+	if not check(not host._intro and host.session.snapshot()==initial,"all 17 staged lines preserve exact opening state"): return false
 	if not await click("alpha_open","OPEN_IDLE"): return false
+	if not await click("alpha_next_customer","CUSTOMER_ENTER") or not await click("alpha_ack_entry","CUSTOMER_ACTIVE"): return false
+	if not check(host.session.alpha_view().active.id=="alpha_marcus_intro" and visible_action("alpha_contract_decline"),"intro hands off to the real first supply agreement without automatic acceptance"): return false
+	await capture("campaign_intro_live_contract_"+str(size.y),size)
+	if not await actions([["alpha_contract_decline","CUSTOMER_ACTIVE"],["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"],["alpha_next_customer","CUSTOMER_ENTER"]]): return false
+	if not check(host.session.alpha_view().active.actor_id=="G01" and host.standing_actor.is_visible_in_tree() and visible_action("counter_subtitle"),"first real customer appears and speaks at the counter"): return false
+	await capture("campaign_intro_live_customer_"+str(size.y),size)
+	if not await click("alpha_ack_entry","CUSTOMER_ACTIVE"): return false
+	if not await actions([["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"]]): return false
 	var settings_revision: int = host.session.snapshot().revision
 	if not await click_navigation(host,"preferences") or not await click_navigation(host,"mute"): return false
 	if not check(AudioServer.is_bus_mute(0) and AudioServer.is_bus_mute(sfx_bus) and not host.sound.diagnostic_view().sound

@@ -89,6 +89,13 @@ func _initialize() -> void:
 		var live_pixels := _pixels(observed)
 		check("visible current marks "+family,not pristine.is_empty() and live_pixels.size()==pristine.size() and live_pixels!=pristine)
 		var previous := pristine
+		var severe_reference := Surface.reference_sample(family,2)
+		var primary_only := severe_reference.duplicate(true)
+		primary_only.erase("secondary")
+		check("material-specific secondary marks change reference pixels "+family,severe_reference.has("secondary") and _pixels(severe_reference)!=_pixels(primary_only))
+		var strong := Surface.observed([{"slot":"wear_detail","value":"82"}],"wear_detail",42,typed)
+		var weak := Surface.observed([{"slot":"wear_detail","value":"10"}],"wear_detail",42,typed)
+		check("acquired wear controls added marks without inferred family "+family,strong.has("secondary") and not weak.has("secondary") and strong.secondary.overlay!=strong.overlay and str(strong.secondary.overlay).begins_with(family+"_wear_"))
 		for grade in range(3):
 			var pixels := _pixels(Surface.reference_sample(family,grade))
 			check("distinct pixels for reference %s grade %d"%[family,grade],pixels.size()==pristine.size() and pixels!=previous)

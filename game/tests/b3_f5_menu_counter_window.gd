@@ -186,6 +186,14 @@ func negotiation_geometry(resolution: Vector2i) -> bool:
 		for prior: Rect2 in occupied:
 			if not check(not prior.intersects(bounds),"negotiation targets have separate hit areas: "+id): return false
 		occupied.append(bounds)
+	var card := host.find_child("fact_wear_detail",true,false) as Button
+	if not check(card!=null and card.autowrap_mode==TextServer.AUTOWRAP_OFF and not card.tooltip_text.is_empty(),"evidence face has bounded copy and full fact tooltip"): return false
+	var font := card.get_theme_font("font")
+	var points := card.get_theme_font_size("font_size")
+	var face_lines := card.text.split("\n")
+	if not check(font.get_height(points)*face_lines.size()<=card.size.y-4.0,"evidence face line height fits the physical card"): return false
+	for line: String in face_lines:
+		if not check(font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x<=card.size.x-16.0,"evidence face line fits without clipping"): return false
 	var before: Dictionary = host.session.snapshot()
 	if not await click_navigation(host,"notes"): return false
 	var book := host.find_child("r2_reference_desk",true,false) as Control

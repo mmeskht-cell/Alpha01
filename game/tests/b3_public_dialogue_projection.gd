@@ -69,5 +69,24 @@ func _initialize() -> void:
 	check(not Dialogue.validate(missing),"required dialogue missing is rejected")
 	check(Dialogue.bid("bid_open",123).contains("123 VKC"),"public quote renders actual amount")
 	check(Dialogue.subject("f3_part_a")=="모듈 A 관찰","public civilian component topic retained")
+	var en_catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/alpha_b3/dialogue_en.json"))
+	check(Dialogue.validate(en_catalog),"expanded English dialogue catalog schema valid")
+	for actor: String in ["G01","G02","G03","G04","G05","G06","G07","G08","G09","G10","G11","G12"]:
+		for language: String in ["ko","en"]:
+			var variants := {}
+			var stable := true
+			var quote_valid := true
+			for index in range(24):
+				var scope := "visit_"+str(index)+"/0"
+				var spoken := Dialogue.line({},true,actor,language,scope)
+				variants[spoken] = true
+				stable = stable and not spoken.is_empty() and spoken==Dialogue.line({},true,actor,language,scope)
+				quote_valid = quote_valid and Dialogue.bid("catalog_ask",123,actor,language,scope).contains("123 VKC")
+			check(stable and quote_valid,"stable scoped wording and actual public quote")
+			check(variants.size()>1,"same actor can speak differently on distinct visits")
+	var scoped := {"current_offer":{"response":"declined","public_slots":["material_detail"]}}
+	var scoped_secret := scoped.duplicate(true)
+	scoped_secret["private_reading"]="SECRET"
+	check(Dialogue.line(scoped,true,"G03","ko","visit_1/2")==Dialogue.line(scoped_secret,true,"G03","ko","visit_1/2"),"scoped speech ignores private evidence")
 	print("B3_PUBLIC_DIALOGUE: ",checks," checks, ",failures," failures")
 	quit(1 if failures>0 else 0)

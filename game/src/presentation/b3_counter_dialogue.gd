@@ -67,34 +67,39 @@ static func _rows(key: String, actor_id: String, language: String) -> Array:
 	var catalog := _data(language)
 	return catalog.get("actor_lines",{}).get(actor_id,{}).get(key,catalog.get("lines",{}).get(key,[]))
 
-static func _say(key: String, actor_id: String, topic: String, language: String) -> String:
+## Scope is a public visit/utterance identity, never private state or refresh count.
+static func _variant(key: String, actor_id: String, count: int, language: String, scope: String) -> int:
+	if scope.is_empty() or count<=1: return voice(actor_id,count,language)
+	return (voice(actor_id,count,language)+ (actor_id+"/"+key+"/"+scope).sha256_text().left(6).hex_to_int())%count
+
+static func _say(key: String, actor_id: String, topic: String, language: String, scope: String = "") -> String:
 	var rows: Array = _rows(key,actor_id,language)
 	if rows.is_empty(): return ""
-	return str(rows[voice(actor_id,rows.size(),language)]).replace("{topic}",topic)
+	return str(rows[_variant(key,actor_id,rows.size(),language,scope)]).replace("{topic}",topic)
 
-static func situation(key: String, actor_id: String, language: String = "ko") -> String:
-	return _say(key,actor_id,"",language)
+static func situation(key: String, actor_id: String, language: String = "ko", scope: String = "") -> String:
+	return _say(key,actor_id,"",language,scope)
 
-static func bid(key: String, amount: int, actor_id: String = "",language: String = "ko") -> String:
+static func bid(key: String, amount: int, actor_id: String = "",language: String = "ko",scope: String = "") -> String:
 	if key not in AMOUNT_KEYS: return ""
 	var rows: Array = _rows(key,actor_id,language)
 	if rows.is_empty(): return ""
-	return str(rows[voice(actor_id,rows.size(),language)]).replace("{amount}",str(amount))
+	return str(rows[_variant(key,actor_id,rows.size(),language,scope)]).replace("{amount}",str(amount))
 
-static func line(context: Dictionary, we_buy: bool, actor_id: String = "",language: String = "ko") -> String:
+static func line(context: Dictionary, we_buy: bool, actor_id: String = "",language: String = "ko",scope: String = "") -> String:
 	var latest: Dictionary = context.get("latest_spoken",{})
 	var offer: Dictionary = context.get("current_offer",{})
 	var topic := subject(str(latest.get("slot","")),language)
 	match str(latest.get("kind","")):
 		"challenge":
-			return _say("challenge_topic",actor_id,topic,language) if not topic.is_empty() else _say("challenge_plain",actor_id,"",language)
+			return _say("challenge_topic",actor_id,topic,language,scope) if not topic.is_empty() else _say("challenge_plain",actor_id,"",language,scope)
 		"withdraw":
-			return _say("withdraw_topic",actor_id,topic,language) if not topic.is_empty() else _say("withdraw_plain",actor_id,"",language)
+			return _say("withdraw_topic",actor_id,topic,language,scope) if not topic.is_empty() else _say("withdraw_plain",actor_id,"",language,scope)
 		"reaffirm":
-			return _say("reaffirm_topic",actor_id,topic,language) if not topic.is_empty() else _say("reaffirm_plain",actor_id,"",language)
+			return _say("reaffirm_topic",actor_id,topic,language,scope) if not topic.is_empty() else _say("reaffirm_plain",actor_id,"",language,scope)
 	if not offer.is_empty():
 		if offer.get("response")=="accepted":
-			return _say("accept_buy",actor_id,"",language) if we_buy else _say("accept_sell",actor_id,"",language)
+			return _say("accept_buy",actor_id,"",language,scope) if we_buy else _say("accept_sell",actor_id,"",language,scope)
 		if offer.get("response")!="declined": return ""
 		var evidence: Array = offer.get("public_slots",[])
 		var remembered := false
@@ -104,17 +109,17 @@ static func line(context: Dictionary, we_buy: bool, actor_id: String = "",langua
 		for slot: Variant in evidence:
 			topic = subject(str(slot),language)
 			if topic.is_empty(): continue
-			if remembered: return _say("decline_remembered",actor_id,topic,language)
-			return _say("decline_topic",actor_id,topic,language)
+			if remembered: return _say("decline_remembered",actor_id,topic,language,scope)
+			return _say("decline_topic",actor_id,topic,language,scope)
 		if not offer.get("withdrawn_slots",[]).is_empty():
-			return _say("decline_withdrawn",actor_id,"",language)
-		return _say("decline_buy",actor_id,"",language) if we_buy else _say("decline_sell",actor_id,"",language)
+			return _say("decline_withdrawn",actor_id,"",language,scope)
+		return _say("decline_buy",actor_id,"",language,scope) if we_buy else _say("decline_sell",actor_id,"",language,scope)
 	var prior: Dictionary = context.get("prior",{})
 	match str(prior.get("outcome","")):
-		"traded": return _say("return_traded",actor_id,"",language)
-		"commission_delivered": return _say("return_commission",actor_id,"",language)
-		"service_delivered": return _say("return_service",actor_id,"",language)
+		"traded": return _say("return_traded",actor_id,"",language,scope)
+		"commission_delivered": return _say("return_commission",actor_id,"",language,scope)
+		"service_delivered": return _say("return_service",actor_id,"",language,scope)
 	var old: Dictionary = prior.get("offer",{})
-	if old.get("response")=="declined": return _say("return_declined",actor_id,"",language)
-	if old.get("response")=="accepted": return _say("return_accepted",actor_id,"",language)
-	return _say("opening_buy",actor_id,"",language) if we_buy else _say("opening_sell",actor_id,"",language)
+	if old.get("response")=="declined": return _say("return_declined",actor_id,"",language,scope)
+	if old.get("response")=="accepted": return _say("return_accepted",actor_id,"",language,scope)
+	return _say("opening_buy",actor_id,"",language,scope) if we_buy else _say("opening_sell",actor_id,"",language,scope)

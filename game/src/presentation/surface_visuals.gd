@@ -83,7 +83,24 @@ static func _material_wear(family: String,target: String,seed_value: int,intensi
 		"opacity":lerpf(0.52,1.0,proportion),
 		"offset_x":float(geometry.substr(4,2).hex_to_int())/255.0,
 		"offset_y":float(geometry.substr(6,2).hex_to_int())/255.0},true)
+	# Additional overlapping marks are drawn only from the same acquired
+	# material family, growing continuously with the already observed wear.
+	var extra := _secondary_marks(family,key & 3,geometry,proportion)
+	if not extra.is_empty(): sample["secondary"] = extra
 	return sample
+
+static func _secondary_marks(family: String,primary: int,geometry: String,proportion: float) -> Dictionary:
+	var strength := clampf((proportion-0.20)/0.80,0.0,1.0)
+	if strength<=0.0: return {}
+	var key := geometry.substr(8,2).hex_to_int()
+	# Different material-appropriate marks, independent location and size.
+	# No grade, truth flag, or condition number is rendered on the specimen.
+	return {"overlay":family+"_wear_"+str((primary+1+key%3)%4+1),
+		"turns":(key >> 2) & 3,"mirrored":bool(key & 16),
+		"coverage":lerpf(0.40,0.84,strength),
+		"opacity":0.76*strength,
+		"offset_x":float(geometry.substr(10,2).hex_to_int())/255.0,
+		"offset_y":float(geometry.substr(12,2).hex_to_int())/255.0}
 
 ## These are labelled reference swatches, not an item-specific reading.
 static func reference_sample(material: String, grade: int,variant_index: int=0) -> Dictionary:
@@ -91,10 +108,14 @@ static func reference_sample(material: String, grade: int,variant_index: int=0) 
 		return {}
 	# Each plate shows different representative marks at comparable scales.
 	var overlay_index := (variant_index+grade)%4
-	return {"base":material,"overlay":material+"_wear_"+str(overlay_index+1),
+	var sample := {"base":material,"overlay":material+"_wear_"+str(overlay_index+1),
 		"opacity":[0.62,0.83,1.0][grade],"coverage":[0.52,0.73,0.94][grade],
 		"turns":(variant_index+grade*2)%4,"mirrored":grade==1,
 		"caption":["경미 예시","보통 예시","심함 예시"][grade]}
+	var geometry := ("%s/%d/reference"%[material,variant_index]).sha256_text()
+	var extra := _secondary_marks(material,overlay_index,geometry,[0.15,0.48,0.86][grade])
+	if not extra.is_empty(): sample["secondary"] = extra
+	return sample
 
 static func texture_for(sample: Dictionary) -> Texture2D:
 	if sample.is_empty():
@@ -129,7 +150,8 @@ static func texture_for(sample: Dictionary) -> Texture2D:
 	var offset := Vector2i(roundi(available*clampf(float(sample.get("offset_x",0.5)),0.0,1.0)),
 		roundi(available*clampf(float(sample.get("offset_y",0.5)),0.0,1.0)))
 	var opacity := clampf(float(sample.get("opacity",0.0)),0.0,1.0)
-	var cache_key := JSON.stringify([base_key,overlay,turns,mirrored,opacity,extent,offset.x,offset.y])
+	var secondary: Dictionary = sample.get("secondary",{})
+	var cache_key := JSON.stringify([base_key,overlay,turns,mirrored,opacity,extent,offset.x,offset.y,secondary])
 	if _cache.has(cache_key):
 		return _cache[cache_key] as Texture2D
 	var image: Image = base.get_image()
@@ -142,13 +164,36 @@ static func texture_for(sample: Dictionary) -> Texture2D:
 		return null
 	image.convert(Image.FORMAT_RGBA8)
 	marks.convert(Image.FORMAT_RGBA8)
+	_blend_marks(image,marks,turns,mirrored,extent,offset,opacity,base_key in MATERIALS)
+	if not secondary.is_empty():
+		var other := str(secondary.get("overlay",""))
+		if base_key not in MATERIALS or other not in allowed or other==overlay: return null
+		var other_path := ROOT+other+".png"
+		if not ResourceLoader.exists(other_path,"Texture2D"): return null
+		var other_texture := ResourceLoader.load(other_path,"Texture2D") as Texture2D
+		if other_texture==null: return null
+		var other_marks := other_texture.get_image()
+		if other_marks==null or other_marks.get_size()!=Vector2i(SURFACE_SIZE,SURFACE_SIZE): return null
+		if other_marks.is_compressed() and other_marks.decompress()!=OK: return null
+		other_marks.convert(Image.FORMAT_RGBA8)
+		var other_extent := clampi(roundi(SURFACE_SIZE*float(secondary.get("coverage",1.0))),1,SURFACE_SIZE)
+		var room := SURFACE_SIZE-other_extent
+		var other_offset := Vector2i(roundi(room*clampf(float(secondary.get("offset_x",0.5)),0.0,1.0)),roundi(room*clampf(float(secondary.get("offset_y",0.5)),0.0,1.0)))
+		_blend_marks(image,other_marks,posmod(int(secondary.get("turns",0)),4),bool(secondary.get("mirrored",false)),other_extent,other_offset,clampf(float(secondary.get("opacity",0.0)),0.0,1.0),true)
+	var texture: Texture2D = ImageTexture.create_from_image(image)
+	# Bounded transient presentation cache; never serialized.
+	if _cache.size()>=24:
+		_cache.erase(_cache.keys()[0])
+	_cache[cache_key] = texture
+	return texture
+
+static func _blend_marks(image: Image,marks: Image,turns: int,mirrored: bool,extent: int,offset: Vector2i,opacity: float,material_marks: bool) -> void:
 	if mirrored: marks.flip_x()
 	for i: int in range(turns):
 		marks.rotate_90(CLOCKWISE)
 	marks.resize(extent,extent,Image.INTERPOLATE_NEAREST)
 	# Reduce abrupt seams from overlays that have paint at their crop edge.
 	var feather := maxi(1,roundi(extent*0.025))
-	var material_marks := base_key in MATERIALS
 	for y in range(extent):
 		var edge_y := mini(y,extent-1-y)
 		for x in range(extent):
@@ -159,9 +204,3 @@ static func texture_for(sample: Dictionary) -> Texture2D:
 			pixel.a *= opacity*minf(1.0,float(edge)/float(feather))
 			marks.set_pixel(x,y,pixel)
 	image.blend_rect(marks,Rect2i(Vector2i.ZERO,marks.get_size()),offset)
-	var texture: Texture2D = ImageTexture.create_from_image(image)
-	# Bounded transient presentation cache; never serialized.
-	if _cache.size()>=24:
-		_cache.erase(_cache.keys()[0])
-	_cache[cache_key] = texture
-	return texture
