@@ -1,0 +1,106 @@
+name: B3 Android playtest
+on:
+  push:
+    branches: [b3-android-playtest-20261130]
+    paths: ['.github/workflows/b3-android-playtest.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Pin verified game and isolate Android app identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:game)" = "cd37a657ca4ccc037b05afaac67f3c2d7eb1ebb5"
+          mkdir -p development
+          printf 'profile=b3_android_playtest\n' > development/BUILD_REQUEST.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('game/export_presets.cfg')
+          s=p.read_text()
+          for old,new in [('com.zonetrader.lite.dev','com.zonetrader.lite.b3playtest'),('ZONE TRADER Dev','EXIT NOT INCLUDED B3 Test'),('0.1.0-dev','0.3.0-b3-test')]:
+              assert s.count(old)==1,old
+              s=s.replace(old,new)
+          p.write_text(s)
+          p=Path('game/project.godot')
+          s=p.read_text()
+          old='config/custom_user_dir_name="zone_trader_lite"'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,'config/custom_user_dir_name="zone_trader_b3_playtest"'))
+          PY
+      - name: Export and verify signed ARM64 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/game-build-evidence"
+          TMP="$RUNNER_TEMP/zt-android"
+          mkdir -p "$OUT" "$TMP/project"
+          printf 'commit=%s\nsource=0cf688187eff008232509b5db4eaf38a1aadeb29\ngame_tree=cd37a657ca4ccc037b05afaac67f3c2d7eb1ebb5\n' "$GITHUB_SHA" > "$OUT/identity.txt"
+          python3 game/tools/prepare_runtime_assets.py
+          cp -a game/. "$TMP/project/"
+          rm -rf "$TMP/project/.godot"
+          export XDG_DATA_HOME="$TMP/xdg-data" XDG_CONFIG_HOME="$TMP/xdg-config"
+          export JAVA_HOME="${JAVA_HOME_17_X64:?missing JDK 17}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?missing SDK}}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          if ! test -d "$ANDROID_HOME/build-tools/35.0.1" || ! test -d "$ANDROID_HOME/platforms/android-35"; then
+            sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;35.0.1' 'platforms;android-35'
+          fi
+          curl -fL --retry 2 --max-time 120 -o "$TMP/godot.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $TMP/godot.zip" | sha256sum -c -
+          unzip -q "$TMP/godot.zip" -d "$TMP"
+          ENGINE="$TMP/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$ENGINE"
+          curl -fL --retry 2 --max-time 180 -o "$TMP/templates.tpz" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz'
+          echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  $TMP/templates.tpz" | sha256sum -c -
+          unzip -q "$TMP/templates.tpz" -d "$TMP/templates"
+          mkdir -p "$XDG_DATA_HOME/godot/export_templates/4.7.2.stable"
+          cp "$TMP/templates/templates/android_debug.apk" "$XDG_DATA_HOME/godot/export_templates/4.7.2.stable/"
+          mkdir -p "$XDG_CONFIG_HOME/godot"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > "$XDG_CONFIG_HOME/godot/editor_settings-4.7.tres"
+          "$ENGINE" --headless --editor --path "$TMP/project" --import --quit 2>&1 | tee "$OUT/import.log"
+          if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:' "$OUT/import.log"; then exit 1; fi
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$TMP/disposable-debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          keytool -genkeypair -keystore "$GODOT_ANDROID_KEYSTORE_DEBUG_PATH" -storepass android -keypass android -alias androiddebugkey -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 3650
+          APK="$OUT/EXIT-NOT-INCLUDED-B3-Android.apk"
+          "$ENGINE" --headless --path "$TMP/project" --export-debug Android "$APK" 2>&1 | tee "$OUT/export.log"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$APK" | tee "$OUT/signature.txt"
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$APK" > "$OUT/android-badging.txt"
+          grep -F "package: name='com.zonetrader.lite.b3playtest'" "$OUT/android-badging.txt"
+          python3 - "$APK" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.testzip() is None
+              assert 'AndroidManifest.xml' in z.namelist()
+              assert any(n.startswith('lib/arm64-v8a/') and n.endswith('.so') for n in z.namelist())
+          PY
+          (cd "$OUT" && sha256sum EXIT-NOT-INCLUDED-B3-Android.apk > APK-SHA256.txt)
+          echo ANDROID_B3_APK_OK
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EXIT-NOT-INCLUDED-B3-Android
+          path: |
+            game-build-evidence/EXIT-NOT-INCLUDED-B3-Android.apk
+            game-build-evidence/APK-SHA256.txt
+            game-build-evidence/android-badging.txt
+            game-build-evidence/identity.txt
+            game-build-evidence/signature.txt
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: failure()
+        with:
+          name: android-build-diagnostics
+          path: game-build-evidence/*.log
+          if-no-files-found: warn
+          retention-days: 3
