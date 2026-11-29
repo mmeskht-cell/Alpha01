@@ -309,17 +309,36 @@ func inspect_and_offer(resolution: Vector2i) -> bool:
 	if not check(host.reduce_motion,"reduced motion setting applies to the counter camera"): return false
 	if not await start_counter_appraisal(true) or not await leave_counter_appraisal(true): return false
 	if not check(host.session.snapshot()==selected and host.offer_ratio==ratio,"instant camera path keeps the same negotiation draft"): return false
+	var was_audible: bool = host.sound.sound_enabled
+	if was_audible:
+		for id: String in ["preferences","mute","close_drawer"]:
+			if not await click_navigation(host,id): return false
+	var before_offer: Dictionary = host.sound.diagnostic_view()
 	if not await click("offer","CUSTOMER_ACTIVE"): return false
+	var offer_feedback: Dictionary = host.sound.diagnostic_view()
+	if not check(offer_feedback.last_cue=="paper" and offer_feedback.presented==before_offer.presented+1
+		and not visible_action("committed_feedback"),"offer acceptance carries paper feedback before settlement"): return false
 	var agreed: Dictionary = host.session.snapshot()
 	if not check(agreed.ledger==selected.ledger and agreed.wallets==selected.wallets and agreed.items==selected.items
 		and host.session.alpha_view().npc_context.current_offer.public_slots.has("wear_detail"),
 		"the proposal discloses the chosen evidence and does not pay"): return false
 	if not await click("settle_trade","CUSTOMER_EXIT"): return false
 	var paid: Dictionary = host.session.snapshot()
+	var settled_feedback: Dictionary = host.sound.diagnostic_view()
+	if not check(settled_feedback.last_cue=="settlement" and settled_feedback.presented==offer_feedback.presented+1
+		and settled_feedback.motions==offer_feedback.motions and settled_feedback.played==before_offer.played
+		and visible_action("committed_feedback"),"muted settlement shows real confirmation with reduced motion applied"): return false
+	host.refresh()
+	if not check(host.sound.diagnostic_view()==settled_feedback and visible_action("committed_feedback") and host.session.snapshot()==paid,
+		"refresh retains visible confirmation without replaying it"): return false
 	if not check(paid.ledger.size()==agreed.ledger.size()+1 and paid.items.R001.owner_id=="player"
 		and paid.wallets.player.VKC==agreed.wallets.player.VKC-100,"the physical transaction settles once at the agreed price"): return false
 	await capture("f5_menu_receipt_"+str(resolution.y),resolution)
-	return true
+	if was_audible:
+		for id: String in ["preferences","mute","close_drawer"]:
+			if not await click_navigation(host,id): return false
+	return check(host.session.snapshot()==paid and host.sound.diagnostic_view().played==settled_feedback.played,
+		"restoring sound after a muted settlement cannot replay the cue")
 
 func displayed_surface_pixels() -> PackedByteArray:
 	var plate := host.find_child("r2_observed_sample",true,false) as Control
@@ -335,6 +354,8 @@ func menu_route(resolution: Vector2i) -> bool:
 	if not await open_f5(directory): return false
 	if not check(not host._intro and host.session.snapshot()==settled and not visible_action("settle_trade"),
 		"cold F5 title re-entry recovers the settled visit without another payment"): return false
+	if not check(host.sound.diagnostic_view().presented==0 and not visible_action("committed_feedback"),
+		"cold re-entry draws the receipt without replaying the commit cue"): return false
 	await capture("f5_menu_resumed_"+str(resolution.y),resolution)
 	await release_host()
 	return true

@@ -69,6 +69,7 @@ const CampaignCatalog = preload("res://src/domain/b3_integrated_catalog.gd")
 const SurfaceVisuals = preload("res://src/presentation/surface_visuals.gd")
 const SurfaceLeaf = preload("res://src/presentation/b3_surface_leaf.gd")
 const INTRO_FILE = "res://data/alpha_b3/spatial_intro_ko.json"
+const INTRO_EN_FILE = "res://data/alpha_b3/spatial_intro_en.json"
 const BEATS = ["port","ledger","clinic","shutter","counter"]
 var sound = preload("res://src/presentation/commit_feedback.gd").new()
 var stage: Control
@@ -89,6 +90,8 @@ var offer_basis: Dictionary = {}
 var offer_ratio: int = 1000
 var provisional_amount: int = 1
 var captions: Dictionary
+var intro_shutter_seen := false
+var intro_scroll_offset := 0
 var drawer := ""
 var zoom := false
 var reverse := false
@@ -101,7 +104,32 @@ var tool_page := 0
 var last_visit := ""
 var reduce_motion := false
 var motion_subjects: Dictionary = {}
+const COMMITTED_CUES := {
+	"alpha_open":"door", "alpha_next_customer":"door", "alpha_prepare_day":"door",
+	"alpha_ack_entry":"placement", "alpha_trade":"placement", "alpha_display":"placement",
+	"alpha_withdraw_display":"placement", "spatial_move":"placement",
+	"alpha_ack_exit":"departure",
+	"alpha_inspect":"observation",
+	"alpha_close":"closing", "alpha_settle":"closing", "alpha_next_day":"closing",
+	"alpha_contract_decline":"cancel", "alpha_service_decline":"cancel", "alpha_commission_decline":"cancel",
+	"alpha_commission_cancel":"cancel",
+	"spatial_attach":"component", "spatial_detach":"component",
+	"alpha_service_repair":"service", "spatial_restore_item":"service",
+	"alpha_reprice_display":"paper", "alpha_exchange_contact":"paper", "alpha_contract_accept":"paper",
+	"alpha_contract_pay":"paper", "alpha_contract_extend":"paper", "alpha_commission_accept":"paper",
+	"alpha_commission_reserve":"paper", "alpha_commission_deliver":"paper", "alpha_service_accept":"paper",
+	"alpha_service_deliver":"paper", "alpha_service_return_unpaid":"paper", "alpha_fx_trade":"paper",
+	"alpha_salvage_dispatch":"paper", "alpha_salvage_cancel":"paper", "week_pledge":"paper",
+	"week_redeem":"paper", "week_extend":"paper", "spatial_discard":"paper",
+	"alpha_composite_consent":"paper", "alpha_card_toggle":"paper", "alpha_price_offer":"paper",
+	"alpha_hypothesis":"paper", "alpha_statement_retract":"paper", "alpha_statement_reaffirm":"paper",
+	"alpha_claim_challenge":"paper",
+}
+const CASH_COMMANDS := ["alpha_trade","alpha_service_deliver","alpha_commission_deliver","alpha_contract_pay",
+	"alpha_fx_trade","week_pledge","week_redeem","alpha_salvage_dispatch","alpha_salvage_cancel"]
 var last_motion_event := ""
+var feedback_revision := -1
+var feedback_copy := ""
 var pending_save := false
 var _leaving_title := false
 var hint := ""
@@ -148,7 +176,7 @@ func _ready() -> void:
 	if save_directory_override.is_empty():
 		save_directory_override = "user://zt_rebuild/r2_art_review" if r2_review_mode else "user://zt_rebuild/spatial_week"
 	var continuing := FileAccess.file_exists(save_directory_override.path_join(_slot()+".a.json")) or FileAccess.file_exists(save_directory_override.path_join(_slot()+".b.json"))
-	captions = JSON.parse_string(FileAccess.get_file_as_string(INTRO_FILE))
+	captions = _intro_captions()
 	resized.connect(_viewport_changed)
 	super._ready()
 	if theme!=null: theme.merge_with(preload("res://src/presentation/b3_shop_theme.tres"))
@@ -334,11 +362,27 @@ func _room(index: int,npc: bool) -> void:
 		pic(Art.LAMP,0,0,1280,720,true)
 	mounting = interaction
 
+func _intro_captions() -> Dictionary:
+	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(INTRO_FILE))
+	if counter_language!="en" or not FileAccess.file_exists(INTRO_EN_FILE): return base
+	var translated: Variant = JSON.parse_string(FileAccess.get_file_as_string(INTRO_EN_FILE))
+	if not translated is Dictionary: return base
+	for key: String in BEATS:
+		var beat: Variant = translated.get(key)
+		if beat is Array and beat.size()==2 and beat[0] is String and beat[1] is String and not beat[0].is_empty() and not beat[1].is_empty():
+			base[key] = beat
+	for key: String in ["g01","reply"]:
+		var line: Variant = translated.get(key)
+		if line is String and not line.is_empty(): base[key] = line
+	return base
+
 func intro_next() -> void:
 	if _intro_page == BEATS.size()-1:
 		intro_skip()
 	else:
 		_intro_page += 1
+		intro_scroll_offset = 0
+		sound.local_page()
 		refresh()
 
 func _intro_scene() -> void:
@@ -353,30 +397,59 @@ func _intro_scene() -> void:
 			pic(Art.OFFICE_FOREGROUND,0,0,1280,720,true)
 			pic(Art.OFFICE_LAMP,0,0,1280,720,true)
 		_: _room(0,false)
-	if _intro_page == 3 and not reduce_motion:
-		var shutter := paper(0,0,1280,410,Color("#24292c"))
-		shutter.create_tween().tween_property(shutter,"position:y",-420,0.65)
-	if _intro_page in [1,2]:
-		paper(135,82,530,218,Color("#b4a688"))
-		paper(146,93,5,185,Color("#89745a"))
-		var ink := words("크라벤스크   /   " + ("중고상점 영업부" if _intro_page==1 else "진료 기록"),169,106,473,48,23)
-		ink.add_theme_color_override("font_color",Color("#332e27"))
-		ink.add_theme_constant_override("outline_size",0)
-		var entry := words("7.26   재고 0   /   미결 정리\n7.28   이송 승인 취소" if _intro_page==1 else "10.31   알렉세이 바린 · 38세\nRAD-1   1회분",169,163,455,92)
-		entry.add_theme_color_override("font_color",Color("#43392e"))
-		entry.add_theme_constant_override("outline_size",0)
+	if _intro_page==3 and not intro_shutter_seen:
+		intro_shutter_seen = true
+		if not reduce_motion:
+			var shutter := paper(0,0,1280,410,Color("#24292c"))
+			shutter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var lift := shutter.create_tween()
+			lift.tween_property(shutter,"position:y",-420,0.65)
+			lift.tween_callback(shutter.queue_free)
+	if _intro_page in [1,2]: _intro_insert(_intro_page==1)
 	var beat: Array = captions[BEATS[_intro_page]]
-	paper(56,360,1168,318)
-	words(beat[0],92,380,1040,46,32)
-	words(beat[1],92,442,1080,168)
-	action("intro_motion",_counter_copy("동작 줄이기","Reduce motion") if not reduce_motion else _counter_copy("동작 줄임","Motion reduced"),90,610,160,45,func()->void:
-		reduce_motion = not reduce_motion
-		sound.set_motion(not reduce_motion)
-		_store_counter_preferences()
-		refresh())
-	action("intro_mute",_counter_copy("음소거","Mute"),264,610,120,45,_toggle_counter_sound)
-	action("intro_next","개점 준비" if _intro_page == 4 else "다음",998,610,168,48,intro_next)
-	action("intro_skip","건너뛰기",810,610,168,48,intro_skip)
+	var frame := paper(56,337,1168,360,Color("#1c1b18f2"))
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rule := paper(82,351,1116,2,Color("#a38660"))
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var scroll := ScrollContainer.new()
+	scroll.name = "intro_reading"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.focus_mode = Control.FOCUS_ALL
+	place(scroll,90,365,1095,234)
+	scroll.set_deferred("scroll_vertical",intro_scroll_offset)
+	scroll.get_v_scroll_bar().value_changed.connect(func(value:float)->void:
+		if scroll.is_inside_tree(): intro_scroll_offset = roundi(value))
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation",8)
+	scroll.add_child(page)
+	var heading := _board_line(page,"intro_heading",str(beat[0]),true)
+	heading.add_theme_font_size_override("font_size",roundi(28.0*reading_scale/100.0))
+	heading.add_theme_color_override("font_color",Color("#eddbba"))
+	var body := _board_line(page,"intro_body",str(beat[1]))
+	body.add_theme_font_size_override("font_size",roundi(18.0*reading_scale/100.0))
+	body.add_theme_constant_override("line_spacing",5)
+	body.add_theme_color_override("font_color",Color("#efebe2"))
+	var motion := _counter_copy("동작 · 줄임","Motion · Reduced") if reduce_motion else _counter_copy("동작 · 켜짐","Motion · On")
+	var mute := _counter_copy("소리 · 꺼짐","Sound · Off") if not sound.sound_enabled else _counter_copy("소리 · 켜짐","Sound · On")
+	_intro_action("intro_motion",motion,Rect2(90,626,221,48),_toggle_counter_motion)
+	_intro_action("intro_mute",mute,Rect2(321,626,199,48),_toggle_counter_sound)
+	_intro_action("intro_skip",_counter_copy("건너뛰기","Skip intro"),Rect2(778,626,183,48),intro_skip)
+	var next := _counter_copy("개점 준비","Prepare to open") if _intro_page==BEATS.size()-1 else _counter_copy("다음","Next")
+	_intro_action("intro_next",next,Rect2(974,626,211,48),intro_next,true)
+
+func _intro_insert(ledger: bool) -> void:
+	var sheet := _desk_paper("file" if ledger else "intake",Rect2(135,80,578,218))
+	var title := _counter_copy("크라벤스크   /   중고상점 영업부","Kravensk   /   Secondhand Shop Ledger") if ledger else _counter_copy("크라벤스크   /   진료 기록","Kravensk   /   Medical Record")
+	var text := _counter_copy("7.26   재고 0   /   미결 정리\n7.28   이송 승인 취소","July 26   Stock: 0   /   Outstanding contracts closed out\nJuly 28   Transfer approval revoked") if ledger else _counter_copy("10.31   알렉세이 바린 · 38세\nRAD-1   1회분","October 31   Alexei Barin · age 38\nRAD-1   One dose")
+	_ink_label(sheet,title,Rect2(34,24,515,65),20).name = "intro_insert_title"
+	_ink_label(sheet,text,Rect2(34,95,510,100),16).name = "intro_insert_body"
+
+func _intro_action(id: String,caption: String,rect: Rect2,activate: Callable,primary: bool=false) -> void:
+	var button := action(id,caption,rect.position.x,rect.position.y,rect.size.x,rect.size.y,activate)
+	_paper_face(button,primary)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func refresh() -> void:
 	var focused := get_viewport().gui_get_focus_owner()
@@ -400,7 +473,7 @@ func refresh() -> void:
 		if replacement and replacement.is_visible_in_tree() and not replacement.has_focus():
 			replacement.grab_focus()
 			replacement.caret_column = mini(caret,replacement.text.length())
-	elif preserve_button and get_viewport().gui_get_focus_owner()==null and (r2_review_mode or drawer=="notes"):
+	elif preserve_button and get_viewport().gui_get_focus_owner()==null and (r2_review_mode or drawer=="notes" or _intro):
 		var replacement := stage.find_child(field,true,false) as BaseButton
 		if replacement and replacement.is_visible_in_tree() and not replacement.disabled and replacement.focus_mode!=Control.FOCUS_NONE:
 			replacement.grab_focus()
@@ -440,10 +513,12 @@ func _rebuild_stage() -> void:
 	if _blocked or reduce_motion or not drawer.is_empty(): _clear_layer(feedback)
 	_scale_stage()
 	if _blocked or session == null:
-		var message := "현재 거래는 처리됐지만 저장에 실패했습니다. 아래에서 저장만 다시 시도할 수 있습니다." if r2_review_mode and pending_save else _message
+		var message := _message
+		if pending_save:
+			message = _counter_copy("현재 작업은 처리됐지만 저장에 실패했습니다. 저장만 다시 시도할 수 있습니다.","The action was applied, but the save failed. You can retry saving it.")
 		words(message,70,320,1120,90)
-		if pending_save: action("retry_save","현재 거래 저장 다시 시도",70,438,380,48,_retry_save)
-		action("leave_blocked","제목으로",480,438,170,48,_return_to_title)
+		if pending_save: action("retry_save",_counter_copy("현재 상태 저장 다시 시도","Retry saving"),70,438,380,48,_retry_save)
+		action("leave_blocked",_counter_copy("제목으로","Back to title"),480,438,190,48,_return_to_title)
 		return
 	if _intro:
 		_intro_scene()
@@ -512,12 +587,13 @@ func _rebuild_stage() -> void:
 	else:
 		words(_text("spatial.cash") % [v.day,cash.VKC,cash.USD],30,12,660,38)
 	action("preferences",_counter_copy("설정","Settings"),1142,10,110,44,func()->void: open_drawer("settings")).flat = true
+	if _message.is_empty() and session.snapshot().revision==feedback_revision: _show_committed_caption()
 	if drawer.is_empty() and not zoom:
 		var due: PackedStringArray = []
 		for contract: Dictionary in v.contracts.values():
 			if contract.get("status")=="accepted" and int(contract.due_day)<=int(v.day)+1: due.append("D"+str(contract.due_day))
-		if v.phase=="OPEN_IDLE": words("남은 방문 "+str(v.remaining),553,12,160,38,17)
-		if not due.is_empty(): words("계약 기한 "+", ".join(due),931,12,223,38,17)
+		if v.phase=="OPEN_IDLE": words(_counter_copy("남은 방문 %d","Visits left %d")%v.remaining,553,12,160,38,17)
+		if not due.is_empty(): words(_counter_copy("계약 기한 ","Contracts due ")+", ".join(due),931,12,223,38,17)
 	if drawer=="notes" and (v.appraisal.is_empty() or v.phase!="CUSTOMER_ACTIVE" or counter_step==CounterStep.PRESENTED): drawer = ""
 	if drawer=="phone" and v.phase!="EVENING_WORK": drawer = ""
 	if not drawer.is_empty():
@@ -531,13 +607,13 @@ func _rebuild_stage() -> void:
 		else:
 			words(_visible_notice(),28,660,940,48)
 	match v.phase:
-		"DAY_PREP": command_button("alpha_open","셔터 올리기",520,514,240)
+		"DAY_PREP": command_button("alpha_open",_counter_copy("셔터 올리기","Open shop"),520,514,240)
 		"OPEN_IDLE":
-			if v.remaining > 0: command_button("alpha_next_customer","문 열어 손님 맞기",485,400,310)
+			if v.remaining > 0: command_button("alpha_next_customer",_counter_copy("문 열어 손님 맞기","Admit next customer"),485,400,310)
 			elif r2_room_active:
-				var quiet := words("오늘 남은 방문 없음",440,390,400,48,19)
+				var quiet := words(_counter_copy("오늘 남은 방문 없음","No visits left today"),440,390,400,48,19)
 				quiet.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			command_button("alpha_close","영업 마감",1010,580,205)
+			command_button("alpha_close",_counter_copy("영업 마감","Close shop"),1010,580,205)
 		"CUSTOMER_ENTER":
 			_desk_action("alpha_ack_entry",str(captions.reply) if visit=="visit_g01" else _counter_copy("어서 오세요","Come in"),Rect2(514,451,250,44),func()->void: _submit("alpha_ack_entry")).flat = true
 		"CUSTOMER_EXIT":
@@ -556,9 +632,9 @@ func _rebuild_stage() -> void:
 				_ink_label(docket,"%s  %s"%[direction,_document_money(receipt.amounts)],Rect2(21,64,343,56),21)
 				motion_subjects["receipt"] = docket
 		"CUSTOMER_ACTIVE": _counter(v)
-		"CLOSE_SETTLE": command_button("alpha_settle","장부 마감 · 저녁으로",496,400,290)
-		"EVENING_WORK": command_button("alpha_next_day","하루 마치기",995,560,225)
-		"NEXT_DAY": command_button("alpha_prepare_day","다음 날 아침",520,435,240)
+		"CLOSE_SETTLE": command_button("alpha_settle",_counter_copy("장부 마감 · 저녁으로","Settle and start evening"),496,400,290)
+		"EVENING_WORK": command_button("alpha_next_day",_counter_copy("하루 마치기","End day"),995,560,225)
+		"NEXT_DAY": command_button("alpha_prepare_day",_counter_copy("다음 날 아침","Start next morning"),520,435,240)
 		"COMPLETE":
 			var closing := _desk_paper("receipt",Rect2(486,446,351,129))
 			_ink_label(closing,_counter_copy("첫 주 장부 마감","First week closed"),Rect2(21,22,300,53),19)
@@ -577,12 +653,12 @@ func _rebuild_stage() -> void:
 			var purpose_key := str(v.active.get("purpose_key",""))
 			if _strings.has(purpose_key): _counter_caption(_text(purpose_key),str(v.active.actor_id))
 		if visit=="visit_g01":
-			_counter_caption(str(captions.g01) if counter_language=="ko" else CounterDialogue.situation("opening_g01","G01",counter_language),str(v.active.actor_id))
+			_counter_caption(str(captions.g01),str(v.active.actor_id))
 
 	if not overhead: _front_desk_links(v)
 	if v.phase == "EVENING_WORK":
-		_desk_object("phone","phone","전화기",Rect2(942,403,178,149) if r2_room_active else Rect2(944,336,177,148),func()->void:open_drawer("phone"))
-		_desk_object("address_book","book","연락처 수첩",Rect2(741,417,170,124) if r2_room_active else Rect2(721,350,178,132),func()->void:open_drawer("phone"))
+		_desk_object("phone","phone",_counter_copy("전화기","Telephone"),Rect2(942,403,178,149) if r2_room_active else Rect2(944,336,177,148),func()->void:open_drawer("phone"))
+		_desk_object("address_book","book",_counter_copy("연락처 수첩","Address book"),Rect2(741,417,170,124) if r2_room_active else Rect2(721,350,178,132),func()->void:open_drawer("phone"))
 
 func _front_desk_links(v: Dictionary) -> void:
 	_desk_object("stockroom","drawer",_counter_copy("재고","Stock"),Rect2(31,425,111,82),func()->void: open_drawer("stock"))
@@ -597,11 +673,11 @@ func _visible_notice() -> String:
 	var key := "spatial.error."+reason
 	if _strings.has(key): return _text(key)
 	var guidance := {
-		"alpha_offer_duplicate":"이미 같은 조건을 제안했습니다. 비율이나 제시할 근거를 바꾸세요.",
-		"alpha_offer_shape_or_limit":"이 방문에서는 더 제안할 수 없습니다. 응대를 마치세요.",
-		"week_pawn_funds":"담보 거래에 필요한 현금이 부족합니다.",
-		"week_pawn_space":"담보를 보관할 자리가 부족합니다."}
-	return str(guidance.get(reason,"지금 이 조건으로는 처리할 수 없습니다. 물품과 전표를 확인하세요."))
+		"alpha_offer_duplicate":_counter_copy("이미 같은 조건을 제안했습니다. 비율이나 제시할 근거를 바꾸세요.","You already made that offer. Change the ratio or the evidence."),
+		"alpha_offer_shape_or_limit":_counter_copy("이 방문에서는 더 제안할 수 없습니다. 응대를 마치세요.","No more offers are available during this visit."),
+		"week_pawn_funds":_counter_copy("담보 거래에 필요한 현금이 부족합니다.","There is not enough cash for the pledge."),
+		"week_pawn_space":_counter_copy("담보를 보관할 자리가 부족합니다.","There is no room to hold the pledge.")}
+	return str(guidance.get(reason,_counter_copy("지금 이 조건으로는 처리할 수 없습니다. 물품과 전표를 확인하세요.","The action could not be completed. Check the item and the slip.")))
 
 func _shift_heading(v: Dictionary,wallet: Dictionary) -> void:
 	var phases := {"DAY_PREP":"개점 준비","OPEN_IDLE":"영업 중","CUSTOMER_ENTER":"손님 맞이","CUSTOMER_ACTIVE":"응대 중","CUSTOMER_EXIT":"배웅","CLOSE_SETTLE":"마감","EVENING_WORK":"저녁 작업","NEXT_DAY":"다음 날 준비","COMPLETE":"첫 주 마감"}
@@ -692,7 +768,7 @@ func _counter(v: Dictionary) -> void:
 			CounterStep.PRESENTED:
 				_appraisal_hint()
 				_open_bargaining_action(v)
-				if not purposes.is_empty(): words("별도 매매 물품",475,548,310,26,15).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				if not purposes.is_empty(): words(_counter_copy("별도 매매 물품","Separate trade item"),475,548,310,26,15).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			CounterStep.APPRAISAL:
 				_appraisal_controls(v)
 			CounterStep.NEGOTIATION:
@@ -1590,7 +1666,7 @@ func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 		return _counter_copy("어느 정도로 생각하세요?","What price did you have in mind?")
 	if r2_room_active and v.active.id=="visit_g01":
 		if public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty() and public_context.get("prior",{}).is_empty():
-			return str(captions.g01) if counter_language=="ko" else CounterDialogue.situation("opening_g01",actor,counter_language)
+			return str(captions.g01)
 	return CounterDialogue.line(public_context,bool(a.we_buy),actor,counter_language)
 
 
@@ -1774,7 +1850,7 @@ func _drawer(v: Dictionary) -> void:
 			pic(r2_phone_art,498,405,254,166).name = "r2_phone_receiver"
 		else:
 			_prop(interaction,"phone",Rect2(520,350,225,185))
-		_desk_object("phone_ledger","book","영업 장부",Rect2(382,571,134,103) if r2_room_active else Rect2(555,540,168,100),func()->void:open_drawer("ledger"))
+		_desk_object("phone_ledger","book",_counter_copy("영업 장부","Shop ledger"),Rect2(382,571,134,103) if r2_room_active else Rect2(555,540,168,100),func()->void:open_drawer("ledger"))
 	elif not r2_room_active or drawer=="settings":
 		pic(Art.STOCK_ROOM if drawer=="stock" else Art.OFFICE_ROOM,0,0,1280,720,true)
 	if drawer not in ["notes","phone"]:
@@ -1819,17 +1895,21 @@ func _drawer(v: Dictionary) -> void:
 			if v.news.is_empty(): _board_line(pages,"empty",_text("spatial.quiet"))
 		"settings":
 			for percent: int in [100,125,150]:
-				_button(pages,"font_"+str(percent),"글자 크기 · %d%%"%percent,func()->void:
+				var option := _button(pages,"font_"+str(percent),_counter_copy("글자 크기 · %d%%","Reading size · %d%%")%percent,func()->void:
 					reading_scale = percent
 					_store_counter_preferences()
 					refresh())
-			_button(pages,"motion","동작 줄이기 · "+("켜짐" if reduce_motion else "꺼짐"),func()->void:
-				reduce_motion = not reduce_motion
-				sound.set_motion(not reduce_motion)
-				_store_counter_preferences()
-				refresh())
-			_button(pages,"mute",_counter_copy("음소거 전환","Toggle sound"),_toggle_counter_sound)
-			_button(pages,"return_title","제목 화면",_return_to_title)
+				option.toggle_mode = true
+				option.set_pressed_no_signal(reading_scale==percent)
+			var motion := _counter_copy("동작 · 줄임","Motion · Reduced") if reduce_motion else _counter_copy("동작 · 켜짐","Motion · On")
+			_button(pages,"motion",motion,_toggle_counter_motion)
+			var sound_label := _counter_copy("소리 · 켜짐","Sound · On") if sound.sound_enabled else _counter_copy("소리 · 꺼짐","Sound · Off")
+			_button(pages,"mute",sound_label,_toggle_counter_sound)
+			_button(pages,"return_title",_counter_copy("제목 화면","Title screen"),_return_to_title)
+			for button: Button in pages.find_children("*","Button",true,false):
+				button.custom_minimum_size.y = 44
+				button.add_theme_font_size_override("font_size",roundi(16.0*reading_scale/100.0))
+
 func _record_alias(state: Dictionary, actor: String) -> String:
 	var label := _actor_label(actor)
 	if label!=_text("spatial.visitor"): return label
@@ -3318,6 +3398,14 @@ func _toggle_counter_sound() -> void:
 	AudioServer.set_bus_mute(0,not enabled)
 	sound.set_sound(enabled)
 	_store_counter_preferences()
+	refresh()
+
+func _toggle_counter_motion() -> void:
+	reduce_motion = not reduce_motion
+	if reduce_motion: _settle_visuals()
+	sound.set_motion(not reduce_motion)
+	_store_counter_preferences()
+	refresh()
 
 func _store_counter_preferences() -> void:
 	pass
@@ -3353,15 +3441,54 @@ func _slide(node: Control, offset: Vector2, duration: float) -> void:
 	node.set_meta("shop_slide_end",end)
 	slide.tween_property(node,"position",end,duration)
 
+func _settle_visuals() -> void:
+	if not is_instance_valid(stage): return
+	counter_view.clear_carry()
+	for node: Control in stage.find_children("*","Control",true,false):
+		var slide := node.get_meta("shop_slide") as Tween if node.has_meta("shop_slide") else null
+		if slide and slide.is_valid():
+			slide.kill()
+			node.position = node.get_meta("shop_slide_end")
+		var glow := node.get_meta("commit_glow") as Tween if node.has_meta("commit_glow") else null
+		if glow and glow.is_valid():
+			glow.kill()
+			node.modulate = node.get_meta("commit_glow_end")
+	_clear_layer(feedback)
+
+# Accent the committed control without moving its input target.
+func _accent_commit(node: Control) -> void:
+	if not is_instance_valid(node) or not node.is_visible_in_tree(): return
+	var glow := node.get_meta("commit_glow") as Tween if node.has_meta("commit_glow") else null
+	var finish := node.modulate
+	if glow and glow.is_valid():
+		finish = node.get_meta("commit_glow_end")
+		glow.kill()
+	node.modulate = finish*Color("#ffdfae")
+	var tween := node.create_tween()
+	node.set_meta("commit_glow",tween)
+	node.set_meta("commit_glow_end",finish)
+	tween.tween_property(node,"modulate",finish,0.20)
+
+func _show_committed_caption() -> void:
+	if feedback_copy.is_empty(): return
+	var receipt := _desk_paper("card",Rect2(730,8,197,43))
+	receipt.name = "committed_feedback"
+	var caption := _ink_label(receipt,feedback_copy,Rect2(9,4,179,33),13)
+	caption.name = "committed_feedback_caption"
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	motion_subjects["result"] = receipt
+
 func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2D,previous_item: Texture2D) -> void:
 	if reduce_motion: return
 	match kind:
 		"alpha_next_customer": _slide(motion_subjects.get("actor"),Vector2(-42,0),0.42)
 		"alpha_ack_entry": _slide(motion_subjects.get("item"),Vector2(0,-19),0.19)
 		"alpha_inspect": _slide(motion_subjects.get("observation"),Vector2(12,5),0.17)
-		"alpha_contract_accept","alpha_service_accept","alpha_commission_accept","alpha_fx_trade":
-			_slide(motion_subjects.get("terms"),Vector2(0,6),0.17)
-		"alpha_card_toggle": _slide(motion_subjects.get("card_"+str(payload.get("slot",""))),Vector2(0,8),0.16)
+		"alpha_contract_accept","alpha_contract_pay","alpha_contract_extend","alpha_service_accept","alpha_commission_accept","alpha_commission_reserve","alpha_commission_deliver","alpha_fx_trade","week_pledge","week_redeem","week_extend":
+			_accent_commit(motion_subjects.get("terms"))
+		"alpha_card_toggle": _accent_commit(motion_subjects.get("card_"+str(payload.get("slot",""))))
 		"alpha_price_offer","alpha_claim_challenge": _slide(motion_subjects.get("actor"),Vector2(4,0),0.18)
 		"alpha_ack_exit":
 			if previous_actor:
@@ -3385,14 +3512,38 @@ func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2
 				transfer.tween_property(handed,"modulate:a",0.0,0.28)
 				transfer.chain().tween_callback(handed.queue_free)
 			_slide(motion_subjects.get("receipt"),Vector2(17,7),0.22)
-		"spatial_attach","spatial_detach","alpha_service_repair","spatial_restore_item": _slide(motion_subjects.get("work"),Vector2(12,0),0.35)
-		"spatial_move","alpha_display","alpha_withdraw_display": _slide(motion_subjects.get("stock_"+selected),Vector2(0,-6),0.14)
-		"alpha_open","alpha_settle","alpha_next_day","alpha_prepare_day":
-			var shade := paper(0,0,1280,720,Color("#26211e65"))
+		"spatial_attach","spatial_detach","alpha_service_repair","spatial_restore_item":
+			_slide(motion_subjects.get("work"),Vector2(8,0),0.30)
+			if kind=="spatial_detach": _accent_commit(motion_subjects.get("stock_"+str(payload.get("child_id",""))))
+		"spatial_move","alpha_display","alpha_withdraw_display": _accent_commit(motion_subjects.get("stock_"+str(payload.get("item_id",selected))))
+		"alpha_open","alpha_close","alpha_settle","alpha_next_day","alpha_prepare_day":
+			var shade := paper(0,0,1280,720,Color("#26211e3c"))
 			shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var light := shade.create_tween()
 			light.tween_property(shade,"modulate:a",0.0,0.64)
 			light.tween_callback(shade.queue_free)
+
+func _committed_caption(kind: String,cash_moved: bool) -> String:
+	match kind:
+		"alpha_trade": return _counter_copy("거래 확정","Trade settled")
+		"alpha_fx_trade": return _counter_copy("환전 정산","Exchange settled") if cash_moved else ""
+		"alpha_service_repair","spatial_restore_item": return _counter_copy("수리 완료","Repair complete")
+		"alpha_service_deliver": return _counter_copy("공임 수령","Fee received") if cash_moved else _counter_copy("수리품 반환","Item returned")
+		"alpha_service_return_unpaid": return _counter_copy("공임 없이 반환","Returned unpaid")
+		"alpha_service_accept": return _counter_copy("수리 접수","Service accepted")
+		"alpha_contract_accept","alpha_commission_accept": return _counter_copy("약정 기록","Terms recorded")
+		"alpha_contract_pay": return _counter_copy("계약 대금 지급","Contract paid") if cash_moved else ""
+		"alpha_commission_deliver": return _counter_copy("의뢰품 인도","Order delivered")
+		"week_pledge": return _counter_copy("담보 인수","Pledge accepted")
+		"week_redeem": return _counter_copy("상환 및 반환","Pledge redeemed")
+		"week_extend","alpha_contract_extend": return _counter_copy("기한 연장","Due date extended")
+		"alpha_salvage_dispatch": return _counter_copy("선금 지급","Advance paid") if cash_moved else _counter_copy("의뢰 접수","Order placed")
+		"alpha_salvage_cancel": return _counter_copy("취소 및 환급","Order refunded") if cash_moved else _counter_copy("의뢰 취소","Order cancelled")
+		"spatial_attach": return _counter_copy("부품 장착","Part installed")
+		"spatial_detach": return _counter_copy("부품 분리","Part removed")
+		"spatial_move","alpha_display","alpha_withdraw_display": return _counter_copy("배치 완료","Placement complete")
+		"spatial_discard": return _counter_copy("폐기 완료","Item discarded")
+		_: return ""
 
 func _submit(kind: String,payload: Dictionary={}) -> void:
 	if _blocked or _leaving_title or session == null: return
@@ -3400,29 +3551,45 @@ func _submit(kind: String,payload: Dictionary={}) -> void:
 	var item := motion_subjects.get("item") as TextureRect
 	var previous_actor := portrait.texture if portrait else null
 	var previous_item := item.texture if item else null
-	var before: int = session.snapshot().revision
+	var prior: Dictionary = session.snapshot()
+	var before: int = prior.revision
 	super._submit(kind,payload)
-	var after: int = session.snapshot().revision
+	var confirmed: Dictionary = session.snapshot()
+	var after: int = confirmed.revision
 	if after != before+1: return
 	if not draft.is_empty():
 		draft.clear()
 		refresh()
-	if _blocked:
-		pending_save = true
-		refresh()
+	var event: Dictionary = session.alpha_presentation_event(after,kind,payload) if not _blocked else {}
+	if event.is_empty() or str(event.event_id)==last_motion_event:
+		sound.committed_cue("",before,after,false)
+		if _blocked:
+			pending_save = true
+			refresh()
+		else:
+			_sync_feedback_phase()
 		return
-	var event: Dictionary = session.alpha_presentation_event(after,kind,payload)
-	if event.is_empty() or str(event.event_id)==last_motion_event: return
 	last_motion_event = str(event.event_id)
+	# Cash cues require the matched public action receipt AND an actual wallet
+	# change in this exact confirmed revision. Work costs keep the work cue.
+	var cash_moved: bool = prior.wallets.player!=confirmed.wallets.player
+	var cue := "settlement" if cash_moved and kind in CASH_COMMANDS else str(COMMITTED_CUES.get(kind,""))
+	sound.committed_cue(cue,before,after,true)
+	_sync_feedback_phase()
+	feedback_revision = after
+	feedback_copy = _committed_caption(kind,cash_moved)
 	var reply: String = {"alpha_service_accept":"service_accepted","alpha_service_decline":"request_declined","alpha_service_deliver":"service_delivered","alpha_service_return_unpaid":"service_returned","alpha_commission_accept":"commission_accepted","alpha_commission_decline":"request_declined","alpha_commission_deliver":"commission_delivered","alpha_fx_trade":"paper_settled","week_pledge":"paper_settled","alpha_contract_accept":"commission_accepted","alpha_contract_decline":"request_declined"}.get(kind,"")
 	if not reply.is_empty() and session.alpha_view().phase=="CUSTOMER_ACTIVE":
 		counter_reply = CounterDialogue.situation(reply,str(session.alpha_view().active.actor_id),counter_language)
 		refresh()
+	else:
+		_show_committed_caption()
 	mounting = feedback
 	_committed_motion(kind,payload,previous_actor,previous_item)
 	mounting = interaction
-	var cues := {"alpha_open":"next_visit","alpha_next_customer":"next_visit","alpha_ack_exit":"decline_visit","alpha_inspect":"observe","alpha_price_offer":"subject_price_offer","alpha_trade":"trade","alpha_settle":"day_one_close","alpha_prepare_day":"day_one_next_morning","alpha_display":"move","week_pledge":"accept_rad1_contract","alpha_salvage_dispatch":"accept_rad1_contract","alpha_composite_consent":"subject_deck_action","alpha_card_toggle":"subject_deck_action","alpha_hypothesis":"subject_deck_action","alpha_claim_challenge":"subject_deck_action","alpha_service_repair":"restore_item","spatial_discard":"day_one_composite_close"}
-	sound.committed(str(cues.get(kind,kind.trim_prefix("spatial_"))),before,after,not _blocked)
+	if not reduce_motion: _accent_commit(motion_subjects.get("result"))
+
+func _sync_feedback_phase() -> void:
 	sound.set_phase("workshop" if session.alpha_view().phase=="EVENING_WORK" else "shop")
 
 func _retry_save() -> void:
@@ -3433,4 +3600,5 @@ func _retry_save() -> void:
 		_blocked = false
 		_message = ""
 		sound.prime(int(session.snapshot().revision))
+		_sync_feedback_phase()
 	refresh()

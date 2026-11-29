@@ -7,6 +7,10 @@ const TARGETS := {"food":"CS01","essentials":"CS05","hardware":"CS20","sealed":"
 const TEST_SIZES := {"720":Vector2i(1280,720),"1080":Vector2i(1920,1080)}
 var title: Control
 
+class RefusedSave extends RefCounted:
+	func save_session(_session: RefCounted,_slot: String) -> Dictionary:
+		return {"ok":false,"error":"test_write_refusal"}
+
 func boot_title(location: String) -> bool:
 	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	if not check(scene=="res://scenes/app/main_menu.tscn","use production project entry"):
@@ -45,6 +49,75 @@ func damaged_slot(location: String,index: int) -> String:
 	file.close()
 	return path
 
+func verify_title_settings(size: Vector2i,location: String,locale: String) -> bool:
+	if not await click_navigation(title,"menu_settings"): return false
+	var reading := title.find_child("title_reading",true,false) as ScrollContainer
+	for expected: int in [16,20,24]:
+		if not await click_navigation(title,"menu_reading_scale"): return false
+		var focus := root.gui_get_focus_owner() as Button
+		if not check(focus!=null and focus.name=="menu_reading_scale"
+			and reading.get_global_rect().encloses(focus.get_global_rect())
+			and TitlePreferences.read(Slots.preferences_path(location)).font_size==expected,
+			"the rebuilt title retains the reading-size focus and persists "+str(expected)): return false
+	for expected: String in ["en" if locale=="ko" else "ko",locale]:
+		if not await click_navigation(title,"menu_language"): return false
+		var focus := root.gui_get_focus_owner()
+		if not check(focus!=null and focus.name=="menu_language"
+			and TitlePreferences.read(Slots.preferences_path(location)).language==expected,
+			"changing language preserves focus on its control"): return false
+	await capture("campaign_title_settings_150_"+str(size.y)+"_"+locale,size)
+	if not await click_navigation(title,"menu_settings_back"): return false
+	var focus := root.gui_get_focus_owner()
+	return check(focus!=null and focus.name=="menu_settings","return from settings restores the previous menu action")
+
+func intro_reading_witness(size: Vector2i,beat: int,opening: Dictionary,expected: Array) -> bool:
+	var scroll := host.find_child("intro_reading",true,false) as ScrollContainer
+	var heading := host.find_child("intro_heading",true,false) as Label
+	var body := host.find_child("intro_body",true,false) as Label
+	if not check(host._intro and host._intro_page==beat and scroll!=null and heading!=null and body!=null
+		and heading.text==expected[beat] and body.text.contains("\n" if beat!=4 else ".")
+		and scroll.get_global_rect().has_area() and body.position.y>=heading.position.y+heading.size.y
+		and body.size.y>=body.get_combined_minimum_size().y and host.session.snapshot()==opening,
+		"approved localized intro beat keeps readable text and state "+str(beat)): return false
+	for id: String in ["intro_motion","intro_mute","intro_skip","intro_next"]:
+		var target := host.find_child(id,true,false) as Button
+		if not check(target!=null and target.size.y>=44 and root.get_visible_rect().encloses(target.get_global_rect())
+			and not scroll.get_global_rect().intersects(target.get_global_rect()),"reading area clears every intro action "+id): return false
+	if beat in [1,2]:
+		var insert := host.find_child("intro_insert_title",true,false) as Label
+		if not check(insert!=null and insert.text.contains("Kravensk" if host.counter_language=="en" else "크라벤스크"),
+			"paper inscription uses the active intro language"): return false
+	await capture("campaign_intro_"+str(beat)+"_"+str(size.y)+"_"+host.counter_language,size)
+	return true
+
+func skip_and_save_feedback(size: Vector2i,location: String,prefs: Dictionary) -> bool:
+	if not check(TitlePreferences.write(Slots.preferences_path(location),prefs),"independent new-game skip and save fixture preferences"): return false
+	if not await to_title(): return false
+	title.set("save_directory_override",location)
+	if not await wait_for_shop("menu_new"): return false
+	var opening: Dictionary = host.session.snapshot()
+	var initial: Dictionary = host.sound.diagnostic_view()
+	if not await click_navigation(host,"intro_skip"): return false
+	if not check(not host._intro and host.session.snapshot()==opening and host.sound.diagnostic_view().presented==initial.presented,
+		"actual New Game skip preserves day and starting state"): return false
+	var repo: RefCounted = host._repo
+	host._repo = RefusedSave.new()
+	if not await click("alpha_open","OPEN_IDLE"): return false
+	var in_memory: Dictionary = host.session.snapshot()
+	if not check(host._blocked and host.pending_save and host.sound.diagnostic_view().presented==initial.presented
+		and host.sound.diagnostic_view().played==initial.played and not visible_action("committed_feedback"),
+		"unsaved real commit cannot present a successful cue"): return false
+	host._repo = repo
+	if not await click_navigation(host,"retry_save"): return false
+	if not check(not host._blocked and host.session.snapshot()==in_memory and host.sound.diagnostic_view().presented==initial.presented,
+		"retry saves the same revision and does not replay the failed-save cue"): return false
+	host._submit("alpha_open")
+	if not check(host.session.snapshot()==in_memory and host.sound.diagnostic_view().presented==initial.presented,
+		"an actual rejected command emits no feedback"): return false
+	if not await click("alpha_next_customer","CUSTOMER_ENTER"): return false
+	return check(host.sound.diagnostic_view().presented==initial.presented+1 and host.sound.diagnostic_view().last_cue=="door",
+		"the next persisted real commit presents after save retry at "+str(size.y))
+
 func menu_route(size: Vector2i,location: String) -> bool:
 	var corrupt := damaged_slot(location,0)
 	if not check(not corrupt.is_empty(),"fixture contains an occupied corrupt slot"): return false
@@ -61,6 +134,7 @@ func menu_route(size: Vector2i,location: String) -> bool:
 		var button := title.find_child(key,true,false) as Button
 		if not check(button!=null and root.get_visible_rect().encloses(button.get_global_rect()) and button.size.y>=48,"title pointer target "+key): return false
 	await capture("campaign_title_"+str(size.y)+"_"+str(prefs.language),size)
+	if not await verify_title_settings(size,location,str(prefs.language)): return false
 	if not await click_navigation(title,"menu_load"): return false
 	var bad := title.find_child("menu_slot_1",true,false) as Button
 	if not check(bad!=null and bad.disabled,"unusable generation is labelled and disabled"): return false
@@ -78,7 +152,9 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	if not check(not host.reduce_motion and host.sound.diagnostic_view().motion and TitlePreferences.read(Slots.preferences_path(location)).motion,"intro motion preference persists"): return false
 	if not await click_navigation(host,"intro_motion"): return false
 	if not check(host.reduce_motion and not host.sound.diagnostic_view().motion and not TitlePreferences.read(Slots.preferences_path(location)).motion,"intro reduced motion restored on disk"): return false
+	var headings := ["크라벤스크 항만 기록","7.26  마지막 장부","10.31  진료 기록","11.1  08:00    EXIT NOT INCLUDED","카운터 위의 약속"] if prefs.language=="ko" else ["Kravensk Port Records","July 26 · Final Ledger","October 31 · Medical Record","November 1 · 08:00 · EXIT NOT INCLUDED","An Agreement at the Counter"]
 	for beat in range(5):
+		if not await intro_reading_witness(size,beat,initial,headings): return false
 		if not await click_navigation(host,"intro_next"): return false
 	if not await click("alpha_open","OPEN_IDLE"): return false
 	var settings_revision: int = host.session.snapshot().revision
@@ -133,7 +209,8 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	if not await to_title() or not await wait_for_shop("menu_continue"): return false
 	if not check(host.session.snapshot()==after_phone,"integrated product recovery advance and refund survive cold replay"): return false
 	if not await integrated_pledge_route(size,location+"_pledge",prefs): return false
-	return await integrated_service_route(size,location+"_service",prefs)
+	if not await integrated_service_route(size,location+"_service",prefs): return false
+	return await skip_and_save_feedback(size,location+"_skip",prefs)
 
 ## Use the real default source and the first actual D2 plan with the
 ## authored watch visit. No synthetic money, item, plan or journal.
@@ -157,7 +234,10 @@ func integrated_pledge_route(size: Vector2i,location: String,prefs: Dictionary) 
 	title.set("save_directory_override",location)
 	if not await click_navigation(title,"menu_load") or not await wait_for_shop("menu_slot_1"): return false
 	if not check(host.session.snapshot()==before and host.session.alpha_view().active.id=="watch_a","actual title loads pledge witness"): return false
-	if not await actions([["week_pledge","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"]]): return false
+	if not await click("week_pledge","CUSTOMER_EXIT"): return false
+	if not check(host.sound.diagnostic_view().last_cue=="settlement" and visible_action("committed_feedback"),
+		"pledge principal triggers settlement only after the actual transfer"): return false
+	if not await click("alpha_ack_exit","OPEN_IDLE"): return false
 	var pledged: Dictionary = host.session.snapshot()
 	if not check(pledged.items.WAT02.owner_id=="G04" and pledged.items.WAT02.custodian_id=="player"
 		and pledged.items.WAT02.inventory=="pawn_grid" and pledged.wallets.player.VKC==before.wallets.player.VKC-40,"actual product custody and principal"): return false
@@ -205,13 +285,21 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not check(host.session.snapshot()==before,"actual product service witness loads"): return false
 	if not await click_navigation(host,"visitor_papers") or not await click("b2_service_accept","CUSTOMER_ACTIVE"): return false
 	var accepted: Dictionary = host.session.snapshot()
+	if not check(host.sound.diagnostic_view().last_cue=="paper" and visible_action("committed_feedback"),
+		"actual intake presents the paperwork cue before any service payment"): return false
 	if not check(accepted.items.W002S.owner_id=="G04" and accepted.items.W002S.custodian_id=="player"
 		and accepted.items.W002S.inventory=="service_grid" and accepted.wallets==before.wallets and accepted.ledger==before.ledger,"intake changes custody without charge or ownership"): return false
 	if not await actions([["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"],["alpha_close","CLOSE_SETTLE"],["alpha_settle","EVENING_WORK"]]): return false
 	if not await click_navigation(host,"stockroom") or not await click_navigation(host,"tab_service_grid") or not await click_navigation(host,"stock_W002S"): return false
 	var before_work: Dictionary = host.session.snapshot()
+	var before_work_feedback: Dictionary = host.sound.diagnostic_view()
 	if not check(visible_action("inventory_property") and not visible_action("inventory_basis")
 		and not visible_action("repair") and not visible_action("f3_discard"),"custody display exposes no shop basis or owner-only operation"): return false
+	var custody_label := host.find_child("inventory_custody",true,false) as Label
+	var repair_action := host.find_child("b2_service_repair",true,false) as Button
+	if not check(custody_label!=null and repair_action!=null and custody_label.text.contains("Custodian Shop" if prefs.language=="en" else "보관 상점")
+		and repair_action.text.begins_with("Repair in evening work" if prefs.language=="en" else "저녁 작업대에서 정비"),
+		"actual custody and repair action use the selected product language"): return false
 	await capture("campaign_service_custody_"+str(size.y),size)
 	if not await click_navigation(host,"b2_service_repair"): return false
 	if not check(host.draft.result.ok and host.session.snapshot()==before_work,"actual customer work preview is read-only"): return false
@@ -222,9 +310,13 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not check(host.drawer=="stock" and host.storage=="service_grid" and host.selected=="W002S" and host.draft==original_draft
 		and host.session.snapshot()==before_work,"reading settings preserve the live custody preview without committing"): return false
 	if not await click_navigation(host,"discard_draft"): return false
-	if not check(host.session.snapshot()==before_work,"cancel preserves custody and cash"): return false
+	if not check(host.session.snapshot()==before_work and host.sound.diagnostic_view().presented==before_work_feedback.presented,
+		"cancel preserves custody, cash and the confirmed feedback cursor"): return false
 	if not await click_navigation(host,"b2_service_repair") or not await click("confirm_work","EVENING_WORK"): return false
-	if not check(host.session.snapshot().wallets.player.VKC==before_work.wallets.player.VKC+expense,"actual work expense exactly once"): return false
+	if not check(host.session.snapshot().wallets.player.VKC==before_work.wallets.player.VKC+expense
+		and host.sound.diagnostic_view().last_cue=="service" and visible_action("committed_feedback"),
+		"actual work expense and work cue exactly once"): return false
+	await capture("campaign_service_work_confirmed_"+str(size.y),size)
 	if not await click_navigation(host,"close_drawer"): return false
 	var repaired: Dictionary = host.session.snapshot()
 	if not check(repaired.items.W002S.functional and repaired.items.W002S.owner_id=="G04" and repaired.items.W002S.custodian_id=="player","permitted repair of same customer property"): return false
@@ -233,6 +325,8 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	var before_return: Dictionary = host.session.snapshot()
 	if not await click_navigation(host,"visitor_papers") or not await click("b2_service_deliver","CUSTOMER_EXIT"): return false
 	var delivered: Dictionary = host.session.snapshot()
+	if not check(host.sound.diagnostic_view().last_cue=="settlement" and visible_action("committed_feedback"),
+		"paid service delivery presents actual settlement"): return false
 	if not check(delivered.items.W002S.owner_id=="G04" and delivered.items.W002S.custodian_id=="G04"
 		and delivered.items.W002S.provenance_id==before.items.W002S.provenance_id
 		and delivered.wallets.player.VKC==before_return.wallets.player.VKC+40
@@ -368,6 +462,12 @@ func product_route(target: String,size: Vector2i,location: String) -> bool:
 	if not await click_navigation(host,"stockroom") or not await click_navigation(host,"stock_"+target): return false
 	var capacity := host.find_child("inventory_capacity",true,false) as Label
 	if not check(capacity!=null and capacity.text.contains("/ 60") and capacity.text.contains("Occupied" if prefs.language=="en" else "사용"),"localized actual grid capacity"): return false
+	var ownership := host.find_child("inventory_custody",true,false) as Label
+	var basis_label := host.find_child("inventory_basis",true,false) as Label
+	if not check(ownership!=null and basis_label!=null
+		and ownership.text.contains("Owner Shop" if prefs.language=="en" else "소유 상점")
+		and basis_label.text.begins_with("Item basis" if prefs.language=="en" else "물품 원가"),
+		"actual ownership and cost basis use the selected product language"): return false
 	var token := host.find_child("stock_"+target,true,false) as Control
 	var sprite := token.get_node_or_null("ItemArt") as Sprite2D if token else null
 	if not check(sprite!=null and sprite.is_visible_in_tree() and exact_model_face(sprite.texture,CounterArt.ITEMS.model_texture(row.model,"stock",target)),"stock image keeps exact same model "+target): return false

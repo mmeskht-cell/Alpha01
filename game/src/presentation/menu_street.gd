@@ -7,7 +7,12 @@ var _img:Image
 var _texture:ImageTexture
 var _time:float=0.0
 var _accum:float=0.0
-var animated:bool=true
+var animated:bool=true:
+	set(value):
+		if animated==value: return
+		animated=value
+		set_process(animated)
+		queue_redraw()
 
 func _ready()->void:
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -15,6 +20,7 @@ func _ready()->void:
 	_img=Image.create(W,H,false,Image.FORMAT_RGBA8)
 	_paint()
 	_texture=ImageTexture.create_from_image(_img)
+	set_process(animated)
 	queue_redraw()
 
 func _rect(x:int,y:int,w:int,h:int,c:String)->void:

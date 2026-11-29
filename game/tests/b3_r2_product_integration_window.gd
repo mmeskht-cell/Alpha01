@@ -368,7 +368,10 @@ func shop_route(resolution: Vector2i,refund: bool) -> bool:
 	var funds: Dictionary = host.session.snapshot().wallets.player
 	if not await click("b3_fx_accept","CUSTOMER_ACTIVE"): return false
 	var changed: Dictionary = host.session.snapshot().wallets.player
-	if not check(changed.VKC==funds.VKC-30 and changed.USD==funds.USD+1,"broker settles the original 30 VKC for 1 USD once"): return false
+	if not check(changed.VKC==funds.VKC-30 and changed.USD==funds.USD+1
+		and host.sound.diagnostic_view().last_cue=="settlement" and visible_action("committed_feedback"),
+		"broker settles original 30 VKC for 1 USD once and presents a confirmed exchange cue"): return false
+	await capture("r2_fx_confirmed_"+str(resolution.y),resolution)
 	var exchanged: Dictionary = host.session.snapshot()
 	var settlements: Dictionary = exchanged.alpha_shop.fx.settlements
 	var keys := settlements.values()
@@ -407,7 +410,7 @@ func phone_route(resolution: Vector2i,refund: bool) -> bool:
 	if not await click_navigation(host,"terms_tool_search") or not await click("phone_tool_search","EVENING_WORK"): return false
 	var paid: Dictionary = host.session.snapshot()
 	var paid_line := host.find_child("order_payments_tool_search",true,false) as Label
-	if not check(paid.wallets.player.VKC==before.wallets.player.VKC-10 and paid_line!=null and "10 VKC" in paid_line.text
+	if not check(paid.wallets.player.VKC==before.wallets.player.VKC-10 and host.sound.diagnostic_view().last_cue=="settlement" and paid_line!=null and "10 VKC" in paid_line.text
 		and not visible_action("pending_order_title"),"recorded 10 VKC advance replaces the confirmed draft"): return false
 	if not check(desk!=null and desk==host.find_child("r2_phone_workspace",true,false),"retained phone desk across payment"): return false
 	await capture("r2_c4_advance_"+str(resolution.y),resolution)
@@ -415,7 +418,7 @@ func phone_route(resolution: Vector2i,refund: bool) -> bool:
 		if not await click_navigation(host,"terms_tool_search"): return false
 		if not await click("phone_tool_search","EVENING_WORK"): return false
 		paid_line = host.find_child("order_payments_tool_search",true,false) as Label
-		if not check(host.session.snapshot().wallets.player.VKC==before.wallets.player.VKC
+		if not check(host.session.snapshot().wallets.player.VKC==before.wallets.player.VKC and host.sound.diagnostic_view().last_cue=="settlement"
 			and paid_line!=null and paid_line.text.count("10 VKC")==2,"actual 10 VKC refund is recorded separately from the advance"): return false
 		await capture("r2_c4_refund_"+str(resolution.y),resolution)
 	if not await click_navigation(host,"close_drawer"): return false

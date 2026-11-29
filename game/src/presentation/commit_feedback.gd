@@ -22,6 +22,7 @@ var _music_fade: Tween
 var _revision: int = -1
 var _presented: int = 0
 var _played: int = 0
+var _pages_played: int = 0
 var _motions: int = 0
 var _last_cue: String = ""
 var _streams: Dictionary = {}
@@ -125,6 +126,9 @@ func set_level(channel: String, percent: int) -> void:
 	if index >= 0:
 		AudioServer.set_bus_volume_db(index, linear_to_db(maxf(0.0001, float(percent) / 100.0)))
 		AudioServer.set_bus_mute(index, not sound_enabled or percent == 0)
+	if percent==0:
+		if channel=="sfx" and is_instance_valid(_player): _player.stop()
+		if channel=="ui" and is_instance_valid(_ui_player): _ui_player.stop()
 
 func level(channel: String) -> int:
 	return int(_levels.get(channel, 0))
@@ -181,11 +185,18 @@ func _notification(what: int) -> void:
 	if is_instance_valid(_music):
 		_music.stream_paused = paused
 
+func _channel_audible(channel: String) -> bool:
+	if _audio_stopped or not _playback_enabled or not sound_enabled or level(channel)==0:
+		return false
+	var bus := AudioServer.get_bus_index(BUS_NAMES[channel])
+	return bus>=0 and not AudioServer.is_bus_mute(bus) and not AudioServer.is_bus_mute(0)
+
 func local_page() -> void:
-	if not _audio_stopped and _playback_enabled and sound_enabled and _ui_player != null:
+	if _channel_audible("ui") and is_instance_valid(_ui_player):
 		_ui_player.stop()
 		_ui_player.stream = _streams.page
 		_ui_player.play()
+		_pages_played += 1
 
 ## Deterministic local RNG only, independent of campaign RNG. Short attack and full fade.
 func _synthesize(recipe: Array, seed_value: int) -> AudioStreamWAV:
@@ -217,14 +228,19 @@ func prime(revision: int) -> void:
 	_revision = revision
 
 func committed(kind: String, before: int, after: int, persisted: bool) -> bool:
+	return committed_cue(str(ACTIONS.get(kind,"")),before,after,persisted)
+
+## Consume each confirmed revision even when no cue is eligible. This also
+## rejects duplicate delivery and leaves existing callers on the same cursor.
+func committed_cue(cue: String,before: int,after: int,persisted: bool) -> bool:
 	if _audio_stopped or before != _revision or after != before + 1:
 		return false
 	_revision = after
-	if not persisted or not ACTIONS.has(kind):
+	if not persisted or not CUES.has(cue):
 		return false
-	_last_cue = ACTIONS[kind]
+	_last_cue = cue
 	_presented += 1
-	if _playback_enabled and sound_enabled:
+	if _channel_audible("sfx") and is_instance_valid(_player):
 		_player.stop()
 		_player.stream = _streams[_last_cue]
 		_player.play()
@@ -232,7 +248,7 @@ func committed(kind: String, before: int, after: int, persisted: bool) -> bool:
 	if motion_enabled:
 		if _fade != null and _fade.is_valid():
 			_fade.kill()
-		_line.color = Color(0.74, 0.68, 0.46, 0.9)
+		_line.color = Color(0.74, 0.68, 0.46, 0.58)
 		_fade = create_tween()
 		_fade.tween_property(_line, "color:a", 0.0, float(MOTION_TIME.get(_last_cue, 0.28)))
 		_motions += 1
@@ -258,7 +274,7 @@ func set_motion(enabled: bool) -> void:
 		_line.color.a = 0.0
 
 func diagnostic_view() -> Dictionary:
-	return {"revision": _revision, "presented": _presented, "played": _played, "motions": _motions, "last_cue": _last_cue, "sound": sound_enabled, "motion": motion_enabled, "cue_count": _streams.size(), "levels": _levels.duplicate(), "ambience_layers": _ambient.size(), "phase": _phase, "music_tracks": 1 if _score != null else 0, "music_starts": _music_starts}
+	return {"revision": _revision, "presented": _presented, "played": _played, "pages_played": _pages_played, "motions": _motions, "last_cue": _last_cue, "sound": sound_enabled, "motion": motion_enabled, "cue_count": _streams.size(), "levels": _levels.duplicate(), "ambience_layers": _ambient.size(), "phase": _phase, "music_tracks": 1 if _score != null else 0, "music_starts": _music_starts}
 
 
 func remember_score_position() -> void:
