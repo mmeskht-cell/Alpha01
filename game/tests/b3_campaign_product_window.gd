@@ -294,6 +294,31 @@ func appraise_model(target: String,row: Dictionary,model: Texture2D,size: Vector
 			and caption.get_global_rect().end.x<=release.get_global_rect().end.x+2.0
 			and caption.get_global_rect().end.y<=minf(fold.get_global_rect().position.y,release.get_global_rect().position.y)
 			and not fold.get_global_rect().intersects(release.get_global_rect()),"150 percent surface reading and lens actions remain separate "+target): return false
+		# The integrated title uses the shared appraisal UI too. Verify the
+		# open guide in the actual campaign, including read-only comparison.
+		var before_guide: Dictionary = host.session.snapshot()
+		if not await click_navigation(host,"notes") or not await click_navigation(host,"book_surface"): return false
+		var book := host.find_child("r2_reference_desk",true,false) as Control
+		var sample := host.find_child("r2_observed_sample",true,false) as Control
+		if not check(book!=null and book.is_visible_in_tree() and sample!=null and sample.is_visible_in_tree()
+			and not book.get_global_rect().intersects(sample.get_global_rect())
+			and fitted_specimen(target+" beside guide") and host.session.snapshot()==before_guide,"real campaign guide coexists with observed article and does not change authority"): return false
+		var scroll: ScrollContainer = host.r2_book.scroll
+		scroll.scroll_vertical = 0
+		await frames()
+		for id: String in ["reference_base","reference_wear_0","reference_wear_1","reference_wear_2"]:
+			var plate := host.find_child(id,true,false) as Control
+			var swatch: Rect2 = plate.call("sample_rect") if plate else Rect2()
+			if not check(plate!=null and plate.is_visible_in_tree() and swatch.size.x>=120 and is_equal_approx(swatch.size.x,swatch.size.y)
+				and scroll.get_global_rect().encloses(plate.get_global_rect()),"real campaign square reference is visible: "+id): return false
+		await capture("campaign_reference_comparison_"+target+"_"+str(size.y),size)
+		var material := host.find_child("material_write",true,false) as Button
+		if not check(material!=null and material.size.x>=44 and material.size.y>=44,"campaign material judgment has a readable target"): return false
+		scroll.ensure_control_visible(material)
+		await frames()
+		if not check(scroll.get_global_rect().encloses(material.get_global_rect()),"campaign material judgment remains reachable"): return false
+		if not await click_navigation(host,"close_drawer"): return false
+		if not check(host.session.snapshot()==before_guide,"closing actual comparison preserves acquired facts"): return false
 	else:
 		if not await click_navigation(host,"tool_identity") or not await click("apply_tool","CUSTOMER_ACTIVE"): return false
 		if not check(host.session.alpha_view().appraisal.surface_profiles.is_empty(),"uncertain sealed packaging has no fabricated specimen projection"): return false

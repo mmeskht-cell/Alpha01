@@ -1430,7 +1430,13 @@ func _evidence_hand(v: Dictionary,a: Dictionary) -> void:
 		var stamp := _counter_copy("값과 함께 제시","Send with offer") if marked else _counter_copy("내 관찰","Private observation")
 		if card.public_active: stamp = _counter_copy("공개됨 · 다시 제시","Shown · send again") if marked else _counter_copy("손님에게 공개됨","Shown to customer")
 		elif card.get("ever_disclosed",false) and not marked: stamp = _counter_copy("철회함","Withdrawn")
-		var caption := stamp+"\n"+fact
+		# The short face stamp is distinct from the full tooltip explanation.
+		var face_stamp := stamp
+		if counter_language=="en":
+			face_stamp = "Attached" if marked else "Private"
+			if card.public_active: face_stamp = "Shared · resend" if marked else "Shared"
+			elif card.get("ever_disclosed",false) and not marked: face_stamp = "Withdrawn"
+		var caption := face_stamp+"\n"+fact
 		var note := _r2_action("fact_"+slot,caption,Rect2(35+(index-first)*width,610+((index-first)%2)*5,width-7,89),func()->void:
 			_submit("alpha_card_toggle",{"slot":slot,"selected":not marked}))
 		_mark_evidence_card(note,"marked" if marked else ("shown" if card.public_active else "card"))
@@ -1564,7 +1570,10 @@ func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 
 func _counter_caption(speech: String,actor: String) -> void:
 	if not speech.is_empty():
-		var speaker := words(_actor_label(actor),796,49,342,26,14)
+		var speaker_name := _actor_label(actor)
+		if counter_language=="en":
+			speaker_name = str({"marcus":"Marcus","ian":"Ian","player":"Shop"}.get(actor,"Customer"))
+		var speaker := words(speaker_name,796,49,342,26,14)
 		speaker.name = "counter_speaker"
 		speaker.add_theme_color_override("font_color",Color("#f2d7ac"))
 	var subtitle := r2_controls.mount(interaction,"counter_subtitle",Rect2(796,76,434,106),func()->Control:
