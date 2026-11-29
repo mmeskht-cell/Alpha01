@@ -89,10 +89,23 @@ func intro_reading_witness(size: Vector2i,beat: int,opening: Dictionary,expected
 			"paper inscription uses the active intro language"): return false
 		var insert_body := host.find_child("intro_insert_body",true,false) as Label
 		var insert_sheet := insert.get_parent() as Control
-		if not check(insert_body!=null and insert_sheet.get_global_rect().encloses(insert.get_global_rect())
+		if not check(insert_body!=null,"intro paper has its actual body"): return false
+		if not check(insert_sheet.get_global_rect().encloses(insert.get_global_rect())
 			and insert_sheet.get_global_rect().encloses(insert_body.get_global_rect())
 			and not insert.get_global_rect().intersects(insert_body.get_global_rect()),
-			"intro paper heading and body fit without overlap at selected reading size"): return false
+			"intro paper heading and body fit without overlap at selected reading size"):
+			print("INTRO_GEOMETRY ",insert_sheet.get_global_rect()," / ",insert.get_global_rect()," / ",insert_body.get_global_rect())
+			await capture("campaign_intro_geometry_failure_"+str(beat)+"_"+str(size.y)+"_"+host.counter_language,size)
+			return false
+		for inscription: Label in [insert,insert_body]:
+			var font := inscription.get_theme_font("font")
+			var points := inscription.get_theme_font_size("font_size")
+			var lines := inscription.text.split("\n")
+			for line: String in lines:
+				if not check(font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x<=inscription.size.x,
+					"actual intro inscription line fits without horizontal clipping"): return false
+			if not check(inscription.get_combined_minimum_size().y<=inscription.size.y,
+				"actual intro inscription fits vertically"): return false
 	await capture("campaign_intro_"+str(beat)+"_"+str(size.y)+"_"+host.counter_language,size)
 	return true
 

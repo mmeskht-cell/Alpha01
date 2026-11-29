@@ -440,11 +440,27 @@ func _intro_scene() -> void:
 	_intro_action("intro_next",next,Rect2(974,626,211,48),intro_next,true)
 
 func _intro_insert(ledger: bool) -> void:
-	var sheet := _desk_paper("file" if ledger else "intake",Rect2(135,72,650,240))
+	# Paper inscriptions are short authored lines, not the scrolling narration.
+	# Configure non-wrapping labels before sizing; the generic wrapped label
+	# can acquire an oversized minimum height while its initial width is zero.
+	var sheet := _desk_paper("file" if ledger else "intake",Rect2(135,54,810,264))
 	var title := _counter_copy("크라벤스크   /   중고상점 영업부","Kravensk   /   Secondhand Shop Ledger") if ledger else _counter_copy("크라벤스크   /   진료 기록","Kravensk   /   Medical Record")
-	var text := _counter_copy("7.26   재고 0   /   미결 정리\n7.28   이송 승인 취소","July 26   Stock: 0   /   Outstanding contracts closed out\nJuly 28   Transfer approval revoked") if ledger else _counter_copy("10.31   알렉세이 바린 · 38세\nRAD-1   1회분","October 31   Alexei Barin · age 38\nRAD-1   One dose")
-	_ink_label(sheet,title,Rect2(34,18,582,60),18).name = "intro_insert_title"
-	_ink_label(sheet,text,Rect2(34,86,582,136),16).name = "intro_insert_body"
+	var inscription := _counter_copy("7.26   재고 0   /   미결 정리\n7.28   이송 승인 취소","July 26   Stock: 0\nOutstanding contracts closed out\nJuly 28   Transfer approval revoked") if ledger else _counter_copy("10.31   알렉세이 바린 · 38세\nRAD-1   1회분","October 31   Alexei Barin · age 38\nRAD-1   One dose")
+	_intro_paper_label(sheet,"intro_insert_title",title,Rect2(34,17,735,64),18)
+	_intro_paper_label(sheet,"intro_insert_body",inscription,Rect2(34,86,735,153),16)
+
+func _intro_paper_label(sheet: Control,id: String,value: String,rect: Rect2,points: int) -> void:
+	var label := Label.new()
+	label.name = id
+	label.text = value
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.add_theme_constant_override("outline_size",0)
+	label.add_theme_color_override("font_color",PaperProp.INK)
+	label.add_theme_font_size_override("font_size",roundi(float(points)*reading_scale/100.0))
+	sheet.add_child(label)
+	label.position = rect.position
+	label.size = rect.size
 
 func _intro_action(id: String,caption: String,rect: Rect2,activate: Callable,primary: bool=false) -> void:
 	var button := action(id,caption,rect.position.x,rect.position.y,rect.size.x,rect.size.y,activate)
