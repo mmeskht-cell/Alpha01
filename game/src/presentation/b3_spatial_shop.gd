@@ -3044,8 +3044,8 @@ func _inventory_work(state: Dictionary,root_id: String,item: Dictionary) -> void
 	var restore: Dictionary = composition.get("restore_cost",{}) if r2_review_mode else {}
 	if catalog_campaign: restore = session.alpha_stock_restore_cost(root_id)
 	var repair_payload := {"actor":"player","item_id":root_id}
-	var can_select_repair := item.owner_id=="player" and item.custodian_id=="player" and not item.protected and str(item.reservation_id).is_empty()
-	var has_repair := can_select_repair and not restore.is_empty()
+	var can_select_repair: bool = item.owner_id=="player" and item.custodian_id=="player" and not item.protected and str(item.reservation_id).is_empty()
+	var has_repair: bool = can_select_repair and not restore.is_empty()
 	if can_select_repair and not catalog_campaign and restore.is_empty():
 		has_repair = not r2_review_mode or bool(session.spatial_action_preview("spatial_restore_item",repair_payload).get("ok",false))
 	if r2_review_mode and has_repair:
