@@ -237,576 +237,1609 @@
       "catalog_ask": [
         "Could you manage {amount} VKC for this?",
         "Um, could you manage {amount} VKC?",
-        "I was hoping for {amount} VKC, if that's all right."
+        "I was hoping for {amount} VKC, if that's all right.",
+        "I was hoping for about {amount} VKC. Is that asking too much?"
       ],
       "bid_open": [
         "Would {amount} VKC be enough?",
         "Could I ask for a price of {amount} VKC?",
-        "Would it be enough if I paid {amount} VKC?"
+        "Would it be enough if I paid {amount} VKC?",
+        "I'm thinking of {amount} VKC. Would that be all right?"
       ],
       "opening_buy": [
         "Excuse me, could you look at something?",
         "Could you look at this for me?",
-        "I've got something I'd like to sell."
+        "I've got something I'd like to sell.",
+        "Could you take a look? I'd like to turn it into cash."
       ],
       "accept_buy": [
         "Yes, that would be fine.",
         "Yes, that would be fine.",
-        "I'll sell at that price."
+        "I'll sell at that price.",
+        "Yes, thank you. I'll let it go at that price."
       ],
       "decline_buy": [
         "Could you reconsider a little?",
         "Could you go a little higher?",
-        "I'm a little hesitant at that price."
+        "I'm a little hesitant at that price.",
+        "Could you go a little higher? I need some money put aside."
       ],
       "exit_farewell": [
         "Thank you. Take care.",
         "Thank you. Take care.",
-        "See you another time."
+        "See you another time.",
+        "Thank you. Stay safe."
       ],
       "entry_greeting": [
         "Hello. Have you got a moment?",
-        "Excuse me. May I come in?"
+        "Excuse me. May I come in?",
+        "Hello. It's getting cold out there."
       ],
       "opening_sell": [
         "Could I buy this one?",
-        "May I have a look at this?"
+        "May I have a look at this?",
+        "Excuse me, could you tell me what that costs?"
       ],
       "accept_sell": [
         "All right. I'll buy at that price.",
-        "Yes, I'll take it."
+        "Yes, I'll take it.",
+        "That's a relief. I'll take it at that price."
       ],
       "decline_sell": [
         "Could you go a little lower?",
-        "That's a little much for me."
+        "That's a little much for me.",
+        "Ah, that's a bit much for me. Could you come down a little?"
+      ],
+      "challenge_topic": [
+        "Oh, the {topic}? I'll look again."
+      ],
+      "decline_topic": [
+        "I understand your point about the {topic}, but that price is difficult."
+      ],
+      "decline_remembered": [
+        "I remember what you said about the {topic}. The price still doesn't work."
+      ],
+      "withdraw_topic": [
+        "Ah, so you're withdrawing what you said about the {topic}?"
+      ],
+      "reaffirm_topic": [
+        "So you still stand by what you said about the {topic}?"
+      ],
+      "return_traded": [
+        "Hello. We traded here before. I've come back."
+      ],
+      "return_declined": [
+        "We couldn't agree last time. How about today?"
+      ],
+      "return_accepted": [
+        "We agreed on a price last time but didn't finish the deal."
+      ],
+      "purpose_service_intake": [
+        "I'd like to leave this for repair. Finding another isn't easy."
+      ],
+      "purpose_service_return": [
+        "I've come for the item I left before."
+      ],
+      "purpose_commission_intake": [
+        "I'm looking for something. Could you help find it?"
+      ],
+      "purpose_commission_return": [
+        "I'm here to check on the item I asked for."
+      ],
+      "purpose_pawn": [
+        "Could I borrow some money against this watch?"
+      ],
+      "service_accepted": [
+        "I'll leave it with you, then. Right here?"
+      ],
+      "service_delivered": [
+        "I've got it. Thank you."
+      ],
+      "service_returned": [
+        "All right. I'll take it back with me."
+      ],
+      "commission_accepted": [
+        "Thank you. I'll stop by on the agreed day."
+      ],
+      "commission_delivered": [
+        "That's the item. Thank you."
+      ],
+      "request_declined": [
+        "That's a shame, but it can't be helped."
+      ],
+      "paper_settled": [
+        "Yes, I've checked the slip. Thank you."
+      ],
+      "exit_purchase": [
+        "I'll leave it here. Take care."
+      ],
+      "exit_delivered": [
+        "I've got it safely. Thank you."
       ]
     },
     "G06": {
       "catalog_ask": [
-        "{amount} VKC. See what you think.",
-        "Asking {amount} VKC. Take a look.",
-        "Selling at {amount} VKC."
+        "{amount} VKC. Asking.",
+        "This one, {amount} VKC.",
+        "Asking price: {amount} VKC.",
+        "Starting at {amount} VKC."
       ],
       "bid_open": [
-        "{amount} VKC. I'd buy on those terms.",
-        "{amount} VKC. That's my offer.",
-        "My purchase offer: {amount} VKC."
+        "Buy offer: {amount} VKC.",
+        "{amount} VKC. I'll buy.",
+        "{amount} VKC works for me.",
+        "My side: {amount} VKC."
       ],
       "opening_buy": [
-        "Here's the item. Take a look.",
-        "Here's the item. Check it over.",
-        "See whether you can buy it."
+        "This. Name a price.",
+        "Look. Buying?",
+        "Selling this.",
+        "Check it."
       ],
       "accept_buy": [
-        "Fine. At that price.",
-        "At that price, then.",
-        "Fine. I'll sell."
+        "Fine. Sold.",
+        "Yours at that price.",
+        "Good. Agreed.",
+        "Do it."
       ],
       "decline_buy": [
-        "I can't accept that price.",
-        "Not at that price.",
-        "Those terms won't work."
+        "Too low.",
+        "Not selling for that.",
+        "Try another price.",
+        "Doesn't work. Too low."
       ],
       "exit_farewell": [
-        "Take care.",
-        "I'll be off.",
-        "Take care."
+        "Leaving.",
+        "Thanks.",
+        "See you.",
+        "Stay safe."
       ],
       "entry_greeting": [
-        "Excuse me. Are you open?",
-        "Hello. Just stopping by."
+        "Trading?",
+        "Open?",
+        "A minute."
       ],
       "opening_sell": [
-        "I'd like to see that item.",
-        "That's for sale, right?"
+        "That one.",
+        "Show me.",
+        "Looking to buy that."
       ],
       "accept_sell": [
-        "Fine. I'll buy at that price.",
-        "I'll take that one."
+        "I'll buy.",
+        "That price works.",
+        "Good. I'll take it."
       ],
       "decline_sell": [
-        "I can't meet that price.",
-        "Not for that amount."
+        "Too high.",
+        "Not at that price.",
+        "Another price."
+      ],
+      "challenge_topic": [
+        "The {topic}? I'll look again."
+      ],
+      "decline_topic": [
+        "Understood about the {topic}. Price doesn't work."
+      ],
+      "decline_remembered": [
+        "I remember the {topic}. Still no."
+      ],
+      "withdraw_topic": [
+        "Withdrawing the {topic}, then."
+      ],
+      "reaffirm_topic": [
+        "The {topic} still stands?"
+      ],
+      "return_traded": [
+        "We traded. Back again."
+      ],
+      "return_declined": [
+        "No deal last time. Try again."
+      ],
+      "return_accepted": [
+        "Agreed last time. No settlement."
+      ],
+      "purpose_service_intake": [
+        "Leaving it for repair. Can you take it?"
+      ],
+      "purpose_service_return": [
+        "Here for the repair."
+      ],
+      "purpose_commission_intake": [
+        "Need something found. Terms?"
+      ],
+      "purpose_commission_return": [
+        "Here to check the order."
+      ],
+      "purpose_pawn": [
+        "Terms for this watch as collateral?"
+      ],
+      "service_accepted": [
+        "Fine. I'll leave it."
+      ],
+      "service_delivered": [
+        "Got it. Thanks."
+      ],
+      "service_returned": [
+        "Taking it back."
+      ],
+      "commission_accepted": [
+        "As agreed."
+      ],
+      "commission_delivered": [
+        "Checked. Received."
+      ],
+      "request_declined": [
+        "Terms don't work."
+      ],
+      "paper_settled": [
+        "Slip checked."
+      ],
+      "exit_purchase": [
+        "Leaving it here."
+      ],
+      "exit_delivered": [
+        "Got it."
+      ],
+      "challenge_plain": [
+        "I'll check again."
+      ],
+      "decline_withdrawn": [
+        "You withdrew that. No."
+      ],
+      "withdraw_plain": [
+        "Withdrawn. Understood."
+      ],
+      "reaffirm_plain": [
+        "Unchanged, then."
+      ],
+      "return_service": [
+        "Collected the last repair."
+      ],
+      "return_commission": [
+        "Collected the last order."
+      ],
+      "bid_return": [
+        "No deal last time. Now {amount} VKC."
+      ],
+      "catalog_retry": [
+        "Still there. Offer: {amount} VKC."
       ]
     },
     "G09": {
       "bid_open": [
-        "Would {amount} VKC work for you?",
-        "Let's see if {amount} VKC works.",
-        "If it works for both of us, how about {amount} VKC?"
+        "Boss, let's try {amount} VKC.",
+        "How about {amount} VKC so it works for both of us?",
+        "I'd take that for {amount} VKC.",
+        "Let's start talking at {amount} VKC."
       ],
       "catalog_ask": [
-        "Would {amount} VKC work for both of us?",
-        "Shall we start at {amount} VKC?",
-        "If we can agree, I'd like {amount} VKC."
+        "Boss, let's talk from {amount} VKC.",
+        "How about {amount} VKC, fair to both of us?",
+        "I'd need {amount} VKC to make it worthwhile.",
+        "I'm asking {amount} VKC. Let's work something out."
       ],
       "opening_buy": [
-        "I'd like to trade if we can agree on a price.",
-        "Let's talk price. Take a look first.",
-        "Have a look at this. Let's talk."
+        "We've both got to eat. Take a look at this.",
+        "Boss, give me something decent for this.",
+        "I've got something to sell. Let's work out a price.",
+        "I'd rather have cash than this. Have a look."
       ],
       "accept_buy": [
-        "That works for both of us. Let's do it.",
-        "That seems fair to both of us.",
-        "All right. Let's settle at that price."
+        "Yeah, that works for both of us.",
+        "Good. I'll sell at that price.",
+        "Let's do it. Not bad.",
+        "Right. We've got a deal."
       ],
       "decline_buy": [
-        "I'd like us to get a little closer on price.",
-        "Could we get a little closer on price?",
-        "That's a little low. Let's talk it over."
+        "Come on, boss. We both have to make a living.",
+        "At that price there's nothing in it for me.",
+        "Come up a bit. That's not enough.",
+        "That's a little too one-sided."
       ],
       "exit_farewell": [
-        "See you next time.",
-        "See you next time.",
-        "I'll be off for today."
+        "See you next time if the price works.",
+        "Boss, stay in business.",
+        "See you around.",
+        "Keep yourself safe."
       ],
       "entry_greeting": [
-        "Hello. Can we talk for a moment?",
-        "Hello. I saw you were open."
+        "Hey, boss. How's business?",
+        "Boss, let's talk a minute.",
+        "You're open. Good."
       ],
       "opening_sell": [
-        "About that item—can I take a look?",
-        "I'd like to buy this if the price works."
+        "That one. I'll take it if the terms work.",
+        "Boss, let's see that item.",
+        "What are you thinking for this?"
       ],
       "accept_sell": [
-        "That works for both of us. I'll take it.",
-        "That sounds good. Let's do it."
+        "Good, I'll take it at that price.",
+        "We've met on price. I'll buy it.",
+        "Yeah, let's go with that."
       ],
       "decline_sell": [
-        "Can we get a little closer on price?",
-        "That's a little high. Can we work something out?"
+        "Boss, that's steep. Let's work on it.",
+        "That price is a lot for me too.",
+        "Come down a little. Let's do business."
+      ],
+      "challenge_topic": [
+        "The {topic}? Let's look at that part again."
+      ],
+      "decline_topic": [
+        "I get the point about the {topic}. Still needs to work for both of us."
+      ],
+      "decline_remembered": [
+        "I remember the {topic} from earlier. Let's work on the price."
+      ],
+      "withdraw_topic": [
+        "So you're dropping the point about the {topic}?"
+      ],
+      "reaffirm_topic": [
+        "You're sticking to the point about the {topic}, right?"
+      ],
+      "return_traded": [
+        "We dealt before. I'm back, boss."
+      ],
+      "return_declined": [
+        "Didn't work for us last time. Let's try today."
+      ],
+      "return_accepted": [
+        "Last time we agreed on price but never settled."
+      ],
+      "purpose_service_intake": [
+        "Here to leave this for repair. Finding another isn't easy."
+      ],
+      "purpose_service_return": [
+        "Boss, here to collect what I left."
+      ],
+      "purpose_commission_intake": [
+        "Looking for something. I'll order if the terms work."
+      ],
+      "purpose_commission_return": [
+        "Here about my order, boss."
+      ],
+      "purpose_pawn": [
+        "How much could I borrow against this watch?"
+      ],
+      "service_accepted": [
+        "Fine. I'll leave it as agreed."
+      ],
+      "service_delivered": [
+        "Got it. Thanks, boss."
+      ],
+      "service_returned": [
+        "Then I'll take it back."
+      ],
+      "commission_accepted": [
+        "Fine, place it on those terms."
+      ],
+      "commission_delivered": [
+        "That's the one. Thanks."
+      ],
+      "request_declined": [
+        "If it doesn't work for both of us, so be it."
+      ],
+      "paper_settled": [
+        "Matches the slip. All right."
+      ],
+      "exit_purchase": [
+        "Leaving the item here, boss."
+      ],
+      "exit_delivered": [
+        "Got it. See you next time."
+      ],
+      "challenge_plain": [
+        "Really? Let's check again."
+      ],
+      "decline_withdrawn": [
+        "You took that back. We need to talk price again."
+      ],
+      "withdraw_plain": [
+        "So we're taking that back?"
+      ],
+      "reaffirm_plain": [
+        "Still standing by what you said."
+      ],
+      "return_service": [
+        "Got back the last repair, boss."
+      ],
+      "return_commission": [
+        "I got the last order."
+      ],
+      "bid_return": [
+        "Didn't work last time. Let's start at {amount} VKC today."
+      ],
+      "catalog_retry": [
+        "Still there, boss. How about {amount} VKC?"
       ]
     },
     "G11": {
       "bid_open": [
         "My offer is {amount} VKC.",
         "My proposed purchase amount is {amount} VKC.",
-        "Under my terms, I offer {amount} VKC."
+        "Under my terms, I offer {amount} VKC.",
+        "My purchase offer is {amount} VKC. Is that acceptable?"
       ],
       "catalog_ask": [
         "I'm asking {amount} VKC.",
         "My asking figure is {amount} VKC.",
-        "The figure I'm seeking is {amount} VKC."
+        "The figure I'm seeking is {amount} VKC.",
+        "My asking price is {amount} VKC. Please consider it."
       ],
       "opening_buy": [
         "I'd like to discuss your terms for buying this.",
         "I'd like to discuss your buying terms.",
-        "Would you examine this item?"
+        "Would you examine this item?",
+        "Please check the item's condition and value."
       ],
       "accept_buy": [
         "I accept your offer.",
         "I accept your proposed terms.",
-        "I'll proceed at that amount."
+        "I'll proceed at that amount.",
+        "I agree to that amount. Let's proceed."
       ],
       "decline_buy": [
         "That price doesn't meet my terms.",
         "I cannot accept the amount you've proposed.",
-        "I cannot sell on those terms."
+        "I cannot sell on those terms.",
+        "That amount doesn't meet my trading terms."
       ],
       "exit_farewell": [
         "I'll be on my way.",
         "I'll take my leave, then.",
-        "Good day to you."
+        "Good day to you.",
+        "I've established the terms. I'll take my leave."
       ],
       "entry_greeting": [
         "Good day. I've stopped by for a moment.",
-        "Excuse me. Are you open for business?"
+        "Excuse me. Are you open for business?",
+        "Good day. First, I'd like to know if a trade is possible."
       ],
       "opening_sell": [
         "I'd like to know your terms for selling this item.",
-        "I'm interested in purchasing this item."
+        "I'm interested in purchasing this item.",
+        "I'd like to know the exact terms before buying."
       ],
       "accept_sell": [
         "I'll purchase on those terms.",
-        "I agree to your stated price."
+        "I agree to your stated price.",
+        "I'll purchase at the amount you've stated."
       ],
       "decline_sell": [
         "I cannot agree to those purchase terms.",
-        "Your stated price does not meet my terms."
+        "Your stated price does not meet my terms.",
+        "Need and what one can pay are different things. I can't agree."
+      ],
+      "challenge_topic": [
+        "Your point concerns the {topic}. I'll check again."
+      ],
+      "decline_topic": [
+        "I've heard your explanation of the {topic}. I can't agree to that amount."
+      ],
+      "decline_remembered": [
+        "I remember the earlier explanation of the {topic}. I cannot accept the terms."
+      ],
+      "withdraw_topic": [
+        "I understand that you have withdrawn your statement about the {topic}."
+      ],
+      "reaffirm_topic": [
+        "So you maintain your earlier statement regarding the {topic}."
+      ],
+      "return_traded": [
+        "We've dealt before. I've returned."
+      ],
+      "return_declined": [
+        "We did not reach agreement previously. Let's discuss it again."
+      ],
+      "return_accepted": [
+        "Previously we reached an agreement but did not settle."
+      ],
+      "purpose_service_intake": [
+        "I'd like to leave an item for repair. Let's establish the intake terms."
+      ],
+      "purpose_service_return": [
+        "I've come to collect the item previously left with you."
+      ],
+      "purpose_commission_intake": [
+        "I'm seeking an item. May I review your order terms?"
+      ],
+      "purpose_commission_return": [
+        "I've come to check the delivery of my requested item."
+      ],
+      "purpose_pawn": [
+        "What are the terms if I provide this watch as collateral?"
+      ],
+      "service_accepted": [
+        "I agree to the intake terms. I'll leave the item."
+      ],
+      "service_delivered": [
+        "I've received the item. Thank you."
+      ],
+      "service_returned": [
+        "I'll take the item back. Understood."
+      ],
+      "commission_accepted": [
+        "I'll place the order on the agreed terms."
+      ],
+      "commission_delivered": [
+        "I've confirmed the requested item. I'll take delivery."
+      ],
+      "request_declined": [
+        "I understand that we have not reached agreement."
+      ],
+      "paper_settled": [
+        "I've confirmed the settlement on the slip."
+      ],
+      "exit_purchase": [
+        "I'll hand the item over here."
+      ],
+      "exit_delivered": [
+        "I've taken delivery. I'll take my leave."
       ]
     },
     "G01": {
       "catalog_ask": [
         "I'd like {amount} VKC for it.",
         "I'd hoped to get around {amount} VKC.",
-        "I'd part with it for {amount} VKC."
+        "I'd part with it for {amount} VKC.",
+        "Everything has a price these days. How about {amount} VKC?"
       ],
       "bid_open": [
         "Would you let it go for {amount} VKC?",
         "Could you let me have it for {amount} VKC?",
-        "How about {amount} VKC for this one?"
+        "How about {amount} VKC for this one?",
+        "I need to leave some money for other things. Would {amount} VKC work?"
       ],
       "opening_buy": [
         "Hello. Would you look at this?",
         "Let's talk price. Take a look first.",
-        "Have a look at this. Let's talk."
+        "Have a look at this. Let's talk.",
+        "I've brought something to sell. I'd rather have the cash."
       ],
       "accept_buy": [
         "I'll let it go at that price.",
         "That seems fair to both of us.",
-        "All right. Let's settle at that price."
+        "All right. Let's settle at that price.",
+        "Let's do it. Cash matters more than things right now."
       ],
       "decline_buy": [
         "That price is a little disappointing.",
         "Could we get a little closer on price?",
-        "That's a little low. Let's talk it over."
+        "That's a little low. Let's talk it over.",
+        "Sorry, at that price I'd rather keep it."
       ],
       "exit_farewell": [
         "I'll stop by another time.",
         "See you next time.",
-        "I'll be off for today."
+        "I'll be off for today.",
+        "Hope you keep the shop open. There aren't many places to go."
       ],
       "entry_greeting": [
         "Hello. Can we talk for a moment?",
-        "Hello. I saw you were open."
+        "Hello. I saw you were open.",
+        "Ah, you're open. Excuse me."
       ],
       "opening_sell": [
         "About that item—can I take a look?",
-        "I'd like to buy this if the price works."
+        "I'd like to buy this if the price works.",
+        "I hope it's something usable. May I look?"
       ],
       "accept_sell": [
         "That works for both of us. I'll take it.",
-        "That sounds good. Let's do it."
+        "That sounds good. Let's do it.",
+        "That'll do. I'll make good use of it."
       ],
       "decline_sell": [
         "Can we get a little closer on price?",
-        "That's a little high. Can we work something out?"
+        "That's a little high. Can we work something out?",
+        "This isn't the only thing I need. I can't do that price."
+      ],
+      "challenge_topic": [
+        "The {topic}, you mean. Let's look at that part again."
+      ],
+      "decline_topic": [
+        "I take your point about the {topic}. The price still has to work for both of us."
+      ],
+      "decline_remembered": [
+        "I remember what you said about the {topic}. Let's get closer on price."
+      ],
+      "withdraw_topic": [
+        "So we're taking back the point about the {topic}, then?"
+      ],
+      "reaffirm_topic": [
+        "Your point about the {topic} still stands. Understood."
+      ],
+      "return_traded": [
+        "We traded last time. Hopefully we can agree again."
+      ],
+      "return_declined": [
+        "We couldn't agree last time. Let's talk again today."
+      ],
+      "return_accepted": [
+        "Last time we agreed on the price but didn't finish the trade."
+      ],
+      "purpose_service_intake": [
+        "I've come to leave this for repair. Better than finding another one."
+      ],
+      "purpose_service_return": [
+        "I've come to collect the item I left before."
+      ],
+      "purpose_commission_intake": [
+        "I'm looking for an item. If the terms work, I'd like your help."
+      ],
+      "purpose_commission_return": [
+        "I've come about the item I ordered."
+      ],
+      "purpose_pawn": [
+        "What are the terms for borrowing against this watch?"
+      ],
+      "service_accepted": [
+        "I'll leave it with you on the agreed terms."
+      ],
+      "service_delivered": [
+        "I've got it. Good to have somewhere that does repairs around here."
+      ],
+      "service_returned": [
+        "Then I'll have to take the item back."
+      ],
+      "commission_accepted": [
+        "I'll place the order on those terms. I'll come back on the agreed day."
+      ],
+      "commission_delivered": [
+        "That's what I was looking for. Thank you."
+      ],
+      "request_declined": [
+        "If the terms don't work for us both, so be it."
+      ],
+      "paper_settled": [
+        "Matches the slip. That's settled, then."
+      ],
+      "exit_purchase": [
+        "I'll leave the item here, then."
+      ],
+      "exit_delivered": [
+        "I've got it. It'll come in useful."
       ]
     },
     "G03": {
       "catalog_ask": [
-        "Take a look first. I had {amount} VKC in mind.",
-        "Check it first. I'm asking {amount} VKC.",
-        "My starting price is {amount} VKC."
+        "I want {amount} VKC at least.",
+        "I'm asking {amount} VKC for this.",
+        "Boss, how about {amount} VKC?",
+        "Look at it. There's a reason I'm asking {amount} VKC."
       ],
       "bid_open": [
-        "I'd offer {amount} VKC.",
-        "I've looked it over. I'll offer {amount} VKC.",
-        "Let's put my offer at {amount} VKC."
+        "I'll buy for {amount} VKC. Deal?",
+        "I'm offering {amount} VKC.",
+        "I'll take that for {amount} VKC.",
+        "Start at {amount} VKC."
       ],
       "opening_buy": [
-        "Take a look at the item first.",
-        "Here's the item. Check it over.",
-        "See whether you can buy it."
+        "Take a look. What'll you give me?",
+        "Look first. Price comes after.",
+        "Sick of carrying this around. Take a look.",
+        "Boss, interested in buying this?"
       ],
       "accept_buy": [
-        "Fine. Let's do that.",
-        "At that price, then.",
-        "Fine. I'll sell."
+        "Fine. It's yours at that price.",
+        "That'll do. Let's deal.",
+        "Good. Now we're talking.",
+        "Fine. Do it."
       ],
       "decline_buy": [
-        "I can't agree to those terms.",
-        "Not at that price.",
-        "Those terms won't work."
+        "What? Sell it for that?",
+        "Damn, that's too low. Try again.",
+        "Boss, at that price I'll keep it.",
+        "No. That doesn't work."
       ],
       "exit_farewell": [
-        "I'll be on my way.",
-        "I'll be off.",
-        "Take care."
+        "I'm off. Keep the place locked up.",
+        "Stay safe. See you.",
+        "Right, I'm off.",
+        "See you if we're still around."
       ],
       "entry_greeting": [
-        "Excuse me. Are you open?",
-        "Hello. Just stopping by."
+        "Boss, open for business?",
+        "Hey. Buying stuff?",
+        "You're open. Got a minute?"
       ],
       "opening_sell": [
-        "I'd like to see that item.",
-        "That's for sale, right?"
+        "Let's see that one.",
+        "That's for sale, right? Let me see it.",
+        "Need something. Show me that."
       ],
       "accept_sell": [
         "Fine. I'll buy at that price.",
-        "I'll take that one."
+        "Yeah, I'll take it.",
+        "At that price I'll take it."
       ],
       "decline_sell": [
-        "I can't meet that price.",
-        "Not for that amount."
+        "Too steep. Try again.",
+        "Not for that. I'll look elsewhere.",
+        "Not buying at that price."
+      ],
+      "challenge_topic": [
+        "The {topic}? Hang on, let me look again."
+      ],
+      "decline_topic": [
+        "I get the point about the {topic}. The price still doesn't work."
+      ],
+      "decline_remembered": [
+        "I remember what you said about the {topic}. Price is another matter."
+      ],
+      "withdraw_topic": [
+        "So you're taking back the point about the {topic}?"
+      ],
+      "reaffirm_topic": [
+        "You're sticking to what you said about the {topic}?"
+      ],
+      "return_traded": [
+        "We dealt here before. I'm back."
+      ],
+      "return_declined": [
+        "Didn't agree last time. Let's try again."
+      ],
+      "return_accepted": [
+        "We agreed on a price last time, never finished."
+      ],
+      "purpose_service_intake": [
+        "Here to leave this for repair. Can you take it?"
+      ],
+      "purpose_service_return": [
+        "Here for the thing I left."
+      ],
+      "purpose_commission_intake": [
+        "Need something found. Can you do it?"
+      ],
+      "purpose_commission_return": [
+        "Here to check on what I ordered."
+      ],
+      "purpose_pawn": [
+        "What're the terms if I put this watch up?"
+      ],
+      "service_accepted": [
+        "Fine. I'll leave it here."
+      ],
+      "service_delivered": [
+        "Got it. Thanks."
+      ],
+      "service_returned": [
+        "Then I'll take it back."
+      ],
+      "commission_accepted": [
+        "Good. Stick to the terms."
+      ],
+      "commission_delivered": [
+        "That's it. I'll take it."
+      ],
+      "request_declined": [
+        "If it doesn't work, forget it."
+      ],
+      "paper_settled": [
+        "Matches the slip."
+      ],
+      "exit_purchase": [
+        "Leaving the item here."
+      ],
+      "exit_delivered": [
+        "Got it. I'm off."
+      ],
+      "challenge_plain": [
+        "Hang on. Let me look again."
+      ],
+      "decline_withdrawn": [
+        "You took that back. Not at that price."
+      ],
+      "withdraw_plain": [
+        "So you're taking that back?"
+      ],
+      "reaffirm_plain": [
+        "Still standing by that?"
+      ],
+      "return_service": [
+        "Got back the thing I left last time."
+      ],
+      "return_commission": [
+        "Got the thing I ordered before."
+      ],
+      "bid_return": [
+        "Didn't work last time. This time it's {amount} VKC."
+      ],
+      "catalog_retry": [
+        "Still there. I'll offer {amount} VKC."
       ]
     },
     "G04": {
       "catalog_ask": [
         "I was hoping for around {amount} VKC.",
         "I'd be happy with about {amount} VKC.",
-        "I'd like to get {amount} VKC."
+        "I'd like to get {amount} VKC.",
+        "I'd like about {amount} VKC. Take a look and tell me what you think."
       ],
       "bid_open": [
         "I'd buy it at {amount} VKC.",
         "{amount} VKC would suit me.",
-        "I'd take this for {amount} VKC."
+        "I'd take this for {amount} VKC.",
+        "I'd be happy with {amount} VKC. There's a lot to spend on."
       ],
       "opening_buy": [
         "Hello. Please take a look at this.",
         "Could you look at this for me?",
-        "I've got something I'd like to sell."
+        "I've got something I'd like to sell.",
+        "I've been sorting what to keep and what to sell. Could you look at this?"
       ],
       "accept_buy": [
         "Let's settle on that price.",
         "Yes, that would be fine.",
-        "I'll sell at that price."
+        "I'll sell at that price.",
+        "All right. We need different things; that's what makes a trade."
       ],
       "decline_buy": [
         "Hmm. I'd hoped for a little more.",
         "Could you go a little higher?",
-        "I'm a little hesitant at that price."
+        "I'm a little hesitant at that price.",
+        "I'm not ready to part with it for that."
       ],
       "exit_farewell": [
         "See you another time.",
         "Thank you. Take care.",
-        "See you another time."
+        "See you another time.",
+        "Good to see the lights on in a shop. Take care."
       ],
       "entry_greeting": [
         "Hello. Have you got a moment?",
-        "Excuse me. May I come in?"
+        "Excuse me. May I come in?",
+        "Hello. There really is a shop open around here."
       ],
       "opening_sell": [
         "Could I buy this one?",
-        "May I have a look at this?"
+        "May I have a look at this?",
+        "There's still a lot that needs putting right. Let me see that item."
       ],
       "accept_sell": [
         "All right. I'll buy at that price.",
-        "Yes, I'll take it."
+        "Yes, I'll take it.",
+        "That's a price I can live with. I'll take it."
       ],
       "decline_sell": [
         "Could you go a little lower?",
-        "That's a little much for me."
+        "That's a little much for me.",
+        "If I spend that much, I won't be able to buy much else."
+      ],
+      "challenge_topic": [
+        "Oh, the {topic}? I'll look again."
+      ],
+      "decline_topic": [
+        "I understand your point about the {topic}, but that price is difficult."
+      ],
+      "decline_remembered": [
+        "I remember what you said about the {topic}. The price still doesn't work."
+      ],
+      "withdraw_topic": [
+        "Ah, so you're withdrawing what you said about the {topic}?"
+      ],
+      "reaffirm_topic": [
+        "So you still stand by what you said about the {topic}?"
+      ],
+      "return_traded": [
+        "Hello. We traded here before. I've come back."
+      ],
+      "return_declined": [
+        "We couldn't agree last time. How about today?"
+      ],
+      "return_accepted": [
+        "We agreed on a price last time but didn't finish the deal."
+      ],
+      "purpose_service_intake": [
+        "I'd like to leave this for repair. Finding another isn't easy."
+      ],
+      "purpose_service_return": [
+        "I've come for the item I left before."
+      ],
+      "purpose_commission_intake": [
+        "I'm looking for something. Could you help find it?"
+      ],
+      "purpose_commission_return": [
+        "I'm here to check on the item I asked for."
+      ],
+      "purpose_pawn": [
+        "Could I borrow some money against this watch?"
+      ],
+      "service_accepted": [
+        "I'll leave it with you, then. Right here?"
+      ],
+      "service_delivered": [
+        "I've got it. Thank you."
+      ],
+      "service_returned": [
+        "All right. I'll take it back with me."
+      ],
+      "commission_accepted": [
+        "Thank you. I'll stop by on the agreed day."
+      ],
+      "commission_delivered": [
+        "That's the item. Thank you."
+      ],
+      "request_declined": [
+        "That's a shame, but it can't be helped."
+      ],
+      "paper_settled": [
+        "Yes, I've checked the slip. Thank you."
+      ],
+      "exit_purchase": [
+        "I'll leave it here. Take care."
+      ],
+      "exit_delivered": [
+        "I've got it safely. Thank you."
       ]
     },
     "G05": {
       "catalog_ask": [
         "I've come to sell this. How about {amount} VKC?",
         "I came hoping for about {amount} VKC.",
-        "I'm looking to sell for {amount} VKC."
+        "I'm looking to sell for {amount} VKC.",
+        "I came asking for {amount} VKC. I'd like to make the deal today."
       ],
       "bid_open": [
         "I had {amount} VKC in mind.",
         "I'm thinking {amount} VKC.",
-        "I'd like to buy it for {amount} VKC."
+        "I'd like to buy it for {amount} VKC.",
+        "For now I'm thinking of around {amount} VKC."
       ],
       "opening_buy": [
-        "I've brought something to sell.",
-        "Could you look at this for me?",
-        "I've got something I'd like to sell."
+        "Take a look at this, would you? It's a pain carrying it around.",
+        "Boss, I've come to sell this.",
+        "I've got something to sell. Have a look.",
+        "This. Could you give me a price?"
       ],
       "accept_buy": [
         "All right. That price will do.",
         "Yes, that would be fine.",
-        "I'll sell at that price."
+        "I'll sell at that price.",
+        "That's fine. I'll sell it at that and be on my way."
       ],
       "decline_buy": [
-        "I'm hesitant at that price.",
-        "Could you go a little higher?",
-        "I'm a little hesitant at that price."
+        "Come on, that's too low.",
+        "Being in a hurry doesn't mean I'll sell at any price.",
+        "Give me a little more, would you?",
+        "Ah, at that price I might just keep it."
       ],
       "exit_farewell": [
-        "I'll be off, then.",
-        "Thank you. Take care.",
-        "See you another time."
+        "I'm off. Be careful.",
+        "Phew, time to go.",
+        "Take care, boss.",
+        "See you."
       ],
       "entry_greeting": [
-        "Hello. Have you got a moment?",
-        "Excuse me. May I come in?"
+        "Boss, got a minute?",
+        "Ah, you're open. I'll just stop in.",
+        "Won't take long, will it?"
       ],
       "opening_sell": [
         "Could I buy this one?",
-        "May I have a look at this?"
+        "May I have a look at this?",
+        "Can I buy this one? I'll look at the rest another time."
       ],
       "accept_sell": [
         "All right. I'll buy at that price.",
-        "Yes, I'll take it."
+        "Yes, I'll take it.",
+        "Yes, I'll take this. I'd rather not keep walking around."
       ],
       "decline_sell": [
-        "Could you go a little lower?",
-        "That's a little much for me."
+        "Ah, that's a little steep.",
+        "I'll have to think about it at that price.",
+        "Come down a little, would you?"
+      ],
+      "challenge_topic": [
+        "Oh, the {topic}? I'll look again."
+      ],
+      "decline_topic": [
+        "I understand your point about the {topic}, but that price is difficult."
+      ],
+      "decline_remembered": [
+        "I remember what you said about the {topic}. The price still doesn't work."
+      ],
+      "withdraw_topic": [
+        "Ah, so you're withdrawing what you said about the {topic}?"
+      ],
+      "reaffirm_topic": [
+        "So you still stand by what you said about the {topic}?"
+      ],
+      "return_traded": [
+        "Hello. We traded here before. I've come back."
+      ],
+      "return_declined": [
+        "We couldn't agree last time. How about today?"
+      ],
+      "return_accepted": [
+        "We agreed on a price last time but didn't finish the deal."
+      ],
+      "purpose_service_intake": [
+        "I'd like to leave this for repair. Finding another isn't easy."
+      ],
+      "purpose_service_return": [
+        "I've come for the item I left before."
+      ],
+      "purpose_commission_intake": [
+        "I'm looking for something. Could you help find it?"
+      ],
+      "purpose_commission_return": [
+        "I'm here to check on the item I asked for."
+      ],
+      "purpose_pawn": [
+        "Could I borrow some money against this watch?"
+      ],
+      "service_accepted": [
+        "I'll leave it with you, then. Right here?"
+      ],
+      "service_delivered": [
+        "I've got it. Thank you."
+      ],
+      "service_returned": [
+        "All right. I'll take it back with me."
+      ],
+      "commission_accepted": [
+        "Thank you. I'll stop by on the agreed day."
+      ],
+      "commission_delivered": [
+        "That's the item. Thank you."
+      ],
+      "request_declined": [
+        "That's a shame, but it can't be helped."
+      ],
+      "paper_settled": [
+        "Yes, I've checked the slip. Thank you."
+      ],
+      "exit_purchase": [
+        "I'll leave it here. Take care."
+      ],
+      "exit_delivered": [
+        "I've got it safely. Thank you."
       ]
     },
     "G07": {
       "catalog_ask": [
         "I'd like to let it go for {amount} VKC.",
         "I'd like to part with it for {amount} VKC. What do you think?",
-        "I would prefer {amount} VKC."
+        "I would prefer {amount} VKC.",
+        "I'm asking {amount} VKC. We can discuss it after inspection."
       ],
       "bid_open": [
         "I've had a look. How about {amount} VKC?",
         "I'd like to make the deal at {amount} VKC.",
-        "Allow me to offer {amount} VKC."
+        "Allow me to offer {amount} VKC.",
+        "I'd like to offer {amount} VKC for the purchase."
       ],
       "opening_buy": [
         "I've come to sell something. Would you look?",
         "I'd like to discuss your buying terms.",
-        "Would you examine this item?"
+        "Would you examine this item?",
+        "I'd like to establish whether you can buy this item."
       ],
       "accept_buy": [
         "That price will do.",
         "I accept your proposed terms.",
-        "I'll proceed at that amount."
+        "I'll proceed at that amount.",
+        "Understood. I'll proceed at that amount."
       ],
       "decline_buy": [
         "I'd rather not sell at that price.",
         "I cannot accept the amount you've proposed.",
-        "I cannot sell on those terms."
+        "I cannot sell on those terms.",
+        "I cannot part with it for the amount you've proposed."
       ],
       "exit_farewell": [
         "I'll be going, then.",
         "I'll take my leave, then.",
-        "Good day to you."
+        "Good day to you.",
+        "Good day. I hope you stay safe."
       ],
       "entry_greeting": [
         "Good day. I've stopped by for a moment.",
-        "Excuse me. Are you open for business?"
+        "Excuse me. Are you open for business?",
+        "Good day. A moment of your time, if I may."
       ],
       "opening_sell": [
         "I'd like to know your terms for selling this item.",
-        "I'm interested in purchasing this item."
+        "I'm interested in purchasing this item.",
+        "May I examine the item on display?"
       ],
       "accept_sell": [
         "I'll purchase on those terms.",
-        "I agree to your stated price."
+        "I agree to your stated price.",
+        "I'll purchase at that price. Thank you."
       ],
       "decline_sell": [
         "I cannot agree to those purchase terms.",
-        "Your stated price does not meet my terms."
+        "Your stated price does not meet my terms.",
+        "There are many expenses to cover. I cannot agree to those terms."
+      ],
+      "challenge_topic": [
+        "Your point concerns the {topic}. I'll check again."
+      ],
+      "decline_topic": [
+        "I've heard your explanation of the {topic}. I can't agree to that amount."
+      ],
+      "decline_remembered": [
+        "I remember the earlier explanation of the {topic}. I cannot accept the terms."
+      ],
+      "withdraw_topic": [
+        "I understand that you have withdrawn your statement about the {topic}."
+      ],
+      "reaffirm_topic": [
+        "So you maintain your earlier statement regarding the {topic}."
+      ],
+      "return_traded": [
+        "We've dealt before. I've returned."
+      ],
+      "return_declined": [
+        "We did not reach agreement previously. Let's discuss it again."
+      ],
+      "return_accepted": [
+        "Previously we reached an agreement but did not settle."
+      ],
+      "purpose_service_intake": [
+        "I'd like to leave an item for repair. Let's establish the intake terms."
+      ],
+      "purpose_service_return": [
+        "I've come to collect the item previously left with you."
+      ],
+      "purpose_commission_intake": [
+        "I'm seeking an item. May I review your order terms?"
+      ],
+      "purpose_commission_return": [
+        "I've come to check the delivery of my requested item."
+      ],
+      "purpose_pawn": [
+        "What are the terms if I provide this watch as collateral?"
+      ],
+      "service_accepted": [
+        "I agree to the intake terms. I'll leave the item."
+      ],
+      "service_delivered": [
+        "I've received the item. Thank you."
+      ],
+      "service_returned": [
+        "I'll take the item back. Understood."
+      ],
+      "commission_accepted": [
+        "I'll place the order on the agreed terms."
+      ],
+      "commission_delivered": [
+        "I've confirmed the requested item. I'll take delivery."
+      ],
+      "request_declined": [
+        "I understand that we have not reached agreement."
+      ],
+      "paper_settled": [
+        "I've confirmed the settlement on the slip."
+      ],
+      "exit_purchase": [
+        "I'll hand the item over here."
+      ],
+      "exit_delivered": [
+        "I've taken delivery. I'll take my leave."
       ]
     },
     "G08": {
       "catalog_ask": [
-        "I'll start with the price: {amount} VKC.",
-        "My selling terms are {amount} VKC.",
-        "I'm proposing {amount} VKC as a starting point."
+        "Check it first. I'm asking {amount} VKC.",
+        "I'm asking {amount} VKC for this item.",
+        "{amount} VKC. I'll listen if you've got a reason.",
+        "Asking {amount} VKC. See for yourself."
       ],
       "bid_open": [
-        "My offer would be {amount} VKC.",
-        "My proposed buying price is {amount} VKC.",
-        "Let's discuss a price of {amount} VKC."
+        "I'll offer {amount} VKC. Make the terms clear.",
+        "From what I've seen, I'll start at {amount} VKC.",
+        "I'm looking to buy for {amount} VKC.",
+        "{amount} VKC. No other terms, right?"
       ],
       "opening_buy": [
-        "Look it over and tell me your terms.",
-        "I'd like to discuss your buying terms.",
-        "Would you examine this item?"
+        "Look at this yourself. Don't just take my word for it.",
+        "Check first. I don't want the terms changing later.",
+        "Here's the item. Look for yourself.",
+        "Let's check before naming a price."
       ],
       "accept_buy": [
-        "The terms work. Let's do it.",
-        "I accept your proposed terms.",
-        "I'll proceed at that amount."
+        "Fine. I'll sell on those terms.",
+        "Price is agreed. Let's settle.",
+        "That much I can accept.",
+        "Good. At that price."
       ],
       "decline_buy": [
-        "I can't accept that offer.",
-        "I cannot accept the amount you've proposed.",
-        "I cannot sell on those terms."
+        "Hold on. Why so low?",
+        "I can't justify that price.",
+        "Talk won't do it. Not at that price.",
+        "Let's go over the terms again. That's too low."
       ],
       "exit_farewell": [
-        "Good day.",
-        "I'll take my leave, then.",
-        "Good day to you."
+        "Let's keep the terms clear next time.",
+        "I'll be going.",
+        "Take care. See you.",
+        "Keep the place secure."
       ],
       "entry_greeting": [
-        "Good day. I've stopped by for a moment.",
-        "Excuse me. Are you open for business?"
+        "Hang on. You inspect before dealing here, right?",
+        "You're open. Let's talk.",
+        "Boss, let's establish the terms first."
       ],
       "opening_sell": [
-        "I'd like to know your terms for selling this item.",
-        "I'm interested in purchasing this item."
+        "Can I see the condition of that one first?",
+        "I'll need a look before buying.",
+        "That item. What are the terms?"
       ],
       "accept_sell": [
-        "I'll purchase on those terms.",
-        "I agree to your stated price."
+        "I'll buy on those terms.",
+        "Fine. I'll take it at the agreed price.",
+        "That price works."
       ],
       "decline_sell": [
-        "I cannot agree to those purchase terms.",
-        "Your stated price does not meet my terms."
+        "I can't see how that price makes sense.",
+        "Hold on, that's too high.",
+        "Not buying on those terms."
+      ],
+      "challenge_topic": [
+        "You're talking about the {topic}? Let's check again."
+      ],
+      "decline_topic": [
+        "I've heard your point about the {topic}. Still can't agree on price."
+      ],
+      "decline_remembered": [
+        "I remember the {topic}. Doesn't mean I agree to that price."
+      ],
+      "withdraw_topic": [
+        "You're taking back the claim about the {topic}, right?"
+      ],
+      "reaffirm_topic": [
+        "You're standing by the point about the {topic}?"
+      ],
+      "return_traded": [
+        "We've traded here. I'm back."
+      ],
+      "return_declined": [
+        "No agreement last time. Let's go over the terms."
+      ],
+      "return_accepted": [
+        "We agreed on price last time, but didn't settle."
+      ],
+      "purpose_service_intake": [
+        "Leaving this for repair. Let's check the terms first."
+      ],
+      "purpose_service_return": [
+        "Here to collect the repair. Let's check it."
+      ],
+      "purpose_commission_intake": [
+        "I'm looking for something. Let's see the order terms."
+      ],
+      "purpose_commission_return": [
+        "Here to check the item I ordered."
+      ],
+      "purpose_pawn": [
+        "Let's see the terms for putting up this watch."
+      ],
+      "service_accepted": [
+        "Intake terms checked. I'll leave it."
+      ],
+      "service_delivered": [
+        "I've got it. Thanks."
+      ],
+      "service_returned": [
+        "Understood. I'll take it back."
+      ],
+      "commission_accepted": [
+        "Place the order on the agreed terms."
+      ],
+      "commission_delivered": [
+        "That's the order. I'll take it."
+      ],
+      "request_declined": [
+        "Let's leave it at no agreement."
+      ],
+      "paper_settled": [
+        "Matches what's on the slip."
+      ],
+      "exit_purchase": [
+        "I'll hand the item over here."
+      ],
+      "exit_delivered": [
+        "Checked. I've got it."
+      ],
+      "challenge_plain": [
+        "What's the issue? Let's look again."
+      ],
+      "decline_withdrawn": [
+        "You withdrew that claim. Can't accept the price."
+      ],
+      "withdraw_plain": [
+        "You're withdrawing that statement, right?"
+      ],
+      "reaffirm_plain": [
+        "So you're standing by that claim."
+      ],
+      "return_service": [
+        "I collected the item I left before."
+      ],
+      "return_commission": [
+        "I received the previous order."
+      ],
+      "bid_return": [
+        "Didn't agree before. My offer now is {amount} VKC."
+      ],
+      "catalog_retry": [
+        "The item's still here. I'll offer {amount} VKC now."
       ]
     },
     "G10": {
       "catalog_ask": [
         "Have a look at this. I'm thinking {amount} VKC.",
         "I'll put it up for {amount} VKC to start.",
-        "I'm asking {amount} VKC. Have a look."
+        "I'm asking {amount} VKC. Have a look.",
+        "I'll sell for {amount} VKC. I've got winter to prepare for."
       ],
       "bid_open": [
         "I'll offer {amount} VKC.",
         "I've checked it. I'd offer {amount} VKC.",
-        "I'm making a purchase offer of {amount} VKC."
+        "I'm making a purchase offer of {amount} VKC.",
+        "I'd like to get it for around {amount} VKC."
       ],
       "opening_buy": [
         "Would you check this item?",
         "Here's the item. Check it over.",
-        "See whether you can buy it."
+        "See whether you can buy it.",
+        "This is something I can do without for now. Take a look."
       ],
       "accept_buy": [
         "Understood. That price works.",
         "At that price, then.",
-        "Fine. I'll sell."
+        "Fine. I'll sell.",
+        "Fine. At that price I can look for other things I need."
       ],
       "decline_buy": [
         "I can't quite do that.",
         "Not at that price.",
-        "Those terms won't work."
+        "Those terms won't work.",
+        "If I sell at that price, it'll be hard to get what I need."
       ],
       "exit_farewell": [
         "I'll leave you to it.",
         "I'll be off.",
-        "Take care."
+        "Take care.",
+        "Keep warm. I'll be going."
       ],
       "entry_greeting": [
         "Excuse me. Are you open?",
-        "Hello. Just stopping by."
+        "Hello. Just stopping by.",
+        "Hello. Trying to get things done before it gets colder."
       ],
       "opening_sell": [
         "I'd like to see that item.",
-        "That's for sale, right?"
+        "That's for sale, right?",
+        "Finding what you need isn't easy. Let me see that item."
       ],
       "accept_sell": [
         "Fine. I'll buy at that price.",
-        "I'll take that one."
+        "I'll take that one.",
+        "That price is all right. It's something I need."
       ],
       "decline_sell": [
         "I can't meet that price.",
-        "Not for that amount."
+        "Not for that amount.",
+        "At that price I'd spend too much of what I need for winter."
+      ],
+      "challenge_topic": [
+        "The {topic}? I'll look again.",
+        "You're referring to the {topic}. Understood."
+      ],
+      "decline_topic": [
+        "I take the point about the {topic}. Still, not that price."
+      ],
+      "decline_remembered": [
+        "I remember the {topic}. Price is another matter."
+      ],
+      "withdraw_topic": [
+        "You're withdrawing the point about the {topic}. Understood."
+      ],
+      "reaffirm_topic": [
+        "So your claim about the {topic} stands."
+      ],
+      "return_traded": [
+        "We traded before. I'm back."
+      ],
+      "return_declined": [
+        "We couldn't agree last time. Let's try again."
+      ],
+      "return_accepted": [
+        "Last time we agreed on a price but didn't finish the trade."
+      ],
+      "purpose_service_intake": [
+        "I'd like to leave it for repair. Can you take it?"
+      ],
+      "purpose_service_return": [
+        "Here for the item I left."
+      ],
+      "purpose_commission_intake": [
+        "I'm looking for an item. Let's establish the terms."
+      ],
+      "purpose_commission_return": [
+        "I'm here for the item I ordered."
+      ],
+      "purpose_pawn": [
+        "Let's go over the terms for the watch as collateral."
+      ],
+      "service_accepted": [
+        "Fine. I'll leave it with you."
+      ],
+      "service_delivered": [
+        "I've received it. Take care."
+      ],
+      "service_returned": [
+        "Understood. I'll take the item back."
+      ],
+      "commission_accepted": [
+        "Let's proceed on the agreed terms."
+      ],
+      "commission_delivered": [
+        "Checked. I'll take it."
+      ],
+      "request_declined": [
+        "The terms don't work. Understood."
+      ],
+      "paper_settled": [
+        "Confirmed against the slip."
+      ],
+      "exit_purchase": [
+        "I'll leave the item here."
+      ],
+      "exit_delivered": [
+        "I've got it. I'll be off."
       ]
     },
     "G12": {
       "catalog_ask": [
-        "I came to see whether I could get {amount} VKC.",
-        "Could I get about {amount} VKC for this?",
-        "I wondered if I could sell it for {amount} VKC."
+        "I'd want about {amount} VKC. Cash still has its uses.",
+        "Asking {amount} VKC. What do you reckon, shopkeeper?",
+        "I'll part with it for {amount} VKC. No use keeping it forever.",
+        "What do you say to {amount} VKC for this?"
       ],
       "bid_open": [
-        "What about {amount} VKC for this?",
-        "Would you sell this to me for {amount} VKC?",
-        "How about I pay {amount} VKC and take it?"
+        "Let's start at {amount} VKC. Money doesn't grow on trees.",
+        "I'd buy for {amount} VKC. What do you say?",
+        "I'll offer {amount} VKC for that one.",
+        "Shopkeeper, could you let it go for {amount} VKC?"
       ],
       "opening_buy": [
-        "Hello. I'd like to sell something.",
-        "Let's talk price. Take a look first.",
-        "Have a look at this. Let's talk."
+        "Have a look. No use just carrying it around.",
+        "Cash or goods, they need to be useful. Take a look.",
+        "Shopkeeper, see what this thing is worth.",
+        "Thinking of selling this. Have a look."
       ],
       "accept_buy": [
-        "Let's do that. We'll settle on that price.",
-        "That seems fair to both of us.",
-        "All right. Let's settle at that price."
+        "Let's do it. Things don't put dinner on the table.",
+        "Aye, that'll do.",
+        "I'll sell at that price. Cash has its uses.",
+        "Fine, let's agree on that."
       ],
       "decline_buy": [
-        "I'd hesitate to let it go for that.",
-        "Could we get a little closer on price?",
-        "That's a little low. Let's talk it over."
+        "Heh. For that I'd rather keep it.",
+        "Shopkeeper, isn't that a bit much to ask of me?",
+        "I'd regret letting it go for that little.",
+        "City's closed off, but does the price have to be stuck too?"
       ],
       "exit_farewell": [
-        "Take care. Goodbye.",
-        "See you next time.",
-        "I'll be off for today."
+        "Stay in business. We'll probably meet again.",
+        "See you if we're still around.",
+        "I'll be on my way.",
+        "Take care, shopkeeper."
       ],
       "entry_greeting": [
-        "Hello. Can we talk for a moment?",
-        "Hello. I saw you were open."
+        "Heh. A shop that's still open.",
+        "Shopkeeper, open for business?",
+        "Looks like the walk wasn't for nothing."
       ],
       "opening_sell": [
-        "About that item—can I take a look?",
-        "I'd like to buy this if the price works."
+        "Let's see that. Best look while it's available.",
+        "Still selling that item?",
+        "Say, show me that one."
       ],
       "accept_sell": [
-        "That works for both of us. I'll take it.",
-        "That sounds good. Let's do it."
+        "I'll take it at that. No need to keep wandering.",
+        "That's a reasonable price. I'll buy.",
+        "All right. Give me that one."
       ],
       "decline_sell": [
-        "Can we get a little closer on price?",
-        "That's a little high. Can we work something out?"
+        "I'd rather not spend that and regret it.",
+        "Heh. At that price I'd better look elsewhere.",
+        "Say, that's a little steep."
+      ],
+      "challenge_topic": [
+        "The {topic}, is it? Let's look again."
+      ],
+      "decline_topic": [
+        "I get the point about the {topic}. Doesn't mean I can accept that price."
+      ],
+      "decline_remembered": [
+        "I remember the {topic}. Price is another matter, isn't it?"
+      ],
+      "withdraw_topic": [
+        "So you're taking back the point about the {topic}?"
+      ],
+      "reaffirm_topic": [
+        "So the point about the {topic} stands?"
+      ],
+      "return_traded": [
+        "We traded here before. I've stopped by again."
+      ],
+      "return_declined": [
+        "Couldn't agree last time. Let's see about today."
+      ],
+      "return_accepted": [
+        "Agreed on a price last time but never settled."
+      ],
+      "purpose_service_intake": [
+        "Here to leave this for repair. I'd rather keep it working."
+      ],
+      "purpose_service_return": [
+        "Here to collect the thing I left."
+      ],
+      "purpose_commission_intake": [
+        "There's something I'm after. Let's see the terms."
+      ],
+      "purpose_commission_return": [
+        "Here to check on what I ordered."
+      ],
+      "purpose_pawn": [
+        "What are the terms against this watch?"
+      ],
+      "service_accepted": [
+        "Then I'll leave it here."
+      ],
+      "service_delivered": [
+        "Got it. Much obliged."
+      ],
+      "service_returned": [
+        "Then I'll take it back."
+      ],
+      "commission_accepted": [
+        "I'll order on those terms."
+      ],
+      "commission_delivered": [
+        "That's it. I'll take it."
+      ],
+      "request_declined": [
+        "No point forcing a deal that doesn't work."
+      ],
+      "paper_settled": [
+        "Matches the slip. That's that."
+      ],
+      "exit_purchase": [
+        "I'll leave the item here."
+      ],
+      "exit_delivered": [
+        "Got it. Time to go."
+      ],
+      "challenge_plain": [
+        "Really? Let's have another look."
+      ],
+      "decline_withdrawn": [
+        "You withdrew that earlier. Can't agree to the price."
+      ],
+      "withdraw_plain": [
+        "You're taking that back, then?"
+      ],
+      "reaffirm_plain": [
+        "Still standing by that, then."
+      ],
+      "return_service": [
+        "I collected the last repair."
+      ],
+      "return_commission": [
+        "I received the last order."
+      ],
+      "bid_return": [
+        "Didn't work last time. This time it's {amount} VKC."
+      ],
+      "catalog_retry": [
+        "Still here. I'd buy for {amount} VKC."
       ]
     }
   }

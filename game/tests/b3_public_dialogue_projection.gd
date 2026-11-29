@@ -101,5 +101,21 @@ func _initialize() -> void:
 			check(bank==Dialogue.voice_bank("G02",seed_value) and utterance==Dialogue.bid("catalog_ask",37,"G02",language,scope,seed_value),"same seed and actor reproduce bank and public quote")
 			check(Dialogue.line(scoped,true,"G02",language,scope,seed_value)==Dialogue.line(scoped_secret,true,"G02",language,scope,seed_value),"seeded speech ignores hidden evidence")
 		check(seed_variants.size()>1,"same identity and visit can sound different in a different campaign")
+	# Every reusable bank covers the actual counter/service/pawn/return contexts.
+	var ordinary_keys := ["entry_greeting","opening_buy","opening_sell","catalog_ask","bid_open","accept_buy","accept_sell","decline_buy","decline_sell","challenge_topic","decline_topic","decline_remembered","withdraw_topic","reaffirm_topic","return_traded","return_declined","return_accepted","purpose_service_intake","purpose_service_return","purpose_commission_intake","purpose_commission_return","purpose_pawn","service_accepted","service_delivered","service_returned","commission_accepted","commission_delivered","request_declined","paper_settled","exit_purchase","exit_delivered","exit_farewell"]
+	for bank_id: String in Dialogue.REGULAR_BANKS:
+		var complete := true
+		for speech_key: String in ordinary_keys:
+			complete = complete and catalog.actor_lines[bank_id].has(speech_key) and en_catalog.actor_lines[bank_id].has(speech_key)
+			if complete:
+				complete = complete and catalog.actor_lines[bank_id][speech_key].size()==en_catalog.actor_lines[bank_id][speech_key].size()
+		check(complete,"ordinary speech bank covers bilingual trade and service situations: "+bank_id)
+		var service_line: String = Dialogue.situation("purpose_service_intake",bank_id,"ko","visit_1/0",101)
+		check(service_line.contains("맡기"),"ordinary repair-intake speech opens with clear custody intent")
+	# Informal registers are complete authored banks, not random suffix edits.
+	for bank_id: String in ["G03","G06","G08","G09","G12"]:
+		for speech_key: String in ["challenge_plain","withdraw_plain","reaffirm_plain","decline_withdrawn","return_service","return_commission","bid_return","catalog_retry"]:
+			check(catalog.actor_lines[bank_id].has(speech_key) and en_catalog.actor_lines[bank_id].has(speech_key),"informal bank keeps its register in additional contexts")
+		check(catalog.actor_lines[bank_id].purpose_service_intake[0].contains("맡기"),"informal repair line retains the custody intent")
 	print("B3_PUBLIC_DIALOGUE: ",checks," checks, ",failures," failures")
 	quit(1 if failures>0 else 0)
