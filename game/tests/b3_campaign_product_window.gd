@@ -87,8 +87,26 @@ func intro_reading_witness(size: Vector2i,beat: int,opening: Dictionary,expected
 		var insert := host.find_child("intro_insert_title",true,false) as Label
 		if not check(insert!=null and insert.text.contains("Kravensk" if host.counter_language=="en" else "크라벤스크"),
 			"paper inscription uses the active intro language"): return false
+		var insert_body := host.find_child("intro_insert_body",true,false) as Label
+		var insert_sheet := insert.get_parent() as Control
+		if not check(insert_body!=null and insert_sheet.get_global_rect().encloses(insert.get_global_rect())
+			and insert_sheet.get_global_rect().encloses(insert_body.get_global_rect())
+			and not insert.get_global_rect().intersects(insert_body.get_global_rect()),
+			"intro paper heading and body fit without overlap at selected reading size"): return false
 	await capture("campaign_intro_"+str(beat)+"_"+str(size.y)+"_"+host.counter_language,size)
 	return true
+
+func verify_feedback_geometry(expected: String) -> bool:
+	var paper := host.find_child("committed_feedback",true,false) as Control
+	var caption := host.find_child("committed_feedback_caption",true,false) as Label
+	if not check(paper!=null and caption!=null and caption.text==expected and caption.is_visible_in_tree(),
+		"actual confirmed event has the correct localized caption"): return false
+	var font := caption.get_theme_font("font")
+	var points := caption.get_theme_font_size("font_size")
+	return check(paper.get_global_rect().encloses(caption.get_global_rect())
+		and font.get_string_size(caption.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x<=caption.size.x
+		and font.get_height(points)<=caption.size.y,
+		"actual feedback text fits its paper with no clipping or displaced label")
 
 func skip_and_save_feedback(size: Vector2i,location: String,prefs: Dictionary) -> bool:
 	if not check(TitlePreferences.write(Slots.preferences_path(location),prefs),"independent new-game skip and save fixture preferences"): return false
@@ -237,6 +255,7 @@ func integrated_pledge_route(size: Vector2i,location: String,prefs: Dictionary) 
 	if not await click("week_pledge","CUSTOMER_EXIT"): return false
 	if not check(host.sound.diagnostic_view().last_cue=="settlement" and visible_action("committed_feedback"),
 		"pledge principal triggers settlement only after the actual transfer"): return false
+	if not verify_feedback_geometry("Pledge accepted" if prefs.language=="en" else "담보 인수"): return false
 	if not await click("alpha_ack_exit","OPEN_IDLE"): return false
 	var pledged: Dictionary = host.session.snapshot()
 	if not check(pledged.items.WAT02.owner_id=="G04" and pledged.items.WAT02.custodian_id=="player"
@@ -287,6 +306,7 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	var accepted: Dictionary = host.session.snapshot()
 	if not check(host.sound.diagnostic_view().last_cue=="paper" and visible_action("committed_feedback"),
 		"actual intake presents the paperwork cue before any service payment"): return false
+	if not verify_feedback_geometry("Service accepted" if prefs.language=="en" else "수리 접수"): return false
 	if not check(accepted.items.W002S.owner_id=="G04" and accepted.items.W002S.custodian_id=="player"
 		and accepted.items.W002S.inventory=="service_grid" and accepted.wallets==before.wallets and accepted.ledger==before.ledger,"intake changes custody without charge or ownership"): return false
 	if not await actions([["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"],["alpha_close","CLOSE_SETTLE"],["alpha_settle","EVENING_WORK"]]): return false
@@ -316,6 +336,7 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not check(host.session.snapshot().wallets.player.VKC==before_work.wallets.player.VKC+expense
 		and host.sound.diagnostic_view().last_cue=="service" and visible_action("committed_feedback"),
 		"actual work expense and work cue exactly once"): return false
+	if not verify_feedback_geometry("Repair complete" if prefs.language=="en" else "수리 완료"): return false
 	await capture("campaign_service_work_confirmed_"+str(size.y),size)
 	if not await click_navigation(host,"close_drawer"): return false
 	var repaired: Dictionary = host.session.snapshot()
@@ -327,6 +348,7 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	var delivered: Dictionary = host.session.snapshot()
 	if not check(host.sound.diagnostic_view().last_cue=="settlement" and visible_action("committed_feedback"),
 		"paid service delivery presents actual settlement"): return false
+	if not verify_feedback_geometry("Fee received" if prefs.language=="en" else "공임 수령"): return false
 	if not check(delivered.items.W002S.owner_id=="G04" and delivered.items.W002S.custodian_id=="G04"
 		and delivered.items.W002S.provenance_id==before.items.W002S.provenance_id
 		and delivered.wallets.player.VKC==before_return.wallets.player.VKC+40
@@ -480,6 +502,7 @@ func product_route(target: String,size: Vector2i,location: String) -> bool:
 	if not check(host.session.snapshot()==purchased and host.draft.is_empty() and host.storage=="player_stock","cancel returns to original physical storage"): return false
 	if not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0") or not await click("confirm_work","OPEN_IDLE"): return false
 	if not check(host.session.snapshot().items[target].inventory=="storefront_grid","the real shelf holds the purchased article"): return false
+	if not verify_feedback_geometry("Placement done" if prefs.language=="en" else "배치 완료"): return false
 	var displayed: Dictionary = host.session.snapshot()
 	if not await click_navigation(host,"preview_stock_move"): return false
 	if not check(host.session.snapshot()==displayed and host.draft.get("kind")=="alpha_withdraw_display" and host.draft.result.ok,"return shortcut remains read-only until confirmed"): return false
@@ -565,6 +588,8 @@ func maintenance_ledger_route(size: Vector2i,location: String) -> bool:
 	var receipt := host.find_child("document_description",true,false) as Label
 	if not check(receipt!=null and "5 VKC" in receipt.text and not visible_action("ledger_totals_heading")
 		and host.session.snapshot()==actual,"selected repair receipt shows actual expense independently of the totals"): return false
+	if not check(receipt.text.contains("Function check" if size.y==1080 else "기능 검사"),
+		"selected maintenance receipt displays the actual disclosed function observation in the chosen language"): return false
 	await capture("campaign_selected_receipt_"+str(size.y),size)
 	if not await click_navigation(host,"folio_overview") or not await click_navigation(host,"ledger_cash_overview"): return false
 	var paid := host.find_child("maintenance_total",true,false) as Label

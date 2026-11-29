@@ -440,11 +440,11 @@ func _intro_scene() -> void:
 	_intro_action("intro_next",next,Rect2(974,626,211,48),intro_next,true)
 
 func _intro_insert(ledger: bool) -> void:
-	var sheet := _desk_paper("file" if ledger else "intake",Rect2(135,80,578,218))
+	var sheet := _desk_paper("file" if ledger else "intake",Rect2(135,72,650,240))
 	var title := _counter_copy("크라벤스크   /   중고상점 영업부","Kravensk   /   Secondhand Shop Ledger") if ledger else _counter_copy("크라벤스크   /   진료 기록","Kravensk   /   Medical Record")
 	var text := _counter_copy("7.26   재고 0   /   미결 정리\n7.28   이송 승인 취소","July 26   Stock: 0   /   Outstanding contracts closed out\nJuly 28   Transfer approval revoked") if ledger else _counter_copy("10.31   알렉세이 바린 · 38세\nRAD-1   1회분","October 31   Alexei Barin · age 38\nRAD-1   One dose")
-	_ink_label(sheet,title,Rect2(34,24,515,65),20).name = "intro_insert_title"
-	_ink_label(sheet,text,Rect2(34,95,510,100),16).name = "intro_insert_body"
+	_ink_label(sheet,title,Rect2(34,18,582,60),18).name = "intro_insert_title"
+	_ink_label(sheet,text,Rect2(34,86,582,136),16).name = "intro_insert_body"
 
 func _intro_action(id: String,caption: String,rect: Rect2,activate: Callable,primary: bool=false) -> void:
 	var button := action(id,caption,rect.position.x,rect.position.y,rect.size.x,rect.size.y,activate)
@@ -3473,11 +3473,21 @@ func _show_committed_caption() -> void:
 	if feedback_copy.is_empty(): return
 	var receipt := _desk_paper("card",Rect2(730,8,197,43))
 	receipt.name = "committed_feedback"
-	var caption := _ink_label(receipt,feedback_copy,Rect2(9,4,179,33),13)
+	# Configure a single-line label before attaching and sizing it.
+	var caption := Label.new()
 	caption.name = "committed_feedback_caption"
-	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.text = feedback_copy
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
-	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caption.clip_text = true
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.add_theme_color_override("font_color",PaperProp.INK)
+	caption.add_theme_constant_override("outline_size",0)
+	caption.add_theme_font_size_override("font_size",roundi(13.0*reading_scale/100.0))
+	receipt.add_child(caption)
+	caption.position = Vector2(9,4)
+	caption.size = Vector2(179,33)
 	motion_subjects["result"] = receipt
 
 func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2D,previous_item: Texture2D) -> void:
@@ -3536,12 +3546,12 @@ func _committed_caption(kind: String,cash_moved: bool) -> String:
 		"alpha_commission_deliver": return _counter_copy("의뢰품 인도","Order delivered")
 		"week_pledge": return _counter_copy("담보 인수","Pledge accepted")
 		"week_redeem": return _counter_copy("상환 및 반환","Pledge redeemed")
-		"week_extend","alpha_contract_extend": return _counter_copy("기한 연장","Due date extended")
+		"week_extend","alpha_contract_extend": return _counter_copy("기한 연장","Due extended")
 		"alpha_salvage_dispatch": return _counter_copy("선금 지급","Advance paid") if cash_moved else _counter_copy("의뢰 접수","Order placed")
 		"alpha_salvage_cancel": return _counter_copy("취소 및 환급","Order refunded") if cash_moved else _counter_copy("의뢰 취소","Order cancelled")
 		"spatial_attach": return _counter_copy("부품 장착","Part installed")
 		"spatial_detach": return _counter_copy("부품 분리","Part removed")
-		"spatial_move","alpha_display","alpha_withdraw_display": return _counter_copy("배치 완료","Placement complete")
+		"spatial_move","alpha_display","alpha_withdraw_display": return _counter_copy("배치 완료","Placement done")
 		"spatial_discard": return _counter_copy("폐기 완료","Item discarded")
 		_: return ""
 
