@@ -82,6 +82,8 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 		and confirm!=null and cancel!=null and confirm.size.y>=44 and cancel.size.y>=44
 		and not confirm.get_global_rect().intersects(cancel.get_global_rect()),
 		"detach slip shows the correct slot and basis transition, with independent confirm and cancel targets"): return false
+	var projected_split: Dictionary = host.draft.result.get("body_after",{}).duplicate(true)
+	if not check(not projected_split.is_empty() and visible_action("inventory_body_after") and int(projected_split.width)*int(projected_split.height)<full_size.x*full_size.y and host.session.snapshot()==before,"detach projects the smaller validated body before confirmation"): return false
 	await capture("f5_civilian_detach_preview_"+str(resolution.y),resolution)
 	if not await click_navigation(host,"discard_draft"): return false
 	if not check(host.session.snapshot()==before and before.items[Trial.BAD].parent_id==Trial.ROOT,"cancel retains the real attachment"): return false
@@ -89,6 +91,7 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 	if not await click("confirm_work","EVENING_WORK"): return false
 	var split: Dictionary = host.session.snapshot()
 	if not check(split.items[Trial.BAD].parent_id=="" and split.items[Trial.BAD].owner_id=="player" and split.items.size()==before.items.size(),"one real detach preserves item identity and ownership"): return false
+	if not check(projected_body_matches(projected_split,split),"actual detach footprint equals the read-only projection"): return false
 	var expected := {"actor":"player","root_id":Trial.ROOT,"child_id":Trial.SPARE}
 	var live: Dictionary = host.session.composition_options(Trial.ROOT,"player_stock")
 	var blocked: Dictionary = host.session.spatial_action_preview("spatial_attach",expected)
@@ -141,8 +144,11 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 	if not check(host.draft.get("kind")=="spatial_attach" and host.draft.result.ok and host.session.snapshot()==split
 		and visible_action("inventory_part_origin") and split.items[Trial.SPARE].parent_id=="",
 		"grid-to-socket drop previews the existing part and preserves its actual source position"): return false
+	var projected_attach: Dictionary = host.draft.result.get("body_after",{}).duplicate(true)
+	if not check(not projected_attach.is_empty() and visible_action("inventory_body_after") and int(projected_attach.width)==full_size.x and int(projected_attach.height)==full_size.y and host.session.snapshot()==split,"attach projects the actual enlarged body without mutation"): return false
 	await capture("f5_civilian_attach_preview_"+str(resolution.y),resolution)
 	if not await click("confirm_work","EVENING_WORK"): return false
+	if not check(projected_body_matches(projected_attach,host.session.snapshot()),"confirmed attachment exactly matches projected geometry"): return false
 	if not await click_navigation(host,"repair"): return false
 	if not await click("confirm_work","EVENING_WORK"): return false
 	var completed: Dictionary = host.session.snapshot()
@@ -155,6 +161,11 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 	await release_host()
 	await f5_install(location)
 	return check(host.session!=null and not host._blocked and host.session.snapshot()==completed and host.session.alpha_item_history(Trial.ROOT)==history,"cold resume retains the real module and three work records")
+
+func projected_body_matches(projection: Dictionary,state: Dictionary) -> bool:
+	var body: Dictionary = state.items[Trial.ROOT]
+	var dims: Array = host.session.spatial_dimensions(Trial.ROOT)
+	return projection=={"item_id":Trial.ROOT,"inventory":str(body.inventory),"x":int(body.x),"y":int(body.y),"width":int(dims[1] if body.rotated else dims[0]),"height":int(dims[0] if body.rotated else dims[1])}
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()

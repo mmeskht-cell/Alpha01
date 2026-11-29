@@ -2962,6 +2962,10 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 				var visible := Rect2i(int(pending.x),int(pending.y),footprint.x,footprint.y).intersection(Rect2i(0,0,int(spec.width),int(spec.height)))
 				if visible.has_area():
 					_mark_cells(visible,cell,PlacementMark.Kind.DESTINATION if draft.result.ok else PlacementMark.Kind.BLOCKED,"inventory_destination")
+		var projected: Dictionary = draft.result.get("body_after",{})
+		if r2_review_mode and draft.result.ok and projected.get("inventory","")==storage and projected.get("item_id","")==selected:
+			var area := Rect2i(int(projected.x),int(projected.y),int(projected.width),int(projected.height))
+			_mark_cells(area,cell,PlacementMark.Kind.DESTINATION,"inventory_body_after")
 		var summary := _work_label(draft.kind)
 		if draft.kind=="spatial_discard":
 			var loss:Dictionary=session.discard_preview(selected)
@@ -3129,7 +3133,11 @@ func _inventory_difference(state: Dictionary,pending: Dictionary) -> String:
 		elif draft.kind=="spatial_detach":
 			text = _counter_copy("슬롯 %s 장착 → 창고 %d행 %d열 (%s)","Slot %s installed → stock row %d col %d (%s)")%[slot,int(pending.y)+1,int(pending.x)+1,_footprint_caption(dims,bool(pending.rotated))]
 		var current := _footprint_caption(session.spatial_dimensions(selected),bool(item.rotated))
-		text += "\n"+_counter_copy("본체 현재 점유 %s","Current body footprint %s")%current
+		var projected: Dictionary = draft.result.get("body_after",{})
+		if projected.is_empty():
+			text += "\n"+_counter_copy("본체 현재 점유 %s","Current body footprint %s")%current
+		else:
+			text += "\n"+_counter_copy("본체 점유 %s → %d×%d","Body footprint %s → %d×%d")%[current,int(projected.width),int(projected.height)]
 		if item.owner_id!="player" or part.owner_id!="player": return text
 		# The valid preview supplies the exact component ID. Reuse the same
 		# family basis totaling rule with that component included or removed.

@@ -299,7 +299,16 @@ func spatial_action_preview(kind: String, payload: Dictionary) -> Dictionary:
 	# same grid validator here so a draft cannot advertise a rejected drop.
 	if kind in ["alpha_trade","alpha_display","alpha_withdraw_display","spatial_move","spatial_attach","spatial_detach"] and not Objects.grids_valid(draft,_definitions):
 		return {"ok":false,"error":"inventory_placement"}
-	return {"ok":true,"revision":draft.revision,"VKC":int(draft.wallets.player.VKC)-int(before.VKC),"USD":int(draft.wallets.player.USD)-int(before.USD)}
+	var result := {"ok":true,"revision":draft.revision,"VKC":int(draft.wallets.player.VKC)-int(before.VKC),"USD":int(draft.wallets.player.USD)-int(before.USD)}
+	# Expose only physical geometry from the validated detached candidate.
+	# No hidden condition, item data, commands or mutable state are returned.
+	if kind in ["spatial_attach","spatial_detach"]:
+		var root_id := str(payload.root_id)
+		var root: Dictionary = draft.items[root_id]
+		var dims: Array = Objects.footprint(draft,_definitions,root_id)
+		var turned := bool(root.rotated)
+		result["body_after"] = {"item_id":root_id,"inventory":str(root.inventory),"x":int(root.x),"y":int(root.y),"width":int(dims[1] if turned else dims[0]),"height":int(dims[0] if turned else dims[1])}
+	return result
 
 func _apply_alpha(state: Dictionary, command: Dictionary) -> String:
 	if str(command.type).begins_with("spatial_"):
