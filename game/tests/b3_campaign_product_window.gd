@@ -103,8 +103,8 @@ func intro_reading_witness(size: Vector2i,beat: int,step: int,opening: Dictionar
 			var font := inscription.get_theme_font("font")
 			var points := inscription.get_theme_font_size("font_size")
 			var lines := inscription.text.split("\n")
-			for line: String in lines:
-				if not check(font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x<=inscription.size.x,
+			for inscription_line: String in lines:
+				if not check(font.get_string_size(inscription_line,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x<=inscription.size.x,
 					"actual intro inscription line fits without horizontal clipping"): return false
 			if not check(inscription.get_combined_minimum_size().y<=inscription.size.y,
 				"actual intro inscription fits vertically"): return false
@@ -205,6 +205,7 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	await capture("campaign_intro_live_contract_"+str(size.y),size)
 	if not await actions([["alpha_contract_decline","CUSTOMER_ACTIVE"],["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"],["alpha_next_customer","CUSTOMER_ENTER"]]): return false
 	if not check(host.session.alpha_view().active.actor_id=="G01" and host.standing_actor.is_visible_in_tree() and visible_action("counter_subtitle"),"first real customer appears and speaks at the counter"): return false
+	if not check(host._speech_seed()==int(initial.alpha_shop.profile.visit_random.seed),"live dialogue reads the actual saved campaign seed"): return false
 	await capture("campaign_intro_live_customer_"+str(size.y),size)
 	if not await click("alpha_ack_entry","CUSTOMER_ACTIVE"): return false
 	if not await actions([["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"]]): return false

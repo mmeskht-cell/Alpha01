@@ -145,7 +145,7 @@
     ],
     "purpose_service_intake": [
       "Can I leave this with you for a repair?",
-      "Would you look at how this works? I'd like to know if I can leave it with you.",
+      "I'd like to leave this for repair. Could you check how it works?",
       "Could I leave this with you for maintenance?"
     ],
     "purpose_service_return": [
@@ -236,385 +236,577 @@
     "G02": {
       "catalog_ask": [
         "Could you manage {amount} VKC for this?",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "Um, could you manage {amount} VKC?",
+        "I was hoping for {amount} VKC, if that's all right."
       ],
       "bid_open": [
         "Would {amount} VKC be enough?",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "Could I ask for a price of {amount} VKC?",
+        "Would it be enough if I paid {amount} VKC?"
       ],
       "opening_buy": [
         "Excuse me, could you look at something?",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Could you look at this for me?",
+        "I've got something I'd like to sell."
       ],
       "accept_buy": [
         "Yes, that would be fine.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "Yes, that would be fine.",
+        "I'll sell at that price."
       ],
       "decline_buy": [
         "Could you reconsider a little?",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Could you go a little higher?",
+        "I'm a little hesitant at that price."
       ],
       "exit_farewell": [
         "Thank you. Take care.",
-        "I'll leave you to it.",
+        "Thank you. Take care.",
         "See you another time."
+      ],
+      "entry_greeting": [
+        "Hello. Have you got a moment?",
+        "Excuse me. May I come in?"
+      ],
+      "opening_sell": [
+        "Could I buy this one?",
+        "May I have a look at this?"
+      ],
+      "accept_sell": [
+        "All right. I'll buy at that price.",
+        "Yes, I'll take it."
+      ],
+      "decline_sell": [
+        "Could you go a little lower?",
+        "That's a little much for me."
       ]
     },
     "G06": {
       "catalog_ask": [
         "{amount} VKC. See what you think.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "Asking {amount} VKC. Take a look.",
+        "Selling at {amount} VKC."
       ],
       "bid_open": [
         "{amount} VKC. I'd buy on those terms.",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "{amount} VKC. That's my offer.",
+        "My purchase offer: {amount} VKC."
       ],
       "opening_buy": [
         "Here's the item. Take a look.",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Here's the item. Check it over.",
+        "See whether you can buy it."
       ],
       "accept_buy": [
         "Fine. At that price.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "At that price, then.",
+        "Fine. I'll sell."
       ],
       "decline_buy": [
         "I can't accept that price.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Not at that price.",
+        "Those terms won't work."
       ],
       "exit_farewell": [
         "Take care.",
-        "I'll leave you to it.",
-        "See you another time."
+        "I'll be off.",
+        "Take care."
+      ],
+      "entry_greeting": [
+        "Excuse me. Are you open?",
+        "Hello. Just stopping by."
+      ],
+      "opening_sell": [
+        "I'd like to see that item.",
+        "That's for sale, right?"
+      ],
+      "accept_sell": [
+        "Fine. I'll buy at that price.",
+        "I'll take that one."
+      ],
+      "decline_sell": [
+        "I can't meet that price.",
+        "Not for that amount."
       ]
     },
     "G09": {
       "bid_open": [
         "Would {amount} VKC work for you?",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "Let's see if {amount} VKC works.",
+        "If it works for both of us, how about {amount} VKC?"
       ],
       "catalog_ask": [
         "Would {amount} VKC work for both of us?",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "Shall we start at {amount} VKC?",
+        "If we can agree, I'd like {amount} VKC."
       ],
       "opening_buy": [
         "I'd like to trade if we can agree on a price.",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Let's talk price. Take a look first.",
+        "Have a look at this. Let's talk."
       ],
       "accept_buy": [
         "That works for both of us. Let's do it.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "That seems fair to both of us.",
+        "All right. Let's settle at that price."
       ],
       "decline_buy": [
         "I'd like us to get a little closer on price.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Could we get a little closer on price?",
+        "That's a little low. Let's talk it over."
       ],
       "exit_farewell": [
         "See you next time.",
-        "I'll leave you to it.",
-        "See you another time."
+        "See you next time.",
+        "I'll be off for today."
+      ],
+      "entry_greeting": [
+        "Hello. Can we talk for a moment?",
+        "Hello. I saw you were open."
+      ],
+      "opening_sell": [
+        "About that item—can I take a look?",
+        "I'd like to buy this if the price works."
+      ],
+      "accept_sell": [
+        "That works for both of us. I'll take it.",
+        "That sounds good. Let's do it."
+      ],
+      "decline_sell": [
+        "Can we get a little closer on price?",
+        "That's a little high. Can we work something out?"
       ]
     },
     "G11": {
       "bid_open": [
         "My offer is {amount} VKC.",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "My proposed purchase amount is {amount} VKC.",
+        "Under my terms, I offer {amount} VKC."
       ],
       "catalog_ask": [
         "I'm asking {amount} VKC.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "My asking figure is {amount} VKC.",
+        "The figure I'm seeking is {amount} VKC."
       ],
       "opening_buy": [
         "I'd like to discuss your terms for buying this.",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "I'd like to discuss your buying terms.",
+        "Would you examine this item?"
       ],
       "accept_buy": [
         "I accept your offer.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "I accept your proposed terms.",
+        "I'll proceed at that amount."
       ],
       "decline_buy": [
         "That price doesn't meet my terms.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "I cannot accept the amount you've proposed.",
+        "I cannot sell on those terms."
       ],
       "exit_farewell": [
         "I'll be on my way.",
-        "I'll leave you to it.",
-        "See you another time."
+        "I'll take my leave, then.",
+        "Good day to you."
+      ],
+      "entry_greeting": [
+        "Good day. I've stopped by for a moment.",
+        "Excuse me. Are you open for business?"
+      ],
+      "opening_sell": [
+        "I'd like to know your terms for selling this item.",
+        "I'm interested in purchasing this item."
+      ],
+      "accept_sell": [
+        "I'll purchase on those terms.",
+        "I agree to your stated price."
+      ],
+      "decline_sell": [
+        "I cannot agree to those purchase terms.",
+        "Your stated price does not meet my terms."
       ]
     },
     "G01": {
       "catalog_ask": [
         "I'd like {amount} VKC for it.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "I'd hoped to get around {amount} VKC.",
+        "I'd part with it for {amount} VKC."
       ],
       "bid_open": [
         "Would you let it go for {amount} VKC?",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "Could you let me have it for {amount} VKC?",
+        "How about {amount} VKC for this one?"
       ],
       "opening_buy": [
         "Hello. Would you look at this?",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Let's talk price. Take a look first.",
+        "Have a look at this. Let's talk."
       ],
       "accept_buy": [
         "I'll let it go at that price.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "That seems fair to both of us.",
+        "All right. Let's settle at that price."
       ],
       "decline_buy": [
         "That price is a little disappointing.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Could we get a little closer on price?",
+        "That's a little low. Let's talk it over."
       ],
       "exit_farewell": [
         "I'll stop by another time.",
-        "I'll leave you to it.",
-        "See you another time."
+        "See you next time.",
+        "I'll be off for today."
+      ],
+      "entry_greeting": [
+        "Hello. Can we talk for a moment?",
+        "Hello. I saw you were open."
+      ],
+      "opening_sell": [
+        "About that item—can I take a look?",
+        "I'd like to buy this if the price works."
+      ],
+      "accept_sell": [
+        "That works for both of us. I'll take it.",
+        "That sounds good. Let's do it."
+      ],
+      "decline_sell": [
+        "Can we get a little closer on price?",
+        "That's a little high. Can we work something out?"
       ]
     },
     "G03": {
       "catalog_ask": [
         "Take a look first. I had {amount} VKC in mind.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "Check it first. I'm asking {amount} VKC.",
+        "My starting price is {amount} VKC."
       ],
       "bid_open": [
         "I'd offer {amount} VKC.",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "I've looked it over. I'll offer {amount} VKC.",
+        "Let's put my offer at {amount} VKC."
       ],
       "opening_buy": [
         "Take a look at the item first.",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Here's the item. Check it over.",
+        "See whether you can buy it."
       ],
       "accept_buy": [
         "Fine. Let's do that.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "At that price, then.",
+        "Fine. I'll sell."
       ],
       "decline_buy": [
         "I can't agree to those terms.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Not at that price.",
+        "Those terms won't work."
       ],
       "exit_farewell": [
         "I'll be on my way.",
-        "I'll leave you to it.",
-        "See you another time."
+        "I'll be off.",
+        "Take care."
+      ],
+      "entry_greeting": [
+        "Excuse me. Are you open?",
+        "Hello. Just stopping by."
+      ],
+      "opening_sell": [
+        "I'd like to see that item.",
+        "That's for sale, right?"
+      ],
+      "accept_sell": [
+        "Fine. I'll buy at that price.",
+        "I'll take that one."
+      ],
+      "decline_sell": [
+        "I can't meet that price.",
+        "Not for that amount."
       ]
     },
     "G04": {
       "catalog_ask": [
         "I was hoping for around {amount} VKC.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "I'd be happy with about {amount} VKC.",
+        "I'd like to get {amount} VKC."
       ],
       "bid_open": [
         "I'd buy it at {amount} VKC.",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "{amount} VKC would suit me.",
+        "I'd take this for {amount} VKC."
       ],
       "opening_buy": [
         "Hello. Please take a look at this.",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Could you look at this for me?",
+        "I've got something I'd like to sell."
       ],
       "accept_buy": [
         "Let's settle on that price.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "Yes, that would be fine.",
+        "I'll sell at that price."
       ],
       "decline_buy": [
         "Hmm. I'd hoped for a little more.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Could you go a little higher?",
+        "I'm a little hesitant at that price."
       ],
       "exit_farewell": [
         "See you another time.",
-        "I'll leave you to it.",
+        "Thank you. Take care.",
         "See you another time."
+      ],
+      "entry_greeting": [
+        "Hello. Have you got a moment?",
+        "Excuse me. May I come in?"
+      ],
+      "opening_sell": [
+        "Could I buy this one?",
+        "May I have a look at this?"
+      ],
+      "accept_sell": [
+        "All right. I'll buy at that price.",
+        "Yes, I'll take it."
+      ],
+      "decline_sell": [
+        "Could you go a little lower?",
+        "That's a little much for me."
       ]
     },
     "G05": {
       "catalog_ask": [
         "I've come to sell this. How about {amount} VKC?",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "I came hoping for about {amount} VKC.",
+        "I'm looking to sell for {amount} VKC."
       ],
       "bid_open": [
         "I had {amount} VKC in mind.",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "I'm thinking {amount} VKC.",
+        "I'd like to buy it for {amount} VKC."
       ],
       "opening_buy": [
         "I've brought something to sell.",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Could you look at this for me?",
+        "I've got something I'd like to sell."
       ],
       "accept_buy": [
         "All right. That price will do.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "Yes, that would be fine.",
+        "I'll sell at that price."
       ],
       "decline_buy": [
         "I'm hesitant at that price.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Could you go a little higher?",
+        "I'm a little hesitant at that price."
       ],
       "exit_farewell": [
         "I'll be off, then.",
-        "I'll leave you to it.",
+        "Thank you. Take care.",
         "See you another time."
+      ],
+      "entry_greeting": [
+        "Hello. Have you got a moment?",
+        "Excuse me. May I come in?"
+      ],
+      "opening_sell": [
+        "Could I buy this one?",
+        "May I have a look at this?"
+      ],
+      "accept_sell": [
+        "All right. I'll buy at that price.",
+        "Yes, I'll take it."
+      ],
+      "decline_sell": [
+        "Could you go a little lower?",
+        "That's a little much for me."
       ]
     },
     "G07": {
       "catalog_ask": [
         "I'd like to let it go for {amount} VKC.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "I'd like to part with it for {amount} VKC. What do you think?",
+        "I would prefer {amount} VKC."
       ],
       "bid_open": [
         "I've had a look. How about {amount} VKC?",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "I'd like to make the deal at {amount} VKC.",
+        "Allow me to offer {amount} VKC."
       ],
       "opening_buy": [
         "I've come to sell something. Would you look?",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "I'd like to discuss your buying terms.",
+        "Would you examine this item?"
       ],
       "accept_buy": [
         "That price will do.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "I accept your proposed terms.",
+        "I'll proceed at that amount."
       ],
       "decline_buy": [
         "I'd rather not sell at that price.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "I cannot accept the amount you've proposed.",
+        "I cannot sell on those terms."
       ],
       "exit_farewell": [
         "I'll be going, then.",
-        "I'll leave you to it.",
-        "See you another time."
+        "I'll take my leave, then.",
+        "Good day to you."
+      ],
+      "entry_greeting": [
+        "Good day. I've stopped by for a moment.",
+        "Excuse me. Are you open for business?"
+      ],
+      "opening_sell": [
+        "I'd like to know your terms for selling this item.",
+        "I'm interested in purchasing this item."
+      ],
+      "accept_sell": [
+        "I'll purchase on those terms.",
+        "I agree to your stated price."
+      ],
+      "decline_sell": [
+        "I cannot agree to those purchase terms.",
+        "Your stated price does not meet my terms."
       ]
     },
     "G08": {
       "catalog_ask": [
         "I'll start with the price: {amount} VKC.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "My selling terms are {amount} VKC.",
+        "I'm proposing {amount} VKC as a starting point."
       ],
       "bid_open": [
         "My offer would be {amount} VKC.",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "My proposed buying price is {amount} VKC.",
+        "Let's discuss a price of {amount} VKC."
       ],
       "opening_buy": [
         "Look it over and tell me your terms.",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "I'd like to discuss your buying terms.",
+        "Would you examine this item?"
       ],
       "accept_buy": [
         "The terms work. Let's do it.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "I accept your proposed terms.",
+        "I'll proceed at that amount."
       ],
       "decline_buy": [
         "I can't accept that offer.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "I cannot accept the amount you've proposed.",
+        "I cannot sell on those terms."
       ],
       "exit_farewell": [
         "Good day.",
-        "I'll leave you to it.",
-        "See you another time."
+        "I'll take my leave, then.",
+        "Good day to you."
+      ],
+      "entry_greeting": [
+        "Good day. I've stopped by for a moment.",
+        "Excuse me. Are you open for business?"
+      ],
+      "opening_sell": [
+        "I'd like to know your terms for selling this item.",
+        "I'm interested in purchasing this item."
+      ],
+      "accept_sell": [
+        "I'll purchase on those terms.",
+        "I agree to your stated price."
+      ],
+      "decline_sell": [
+        "I cannot agree to those purchase terms.",
+        "Your stated price does not meet my terms."
       ]
     },
     "G10": {
       "catalog_ask": [
         "Have a look at this. I'm thinking {amount} VKC.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "I'll put it up for {amount} VKC to start.",
+        "I'm asking {amount} VKC. Have a look."
       ],
       "bid_open": [
         "I'll offer {amount} VKC.",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "I've checked it. I'd offer {amount} VKC.",
+        "I'm making a purchase offer of {amount} VKC."
       ],
       "opening_buy": [
         "Would you check this item?",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Here's the item. Check it over.",
+        "See whether you can buy it."
       ],
       "accept_buy": [
         "Understood. That price works.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "At that price, then.",
+        "Fine. I'll sell."
       ],
       "decline_buy": [
         "I can't quite do that.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Not at that price.",
+        "Those terms won't work."
       ],
       "exit_farewell": [
         "I'll leave you to it.",
-        "I'll leave you to it.",
-        "See you another time."
+        "I'll be off.",
+        "Take care."
+      ],
+      "entry_greeting": [
+        "Excuse me. Are you open?",
+        "Hello. Just stopping by."
+      ],
+      "opening_sell": [
+        "I'd like to see that item.",
+        "That's for sale, right?"
+      ],
+      "accept_sell": [
+        "Fine. I'll buy at that price.",
+        "I'll take that one."
+      ],
+      "decline_sell": [
+        "I can't meet that price.",
+        "Not for that amount."
       ]
     },
     "G12": {
       "catalog_ask": [
         "I came to see whether I could get {amount} VKC.",
-        "Take a look and let me know. I had {amount} VKC in mind.",
-        "I came in asking for {amount} VKC."
+        "Could I get about {amount} VKC for this?",
+        "I wondered if I could sell it for {amount} VKC."
       ],
       "bid_open": [
         "What about {amount} VKC for this?",
-        "I'd like to offer {amount} VKC for this.",
-        "Could we do {amount} VKC?"
+        "Would you sell this to me for {amount} VKC?",
+        "How about I pay {amount} VKC and take it?"
       ],
       "opening_buy": [
         "Hello. I'd like to sell something.",
-        "I've brought something to sell.",
-        "Could you look at something for me?"
+        "Let's talk price. Take a look first.",
+        "Have a look at this. Let's talk."
       ],
       "accept_buy": [
         "Let's do that. We'll settle on that price.",
-        "All right. Let's settle on that.",
-        "Fine. I'll let it go for that."
+        "That seems fair to both of us.",
+        "All right. Let's settle at that price."
       ],
       "decline_buy": [
         "I'd hesitate to let it go for that.",
-        "I can't go that low.",
-        "Those terms are a bit difficult for me."
+        "Could we get a little closer on price?",
+        "That's a little low. Let's talk it over."
       ],
       "exit_farewell": [
         "Take care. Goodbye.",
-        "I'll leave you to it.",
-        "See you another time."
+        "See you next time.",
+        "I'll be off for today."
+      ],
+      "entry_greeting": [
+        "Hello. Can we talk for a moment?",
+        "Hello. I saw you were open."
+      ],
+      "opening_sell": [
+        "About that item—can I take a look?",
+        "I'd like to buy this if the price works."
+      ],
+      "accept_sell": [
+        "That works for both of us. I'll take it.",
+        "That sounds good. Let's do it."
+      ],
+      "decline_sell": [
+        "Can we get a little closer on price?",
+        "That's a little high. Can we work something out?"
       ]
     }
   }

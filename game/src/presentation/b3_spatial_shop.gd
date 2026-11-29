@@ -694,8 +694,8 @@ func _rebuild_stage() -> void:
 			_desk_action("alpha_ack_entry",str(captions.reply) if visit=="visit_g01" else _counter_copy("어서 오세요","Come in"),Rect2(514,451,250,44),func()->void: _submit("alpha_ack_entry")).flat = true
 			if visit=="visit_g01":
 				_counter_caption(str(captions.g01),str(v.active.actor_id))
-			elif str(v.active.get("actor_id","")).begins_with("G") or v.active.get("actor_id","")=="alpha_broker":
-				_counter_caption(CounterDialogue.situation("entry_greeting",str(v.active.actor_id),counter_language,_speech_scope(v)),str(v.active.actor_id))
+			elif str(v.active.get("actor_id","")) in CounterDialogue.REGULAR_BANKS:
+				_counter_caption(CounterDialogue.situation("entry_greeting",str(v.active.actor_id),counter_language,_speech_scope(v),_speech_seed()),str(v.active.actor_id))
 		"CUSTOMER_EXIT":
 			_desk_action("alpha_ack_exit",_counter_copy("손님 배웅","See customer out"),CUSTOMER_EXIT_ACTION,func()->void: _submit("alpha_ack_exit")).flat = true
 			var records: Array = session.snapshot().ledger
@@ -703,7 +703,7 @@ func _rebuild_stage() -> void:
 			var paid_items: bool = not records.is_empty() and records.back().visit_id==visit and not records.back().get("root_ids",[]).is_empty()
 			if paid_items and v.npc_context.get("current_offer",{}).get("response","")=="accepted":
 				speech_key = "exit_purchase" if records.back().to=="player" else "exit_delivered"
-			_counter_caption(CounterDialogue.situation(speech_key,str(v.active.get("actor_id","")),counter_language,_speech_scope(v)),str(v.active.get("actor_id","")))
+			_counter_caption(CounterDialogue.situation(speech_key,str(v.active.get("actor_id","")),counter_language,_speech_scope(v),_speech_seed()),str(v.active.get("actor_id","")))
 			if not records.is_empty() and records.back().visit_id==visit:
 				var receipt: Dictionary = records.back()
 				var docket := _desk_paper("receipt",Rect2(817,449,391,144))
@@ -1750,9 +1750,13 @@ func _open_offer_basis() -> void:
 	drawer_scroll = 0
 	open_drawer("notes")
 
+func _speech_seed() -> int:
+	# Use the actual saved source seed, never a new draw or mutable revision.
+	return int(session.snapshot().alpha_shop.profile.get("visit_random",{}).get("seed",0))
+
 func _speech_scope(v: Dictionary) -> String:
 	var actor := str(v.active.get("actor_id",""))
-	if not actor.begins_with("G") and actor!="alpha_broker": return ""
+	if actor not in CounterDialogue.REGULAR_BANKS: return ""
 	# Public visit identity and actual submitted offer count. Private inspections
 	# and opening drawers cannot change the sentence or select a new variant.
 	return str(v.active.get("id",""))+"/"+str(v.appraisal.get("offers",[]).size())
@@ -1765,7 +1769,7 @@ func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 	if not counter_reply.is_empty() and (a.is_empty() or counter_step==CounterStep.PRESENTED or papers_open): return counter_reply
 	if a.get("accepted",{}).is_empty() and not purposes.is_empty():
 		if papers_open or (counter_step==CounterStep.PRESENTED and public_context.get("current_offer",{}).is_empty()):
-			return CounterDialogue.situation("purpose_"+purposes[0],actor,counter_language,speech_scope)
+			return CounterDialogue.situation("purpose_"+purposes[0],actor,counter_language,speech_scope,_speech_seed())
 	if a.is_empty():
 		var original := _b2_npc_line(v)
 		return original if not original.is_empty() else _text(v.active.purpose_key)
@@ -1777,19 +1781,19 @@ func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 			# Only acknowledge a previous encounter if it actually happened.
 			var prior_visit := CampaignCatalog.visit_id(item_id,false)
 			if state.alpha_shop.outcomes.get(prior_visit,"")=="departed":
-				return CounterDialogue.bid("catalog_retry",int(v.customer_bid_vkc),actor,counter_language,speech_scope)
+				return CounterDialogue.bid("catalog_retry",int(v.customer_bid_vkc),actor,counter_language,speech_scope,_speech_seed())
 		if public_context.get("prior",{}).get("outcome","")=="departed":
-			return CounterDialogue.bid("bid_return",int(v.customer_bid_vkc),actor,counter_language,speech_scope)
-		return CounterDialogue.bid("bid_open",int(v.customer_bid_vkc),actor,counter_language,speech_scope)
+			return CounterDialogue.bid("bid_return",int(v.customer_bid_vkc),actor,counter_language,speech_scope,_speech_seed())
+		return CounterDialogue.bid("bid_open",int(v.customer_bid_vkc),actor,counter_language,speech_scope,_speech_seed())
 	if v.has("customer_ask_vkc") and public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty():
-		return CounterDialogue.bid("catalog_ask",int(v.customer_ask_vkc),actor,counter_language,speech_scope)
+		return CounterDialogue.bid("catalog_ask",int(v.customer_ask_vkc),actor,counter_language,speech_scope,_speech_seed())
 	if counter_step==CounterStep.NEGOTIATION and public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty():
 		# Contextual transition, not a repeat of the opening purpose or a fabricated quote.
 		return _counter_copy("어느 정도로 생각하세요?","What price did you have in mind?")
 	if r2_room_active and v.active.id=="visit_g01":
 		if public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty() and public_context.get("prior",{}).is_empty():
 			return str(captions.g01)
-	return CounterDialogue.line(public_context,bool(a.we_buy),actor,counter_language,speech_scope)
+	return CounterDialogue.line(public_context,bool(a.we_buy),actor,counter_language,speech_scope,_speech_seed())
 
 
 func _counter_caption(speech: String,actor: String) -> void:
@@ -3712,7 +3716,7 @@ func _submit(kind: String,payload: Dictionary={}) -> void:
 	feedback_copy = _committed_caption(kind,cash_moved)
 	var reply: String = {"alpha_service_accept":"service_accepted","alpha_service_decline":"request_declined","alpha_service_deliver":"service_delivered","alpha_service_return_unpaid":"service_returned","alpha_commission_accept":"commission_accepted","alpha_commission_decline":"request_declined","alpha_commission_deliver":"commission_delivered","alpha_fx_trade":"paper_settled","week_pledge":"paper_settled","alpha_contract_accept":"commission_accepted","alpha_contract_decline":"request_declined"}.get(kind,"")
 	if not reply.is_empty() and session.alpha_view().phase=="CUSTOMER_ACTIVE":
-		counter_reply = CounterDialogue.situation(reply,str(session.alpha_view().active.actor_id),counter_language,_speech_scope(session.alpha_view()))
+		counter_reply = CounterDialogue.situation(reply,str(session.alpha_view().active.actor_id),counter_language,_speech_scope(session.alpha_view()),_speech_seed())
 		refresh()
 	else:
 		_show_committed_caption()

@@ -376,6 +376,29 @@ func public_market_copy() -> void:
 			asks[ask]=true
 			bids[bid]=true
 		check(asks.size()==12 and bids.size()==12,"distinct authored seller and buyer voices for all regular actors")
+		for scope_index in range(24):
+			var scoped_asks := {}
+			var scoped_bids := {}
+			for actor_index in range(1,13):
+				var actor := "G%02d"%actor_index
+				var scope := "visit_"+str(scope_index)+"/0"
+				scoped_asks[dialogue.bid("catalog_ask",37,actor,language,scope)] = true
+				scoped_bids[dialogue.bid("bid_open",41,actor,language,scope)] = true
+			check(scoped_asks.size()==12 and scoped_bids.size()==12,"visit variation retains each actor's distinct quote voice")
+		for seed_value: int in [101,102,103,109,2026]:
+			var banks := {}
+			var seeded_asks := {}
+			var seeded_bids := {}
+			for index in range(1,13):
+				var actor := "G%02d"%index
+				banks[dialogue.voice_bank(actor,seed_value)] = true
+				seeded_asks[dialogue.bid("catalog_ask",37,actor,language,"visit_1/0",seed_value)] = true
+				seeded_bids[dialogue.bid("bid_open",41,actor,language,"visit_1/0",seed_value)] = true
+			check(banks.size()==12 and seeded_asks.size()==12 and seeded_bids.size()==12,"saved seed permutes reusable banks without quote collisions")
+		var across_seeds := {}
+		for seed_value in range(101,125):
+			across_seeds[dialogue.voice_bank("G01",seed_value)] = true
+		check(across_seeds.size()>1,"same ordinary identity receives different speech banks across seeds")
 
 func wallet_total(wallets: Dictionary,currency: String) -> int:
 	var total := 0

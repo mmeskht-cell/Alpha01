@@ -88,5 +88,18 @@ func _initialize() -> void:
 	var scoped_secret := scoped.duplicate(true)
 	scoped_secret["private_reading"]="SECRET"
 	check(Dialogue.line(scoped,true,"G03","ko","visit_1/2")==Dialogue.line(scoped_secret,true,"G03","ko","visit_1/2"),"scoped speech ignores private evidence")
+	for language: String in ["ko","en"]:
+		for actor: String in ["marcus","ian","sora","tan","jack","viktor","alpha_broker"]:
+			check(Dialogue.voice_bank(actor,101)==actor and Dialogue.voice_bank(actor,2026)==actor,"named and functional actors excluded from seeded bank assignment")
+			check(Dialogue.situation("purpose_contract",actor,language,"",101)==Dialogue.situation("purpose_contract",actor,language,"",2026),"named dialogue unaffected by seed")
+		var seed_variants := {}
+		for seed_value in range(101,125):
+			var bank := Dialogue.voice_bank("G02",seed_value)
+			var scope := "visit_2/0"
+			var utterance := Dialogue.bid("catalog_ask",37,"G02",language,scope,seed_value)
+			seed_variants[utterance] = true
+			check(bank==Dialogue.voice_bank("G02",seed_value) and utterance==Dialogue.bid("catalog_ask",37,"G02",language,scope,seed_value),"same seed and actor reproduce bank and public quote")
+			check(Dialogue.line(scoped,true,"G02",language,scope,seed_value)==Dialogue.line(scoped_secret,true,"G02",language,scope,seed_value),"seeded speech ignores hidden evidence")
+		check(seed_variants.size()>1,"same identity and visit can sound different in a different campaign")
 	print("B3_PUBLIC_DIALOGUE: ",checks," checks, ",failures," failures")
 	quit(1 if failures>0 else 0)

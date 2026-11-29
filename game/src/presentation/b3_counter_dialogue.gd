@@ -63,43 +63,59 @@ static func voice(actor_id: String, count: int = 3, language: String = "ko") -> 
 	if overrides.has(actor_id): return int(overrides[actor_id])%count
 	return actor_id.sha256_text().left(6).hex_to_int()%count
 
-static func _rows(key: String, actor_id: String, language: String) -> Array:
+## G01..G12 here are reusable authored speech banks, not fixed personalities.
+## The saved campaign seed permutes them without changing economic actor IDs.
+## Only ordinary actors participate; named and functional characters stay fixed.
+const REGULAR_BANKS = ["G01","G02","G03","G04","G05","G06","G07","G08","G09","G10","G11","G12"]
+
+static func voice_bank(actor_id: String, campaign_seed: int = 0) -> String:
+	var index := REGULAR_BANKS.find(actor_id)
+	if index<0 or campaign_seed<=0: return actor_id
+	var digest := ("%d/regular-dialogue-v1"%campaign_seed).sha256_text()
+	var offset := digest.left(6).hex_to_int()%REGULAR_BANKS.size()
+	# A stride coprime to 12 makes this a permutation, not a collision-prone draw.
+	var strides := [1,5,7,11]
+	var stride: int = strides[digest.substr(6,2).hex_to_int()%strides.size()]
+	return REGULAR_BANKS[(index*stride+offset)%REGULAR_BANKS.size()]
+
+static func _rows(key: String, actor_id: String, language: String, campaign_seed: int = 0) -> Array:
 	var catalog := _data(language)
-	return catalog.get("actor_lines",{}).get(actor_id,{}).get(key,catalog.get("lines",{}).get(key,[]))
+	return catalog.get("actor_lines",{}).get(voice_bank(actor_id,campaign_seed),{}).get(key,catalog.get("lines",{}).get(key,[]))
 
 ## Scope is a public visit/utterance identity, never private state or refresh count.
-static func _variant(key: String, actor_id: String, count: int, language: String, scope: String) -> int:
-	if scope.is_empty() or count<=1: return voice(actor_id,count,language)
-	return (voice(actor_id,count,language)+ (actor_id+"/"+key+"/"+scope).sha256_text().left(6).hex_to_int())%count
+static func _variant(key: String, actor_id: String, count: int, language: String, scope: String, campaign_seed: int = 0) -> int:
+	var bank := voice_bank(actor_id,campaign_seed)
+	if scope.is_empty() or count<=1: return voice(bank,count,language)
+	return (voice(bank,count,language)+ (bank+"/"+key+"/"+scope).sha256_text().left(6).hex_to_int())%count
 
-static func _say(key: String, actor_id: String, topic: String, language: String, scope: String = "") -> String:
-	var rows: Array = _rows(key,actor_id,language)
+static func _say(key: String, actor_id: String, topic: String, language: String, scope: String = "",campaign_seed: int = 0) -> String:
+	var rows: Array = _rows(key,actor_id,language,campaign_seed)
 	if rows.is_empty(): return ""
-	return str(rows[_variant(key,actor_id,rows.size(),language,scope)]).replace("{topic}",topic)
+	return str(rows[_variant(key,actor_id,rows.size(),language,scope,campaign_seed)]).replace("{topic}",topic)
 
-static func situation(key: String, actor_id: String, language: String = "ko", scope: String = "") -> String:
-	return _say(key,actor_id,"",language,scope)
+static func situation(key: String, actor_id: String, language: String = "ko", scope: String = "",campaign_seed: int = 0) -> String:
+	return _say(key,actor_id,"",language,scope,campaign_seed)
 
-static func bid(key: String, amount: int, actor_id: String = "",language: String = "ko",scope: String = "") -> String:
+static func bid(key: String, amount: int, actor_id: String = "",language: String = "ko",scope: String = "",campaign_seed: int = 0) -> String:
 	if key not in AMOUNT_KEYS: return ""
-	var rows: Array = _rows(key,actor_id,language)
+	var rows: Array = _rows(key,actor_id,language,campaign_seed)
 	if rows.is_empty(): return ""
-	return str(rows[_variant(key,actor_id,rows.size(),language,scope)]).replace("{amount}",str(amount))
+	return str(rows[_variant(key,actor_id,rows.size(),language,scope,campaign_seed)]).replace("{amount}",str(amount))
 
-static func line(context: Dictionary, we_buy: bool, actor_id: String = "",language: String = "ko",scope: String = "") -> String:
+static func line(context: Dictionary, we_buy: bool, actor_id: String = "",language: String = "ko",scope: String = "",campaign_seed: int = 0) -> String:
 	var latest: Dictionary = context.get("latest_spoken",{})
 	var offer: Dictionary = context.get("current_offer",{})
 	var topic := subject(str(latest.get("slot","")),language)
 	match str(latest.get("kind","")):
 		"challenge":
-			return _say("challenge_topic",actor_id,topic,language,scope) if not topic.is_empty() else _say("challenge_plain",actor_id,"",language,scope)
+			return _say("challenge_topic",actor_id,topic,language,scope,campaign_seed) if not topic.is_empty() else _say("challenge_plain",actor_id,"",language,scope,campaign_seed)
 		"withdraw":
-			return _say("withdraw_topic",actor_id,topic,language,scope) if not topic.is_empty() else _say("withdraw_plain",actor_id,"",language,scope)
+			return _say("withdraw_topic",actor_id,topic,language,scope,campaign_seed) if not topic.is_empty() else _say("withdraw_plain",actor_id,"",language,scope,campaign_seed)
 		"reaffirm":
-			return _say("reaffirm_topic",actor_id,topic,language,scope) if not topic.is_empty() else _say("reaffirm_plain",actor_id,"",language,scope)
+			return _say("reaffirm_topic",actor_id,topic,language,scope,campaign_seed) if not topic.is_empty() else _say("reaffirm_plain",actor_id,"",language,scope,campaign_seed)
 	if not offer.is_empty():
 		if offer.get("response")=="accepted":
-			return _say("accept_buy",actor_id,"",language,scope) if we_buy else _say("accept_sell",actor_id,"",language,scope)
+			return _say("accept_buy",actor_id,"",language,scope,campaign_seed) if we_buy else _say("accept_sell",actor_id,"",language,scope,campaign_seed)
 		if offer.get("response")!="declined": return ""
 		var evidence: Array = offer.get("public_slots",[])
 		var remembered := false
@@ -109,17 +125,17 @@ static func line(context: Dictionary, we_buy: bool, actor_id: String = "",langua
 		for slot: Variant in evidence:
 			topic = subject(str(slot),language)
 			if topic.is_empty(): continue
-			if remembered: return _say("decline_remembered",actor_id,topic,language,scope)
-			return _say("decline_topic",actor_id,topic,language,scope)
+			if remembered: return _say("decline_remembered",actor_id,topic,language,scope,campaign_seed)
+			return _say("decline_topic",actor_id,topic,language,scope,campaign_seed)
 		if not offer.get("withdrawn_slots",[]).is_empty():
-			return _say("decline_withdrawn",actor_id,"",language,scope)
-		return _say("decline_buy",actor_id,"",language,scope) if we_buy else _say("decline_sell",actor_id,"",language,scope)
+			return _say("decline_withdrawn",actor_id,"",language,scope,campaign_seed)
+		return _say("decline_buy",actor_id,"",language,scope,campaign_seed) if we_buy else _say("decline_sell",actor_id,"",language,scope,campaign_seed)
 	var prior: Dictionary = context.get("prior",{})
 	match str(prior.get("outcome","")):
-		"traded": return _say("return_traded",actor_id,"",language,scope)
-		"commission_delivered": return _say("return_commission",actor_id,"",language,scope)
-		"service_delivered": return _say("return_service",actor_id,"",language,scope)
+		"traded": return _say("return_traded",actor_id,"",language,scope,campaign_seed)
+		"commission_delivered": return _say("return_commission",actor_id,"",language,scope,campaign_seed)
+		"service_delivered": return _say("return_service",actor_id,"",language,scope,campaign_seed)
 	var old: Dictionary = prior.get("offer",{})
-	if old.get("response")=="declined": return _say("return_declined",actor_id,"",language,scope)
-	if old.get("response")=="accepted": return _say("return_accepted",actor_id,"",language,scope)
-	return _say("opening_buy",actor_id,"",language,scope) if we_buy else _say("opening_sell",actor_id,"",language,scope)
+	if old.get("response")=="declined": return _say("return_declined",actor_id,"",language,scope,campaign_seed)
+	if old.get("response")=="accepted": return _say("return_accepted",actor_id,"",language,scope,campaign_seed)
+	return _say("opening_buy",actor_id,"",language,scope,campaign_seed) if we_buy else _say("opening_sell",actor_id,"",language,scope,campaign_seed)
