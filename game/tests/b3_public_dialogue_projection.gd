@@ -117,5 +117,15 @@ func _initialize() -> void:
 		for speech_key: String in ["challenge_plain","withdraw_plain","reaffirm_plain","decline_withdrawn","return_service","return_commission","bid_return","catalog_retry"]:
 			check(catalog.actor_lines[bank_id].has(speech_key) and en_catalog.actor_lines[bank_id].has(speech_key),"informal bank keeps its register in additional contexts")
 		check(catalog.actor_lines[bank_id].purpose_service_intake[0].contains("맡기"),"informal repair line retains the custody intent")
+	var prior_context := {"prior":{"outcome":"traded","offer":{}}}
+	var arrival := Dialogue.arrival(prior_context,"G03","ko","visit_2/0",101)
+	check(arrival==Dialogue.situation("return_traded","G03","ko","visit_2/0",101),"return greeting uses only confirmed prior outcome")
+	check(Dialogue.arrival({},"G03","ko","visit_2/0",101)==Dialogue.situation("entry_greeting","G03","ko","visit_2/0",101),"new visitor never receives a fabricated history")
+	var actual_ledger := [{"visit_id":"old","from":"G03","to":"player","root_ids":["R001"]}]
+	check(Dialogue.previously_bought_here(actual_ledger,"G03","R001","new"),"exact root and actual prior buyer authorize return speech")
+	check(not Dialogue.previously_bought_here(actual_ledger,"G03","R002","new") and not Dialogue.previously_bought_here(actual_ledger,"G02","R001","new") and not Dialogue.previously_bought_here(actual_ledger,"G03","R001","old"),"different item, actor and same visit cannot authorize return speech")
+	for bank_id: String in Dialogue.REGULAR_BANKS:
+		for speech_key: String in ["negotiation_prompt","return_article"]:
+			check(catalog.actor_lines[bank_id].has(speech_key) and en_catalog.actor_lines[bank_id].has(speech_key),"transition and exact item return copy is available in every bank")
 	print("B3_PUBLIC_DIALOGUE: ",checks," checks, ",failures," failures")
 	quit(1 if failures>0 else 0)

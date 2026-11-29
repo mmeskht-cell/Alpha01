@@ -230,6 +230,12 @@
       "안녕하세요. 들어가도 될까요?",
       "안녕하세요. 잠깐 들렀습니다.",
       "여기 영업 중이죠?"
+    ],
+    "negotiation_prompt": [
+      "어느 정도로 생각하세요?"
+    ],
+    "return_article": [
+      "전에 이곳에서 산 물건입니다."
     ]
   },
   "actor_lines": {
@@ -355,6 +361,12 @@
       ],
       "exit_delivered": [
         "잘 챙겼어요. 고맙습니다."
+      ],
+      "negotiation_prompt": [
+        "얼마쯤 생각하세요?"
+      ],
+      "return_article": [
+        "이거 전에 여기서 샀던 거예요."
       ]
     },
     "G06": {
@@ -503,6 +515,12 @@
       ],
       "catalog_retry": [
         "아직 있군. {amount} VKC 제안."
+      ],
+      "negotiation_prompt": [
+        "가격은?"
+      ],
+      "return_article": [
+        "전에 여기서 샀어."
       ]
     },
     "G09": {
@@ -651,6 +669,12 @@
       ],
       "catalog_retry": [
         "아직 있네, 사장. {amount} VKC에 어때?"
+      ],
+      "negotiation_prompt": [
+        "사장, 서로 맞는 값 불러 봐."
+      ],
+      "return_article": [
+        "사장, 이거 전에 여기서 산 거야."
       ]
     },
     "G11": {
@@ -775,6 +799,12 @@
       ],
       "exit_delivered": [
         "인수했습니다. 실례하겠습니다."
+      ],
+      "negotiation_prompt": [
+        "제안 금액을 확인하겠습니다."
+      ],
+      "return_article": [
+        "이전 거래에서 이 상점에서 구입한 물품입니다."
       ]
     },
     "G01": {
@@ -899,6 +929,12 @@
       ],
       "exit_delivered": [
         "챙겼습니다. 쓸 일이 있겠죠."
+      ],
+      "negotiation_prompt": [
+        "어느 정도면 거래할 수 있을까요?"
+      ],
+      "return_article": [
+        "전에 여기서 산 물건이에요. 다시 내놓으려고요."
       ]
     },
     "G03": {
@@ -1047,6 +1083,12 @@
       ],
       "catalog_retry": [
         "아직 있네. {amount} VKC에 살게."
+      ],
+      "negotiation_prompt": [
+        "그래서, 얼마야?"
+      ],
+      "return_article": [
+        "전에 여기서 산 거야. 다시 봐줘."
       ]
     },
     "G04": {
@@ -1171,6 +1213,12 @@
       ],
       "exit_delivered": [
         "잘 챙겼어요. 고맙습니다."
+      ],
+      "negotiation_prompt": [
+        "가격 한번 맞춰볼까요?"
+      ],
+      "return_article": [
+        "전에 이 가게에서 샀던 물건이에요."
       ]
     },
     "G05": {
@@ -1295,6 +1343,12 @@
       ],
       "exit_delivered": [
         "잘 챙겼어요. 고맙습니다."
+      ],
+      "negotiation_prompt": [
+        "사장, 얼마 생각해요?"
+      ],
+      "return_article": [
+        "이거 여기서 산 거잖아요. 다시 봐줘요."
       ]
     },
     "G07": {
@@ -1419,6 +1473,12 @@
       ],
       "exit_delivered": [
         "인수했습니다. 실례하겠습니다."
+      ],
+      "negotiation_prompt": [
+        "희망 조건을 말씀해 주시겠습니까?"
+      ],
+      "return_article": [
+        "이전에 이곳에서 구매한 물품입니다."
       ]
     },
     "G08": {
@@ -1567,6 +1627,12 @@
       ],
       "catalog_retry": [
         "그 물건 아직 있군. 지금은 {amount} VKC 제안하지."
+      ],
+      "negotiation_prompt": [
+        "좋아. 가격부터 얘기하자."
+      ],
+      "return_article": [
+        "이전에 여기서 산 물건이야. 확인부터 해."
       ]
     },
     "G10": {
@@ -1692,6 +1758,12 @@
       ],
       "exit_delivered": [
         "챙겼습니다. 그럼 이만."
+      ],
+      "negotiation_prompt": [
+        "어느 정도 생각하고 계십니까?"
+      ],
+      "return_article": [
+        "전에 여기서 구입한 물건입니다. 한번 봐주시죠."
       ]
     },
     "G12": {
@@ -1840,6 +1912,12 @@
       ],
       "catalog_retry": [
         "아직 있군. {amount} VKC면 사겠네."
+      ],
+      "negotiation_prompt": [
+        "그래서 얼마쯤 생각하는가?"
+      ],
+      "return_article": [
+        "이봐, 전에 여기서 산 물건일세."
       ]
     }
   }

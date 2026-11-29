@@ -102,6 +102,29 @@ static func bid(key: String, amount: int, actor_id: String = "",language: String
 	if rows.is_empty(): return ""
 	return str(rows[_variant(key,actor_id,rows.size(),language,scope,campaign_seed)]).replace("{amount}",str(amount))
 
+## Entry speech uses only the already public outcome/offer summary.
+static func arrival(context: Dictionary, actor_id: String, language: String = "ko", scope: String = "", campaign_seed: int = 0) -> String:
+	var prior: Dictionary = context.get("prior",{})
+	var key := "entry_greeting"
+	match str(prior.get("outcome","")):
+		"traded": key = "return_traded"
+		"commission_delivered": key = "return_commission"
+		"service_delivered": key = "return_service"
+		_:
+			var old: Dictionary = prior.get("offer",{})
+			if old.get("response")=="declined": key = "return_declined"
+			elif old.get("response")=="accepted": key = "return_accepted"
+	return _say(key,actor_id,"",language,scope,campaign_seed)
+
+## A returning item line requires a real previous shop sale of that exact root
+## to this actor. No model-name comparison or private condition is consulted.
+static func previously_bought_here(ledger: Array, actor: String, item: String, visit: String) -> bool:
+	if actor.is_empty() or item.is_empty() or visit.is_empty(): return false
+	for entry: Dictionary in ledger:
+		if entry.get("visit_id","")!=visit and entry.get("from","")==actor and entry.get("to","")=="player" and item in entry.get("root_ids",[]):
+			return true
+	return false
+
 static func line(context: Dictionary, we_buy: bool, actor_id: String = "",language: String = "ko",scope: String = "",campaign_seed: int = 0) -> String:
 	var latest: Dictionary = context.get("latest_spoken",{})
 	var offer: Dictionary = context.get("current_offer",{})

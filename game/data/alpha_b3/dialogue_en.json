@@ -230,6 +230,12 @@
       "Hello. May I come in?",
       "Hello. Just stopping by.",
       "You're open, right?"
+    ],
+    "negotiation_prompt": [
+      "What price did you have in mind?"
+    ],
+    "return_article": [
+      "I bought this here before."
     ]
   },
   "actor_lines": {
@@ -355,6 +361,12 @@
       ],
       "exit_delivered": [
         "I've got it safely. Thank you."
+      ],
+      "negotiation_prompt": [
+        "How much were you thinking?"
+      ],
+      "return_article": [
+        "I bought this here before."
       ]
     },
     "G06": {
@@ -503,6 +515,12 @@
       ],
       "catalog_retry": [
         "Still there. Offer: {amount} VKC."
+      ],
+      "negotiation_prompt": [
+        "Price?"
+      ],
+      "return_article": [
+        "Bought it here before."
       ]
     },
     "G09": {
@@ -651,6 +669,12 @@
       ],
       "catalog_retry": [
         "Still there, boss. How about {amount} VKC?"
+      ],
+      "negotiation_prompt": [
+        "Boss, name a price we can both live with."
+      ],
+      "return_article": [
+        "Boss, I bought this here before."
       ]
     },
     "G11": {
@@ -775,6 +799,12 @@
       ],
       "exit_delivered": [
         "I've taken delivery. I'll take my leave."
+      ],
+      "negotiation_prompt": [
+        "I'd like to hear your proposed amount."
+      ],
+      "return_article": [
+        "I purchased this item from this shop in a prior transaction."
       ]
     },
     "G01": {
@@ -899,6 +929,12 @@
       ],
       "exit_delivered": [
         "I've got it. It'll come in useful."
+      ],
+      "negotiation_prompt": [
+        "What price would work for you?"
+      ],
+      "return_article": [
+        "I bought this here before. I'd like to sell it back."
       ]
     },
     "G03": {
@@ -1047,6 +1083,12 @@
       ],
       "catalog_retry": [
         "Still there. I'll offer {amount} VKC."
+      ],
+      "negotiation_prompt": [
+        "So, what's the price?"
+      ],
+      "return_article": [
+        "Bought this here before. Take another look."
       ]
     },
     "G04": {
@@ -1171,6 +1213,12 @@
       ],
       "exit_delivered": [
         "I've got it safely. Thank you."
+      ],
+      "negotiation_prompt": [
+        "Shall we work out a price?"
+      ],
+      "return_article": [
+        "This is something I bought at this shop before."
       ]
     },
     "G05": {
@@ -1295,6 +1343,12 @@
       ],
       "exit_delivered": [
         "I've got it safely. Thank you."
+      ],
+      "negotiation_prompt": [
+        "Boss, what price are you thinking?"
+      ],
+      "return_article": [
+        "Bought this here, remember? Take another look."
       ]
     },
     "G07": {
@@ -1419,6 +1473,12 @@
       ],
       "exit_delivered": [
         "I've taken delivery. I'll take my leave."
+      ],
+      "negotiation_prompt": [
+        "Would you state your proposed terms?"
+      ],
+      "return_article": [
+        "I previously purchased this item here."
       ]
     },
     "G08": {
@@ -1567,6 +1627,12 @@
       ],
       "catalog_retry": [
         "The item's still here. I'll offer {amount} VKC now."
+      ],
+      "negotiation_prompt": [
+        "Right. Let's talk price."
+      ],
+      "return_article": [
+        "I bought this here before. Check it first."
       ]
     },
     "G10": {
@@ -1692,6 +1758,12 @@
       ],
       "exit_delivered": [
         "I've got it. I'll be off."
+      ],
+      "negotiation_prompt": [
+        "What figure did you have in mind?"
+      ],
+      "return_article": [
+        "I bought it here before. Take a look."
       ]
     },
     "G12": {
@@ -1840,6 +1912,12 @@
       ],
       "catalog_retry": [
         "Still here. I'd buy for {amount} VKC."
+      ],
+      "negotiation_prompt": [
+        "So, what figure did you have in mind?"
+      ],
+      "return_article": [
+        "Say, I bought this here before."
       ]
     }
   }

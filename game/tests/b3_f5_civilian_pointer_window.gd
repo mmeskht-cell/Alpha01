@@ -84,6 +84,7 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 		"detach slip shows the correct slot and basis transition, with independent confirm and cancel targets"): return false
 	var projected_split: Dictionary = host.draft.result.get("body_after",{}).duplicate(true)
 	if not check(not projected_split.is_empty() and visible_action("inventory_body_after") and int(projected_split.width)*int(projected_split.height)<full_size.x*full_size.y and host.session.snapshot()==before,"detach projects the smaller validated body before confirmation"): return false
+	if not check(visible_action("component_preview_before") and visible_action("component_preview_after") and visible_action("component_preview_part") and visible_action("component_preview_empty") and visible_action("component_preview_occupied"),"validated detach displays actual component and occupied/empty before-after slots"): return false
 	await capture("f5_civilian_detach_preview_"+str(resolution.y),resolution)
 	if not await click_navigation(host,"discard_draft"): return false
 	if not check(host.session.snapshot()==before and before.items[Trial.BAD].parent_id==Trial.ROOT,"cancel retains the real attachment"): return false
@@ -146,6 +147,7 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 		"grid-to-socket drop previews the existing part and preserves its actual source position"): return false
 	var projected_attach: Dictionary = host.draft.result.get("body_after",{}).duplicate(true)
 	if not check(not projected_attach.is_empty() and visible_action("inventory_body_after") and int(projected_attach.width)==full_size.x and int(projected_attach.height)==full_size.y and host.session.snapshot()==split,"attach projects the actual enlarged body without mutation"): return false
+	if not check(visible_action("component_preview_before") and visible_action("component_preview_after") and visible_action("component_preview_part") and visible_action("component_preview_empty") and visible_action("component_preview_occupied"),"validated attach displays actual component and occupied/empty before-after slots"): return false
 	await capture("f5_civilian_attach_preview_"+str(resolution.y),resolution)
 	if not await click("confirm_work","EVENING_WORK"): return false
 	if not check(projected_body_matches(projected_attach,host.session.snapshot()),"confirmed attachment exactly matches projected geometry"): return false

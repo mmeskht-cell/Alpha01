@@ -6,6 +6,8 @@ var _pages: Array[String] = []
 var _page := 0
 var _speech := ""
 var _points := 0
+var _next_label := ""
+var _again_label := ""
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -25,14 +27,15 @@ func _ready() -> void:
 		_show_page())
 	add_child(_next)
 
-func bind(speech: String, reading_scale: int, next_label: String) -> void:
+func bind(speech: String, reading_scale: int, next_label: String, again_label: String = "Read again") -> void:
 	var points := roundi(18.0*reading_scale/100.0)
 	var font := _utterance.get_theme_font("font")
 	_utterance.add_theme_font_size_override("font_size",points)
 	_utterance.size = Vector2(size.x,ceilf(font.get_height(points)*2.0)+2)
 	_next.position = Vector2(size.x-64,size.y-44)
 	_next.size = Vector2(64,44)
-	_next.tooltip_text = next_label
+	_next_label = next_label
+	_again_label = again_label
 	if _speech!=speech or _points!=points:
 		_page = 0 if _speech!=speech else _page
 		_speech = speech
@@ -74,4 +77,6 @@ func _append_row(page: String,row: String) -> String:
 func _show_page() -> void:
 	_utterance.text = _pages[_page]
 	_next.visible = _pages.size()>1
-	_next.text = "%d/%d ›"%[_page+1,_pages.size()]
+	var last := _page==_pages.size()-1
+	_next.text = "%d/%d %s"%[_page+1,_pages.size(),"↺" if last else "›"]
+	_next.tooltip_text = _again_label if last else _next_label

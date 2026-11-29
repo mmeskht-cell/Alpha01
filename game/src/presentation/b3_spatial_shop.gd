@@ -320,7 +320,9 @@ func _clear_layer(layer: Control) -> void:
 func _room(index: int,npc: bool) -> void:
 	var actor: String = str(session.alpha_view().active.get("actor_id","")) if npc else ""
 	var use_r2: bool = r2_review_mode and not r2_layers.is_empty() and not _intro and index in [1,5]
-	var key := str([_intro,index,last_visit,npc,reduce_motion,use_r2])
+	var phase := "" if _intro else str(session.alpha_view().phase)
+	var light_phase := phase if phase in ["DAY_PREP","CLOSE_SETTLE","EVENING_WORK","NEXT_DAY","COMPLETE"] else "open"
+	var key := str([_intro,index,last_visit,npc,reduce_motion,use_r2,light_phase])
 	r2_room_active = use_r2
 	if key == room_key:
 		if is_instance_valid(standing_actor): motion_subjects["actor"] = standing_actor
@@ -336,6 +338,10 @@ func _room(index: int,npc: bool) -> void:
 	else:
 		pic(Art.WINDOWS[index],0,0,1280,720,true)
 		pic(Art.ROOM,0,0,1280,720,true)
+	if not _intro and light_phase in ["DAY_PREP","CLOSE_SETTLE","NEXT_DAY","COMPLETE"]:
+		var quiet_light := paper(0,0,1280,410,Color("#1b25352b") if light_phase in ["DAY_PREP","NEXT_DAY"] else Color("#2d241c24"))
+		quiet_light.name = "shift_light"
+		quiet_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if npc:
 		var portrait: TextureRect
 		var portrait_art := counter_portraits.get(actor) as Texture2D
@@ -695,7 +701,7 @@ func _rebuild_stage() -> void:
 			if visit=="visit_g01":
 				_counter_caption(str(captions.g01),str(v.active.actor_id))
 			elif str(v.active.get("actor_id","")) in CounterDialogue.REGULAR_BANKS:
-				_counter_caption(CounterDialogue.situation("entry_greeting",str(v.active.actor_id),counter_language,_speech_scope(v),_speech_seed()),str(v.active.actor_id))
+				_counter_caption(CounterDialogue.arrival(v.get("npc_context",{}),str(v.active.actor_id),counter_language,_speech_scope(v),_speech_seed()),str(v.active.actor_id))
 		"CUSTOMER_EXIT":
 			_desk_action("alpha_ack_exit",_counter_copy("손님 배웅","See customer out"),CUSTOMER_EXIT_ACTION,func()->void: _submit("alpha_ack_exit")).flat = true
 			var records: Array = session.snapshot().ledger
@@ -729,11 +735,11 @@ func _rebuild_stage() -> void:
 		var greet := action("greet_visitor","",535,92,225,242,func()->void:_submit("alpha_ack_entry"))
 		greet.flat = true
 		greet.tooltip_text = _actor_label(v.active.actor_id)
-		if r2_room_active and visit!="visit_g01":
+		# Ordinary arrival speech has already been bound above. Do not overwrite
+		# its seed-selected register with generic purpose copy.
+		if r2_room_active and visit!="visit_g01" and str(v.active.actor_id) not in CounterDialogue.REGULAR_BANKS:
 			var purpose_key := str(v.active.get("purpose_key",""))
 			if _strings.has(purpose_key): _counter_caption(_text(purpose_key),str(v.active.actor_id))
-		if visit=="visit_g01":
-			_counter_caption(str(captions.g01),str(v.active.actor_id))
 
 	if not overhead: _front_desk_links(v)
 	if v.phase == "EVENING_WORK":
@@ -800,17 +806,17 @@ func _day_statement(v: Dictionary) -> void:
 		for currency: String in ["VKC","USD"]: row[currency] += int(event.amount[currency])
 	var due := PackedStringArray()
 	for offer: Dictionary in v.contracts.values():
-		if offer.status=="reserved": due.append("계약 %d일차"%offer.due_day)
+		if offer.status=="reserved": due.append(_counter_copy("계약 %d일차","Contract D%d")%offer.due_day)
 	for job: Dictionary in v.services.entries:
 		if job.status in ["accepted","custody","overdue_custody","repaired"]:
-			due.append("수탁 %d일차"%job.due_day)
+			due.append(_counter_copy("수탁 %d일차","Custody D%d")%job.due_day)
 	var pawn: Dictionary = state.alpha_shop.week_pawn
-	if pawn.status=="pledged": due.append("담보 %d일차"%pawn.due)
+	if pawn.status=="pledged": due.append(_counter_copy("담보 %d일차","Pledge D%d")%pawn.due)
 	var page := paper(420,145,445,213,Color("#45382ceb"))
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words("오늘의 장부",438,153,406,40,20)
-	words("거래·이체 유입   %d VKC / %d USD\n거래·이체 유출   %d VKC / %d USD"%[inflow.VKC,inflow.USD,outflow.VKC,outflow.USD],438,202,405,81,17)
-	words("미결 기한 · "+("없음" if due.is_empty() else ", ".join(due)),438,292,405,61,16)
+	words(_counter_copy("오늘의 장부","Today’s accounts"),438,153,406,40,20).name = "day_statement_title"
+	words(_counter_copy("거래·이체 유입   %d VKC / %d USD\n거래·이체 유출   %d VKC / %d USD","Cash in   %d VKC / %d USD\nCash out   %d VKC / %d USD")%[inflow.VKC,inflow.USD,outflow.VKC,outflow.USD],438,202,405,81,17)
+	words(_counter_copy("미결 기한 · ","Outstanding · ")+(_counter_copy("없음","None") if due.is_empty() else ", ".join(due)),438,292,405,61,16)
 
 
 func _customer_requests(v: Dictionary) -> Array[String]:
@@ -884,6 +890,8 @@ func _counter_copy(ko: String,en: String) -> String:
 func _appraisal_hint() -> void:
 	var entry := _desk_action("enter_appraisal",_counter_copy("물건 살펴보기  ·  Space","Look closer  ·  Space"),Rect2(491,566,297,48),_start_appraisal)
 	entry.flat = true
+	if last_visit=="visit_g01" and session.alpha_view().appraisal.get("offers",[]).is_empty():
+		entry.tooltip_text = _counter_copy("물건을 살펴보고 도감과 비교할 수 있습니다. 조사하지 않고 바로 흥정해도 됩니다.","Inspect the item and compare it with the guide, or bargain without further inspection.")
 
 
 func _open_bargaining_action(v: Dictionary) -> void:
@@ -1786,10 +1794,13 @@ func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 			return CounterDialogue.bid("bid_return",int(v.customer_bid_vkc),actor,counter_language,speech_scope,_speech_seed())
 		return CounterDialogue.bid("bid_open",int(v.customer_bid_vkc),actor,counter_language,speech_scope,_speech_seed())
 	if v.has("customer_ask_vkc") and public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty():
-		return CounterDialogue.bid("catalog_ask",int(v.customer_ask_vkc),actor,counter_language,speech_scope,_speech_seed())
+		var quote := CounterDialogue.bid("catalog_ask",int(v.customer_ask_vkc),actor,counter_language,speech_scope,_speech_seed())
+		if actor in CounterDialogue.REGULAR_BANKS and bool(a.get("we_buy",false)) and CounterDialogue.previously_bought_here(session.snapshot().ledger,actor,str(a.get("item_id","")),str(v.active.id)):
+			return CounterDialogue.situation("return_article",actor,counter_language,speech_scope,_speech_seed())+" "+quote
+		return quote
 	if counter_step==CounterStep.NEGOTIATION and public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty():
 		# Contextual transition, not a repeat of the opening purpose or a fabricated quote.
-		return _counter_copy("어느 정도로 생각하세요?","What price did you have in mind?")
+		return CounterDialogue.situation("negotiation_prompt",actor,counter_language,speech_scope,_speech_seed())
 	if r2_room_active and v.active.id=="visit_g01":
 		if public_context.get("current_offer",{}).is_empty() and public_context.get("latest_spoken",{}).is_empty() and public_context.get("prior",{}).is_empty():
 			return str(captions.g01)
@@ -1800,13 +1811,15 @@ func _counter_caption(speech: String,actor: String) -> void:
 	if not speech.is_empty():
 		var speaker_name := _actor_label(actor)
 		if counter_language=="en":
-			speaker_name = str({"marcus":"Marcus","ian":"Ian","player":"Shop"}.get(actor,"Customer"))
+			speaker_name = str({"marcus":"Marcus","ian":"Ian","player":"Shop","sora":"Sora","tan":"Tan","jack":"Jack","viktor":"Viktor"}.get(actor,"Customer"))
+		if actor in CounterDialogue.REGULAR_BANKS and not session.alpha_view().get("npc_context",{}).get("prior",{}).is_empty():
+			speaker_name = _counter_copy("재방문 손님","Returning customer")
 		var speaker := words(speaker_name,796,49,342,26,14)
 		speaker.name = "counter_speaker"
 		speaker.add_theme_color_override("font_color",Color("#f2d7ac"))
 	var subtitle := r2_controls.mount(interaction,"counter_subtitle",Rect2(796,76,434,106),func()->Control:
 		return CounterSubtitle.new()) as CounterSubtitle
-	subtitle.bind(speech,reading_scale,_counter_copy("다음 대사","Next subtitle"))
+	subtitle.bind(speech,reading_scale,_counter_copy("다음 대사","Next subtitle"),_counter_copy("다시 읽기","Read again"))
 	subtitle.visible = not speech.is_empty()
 
 
@@ -3126,7 +3139,9 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 	var work_texture: Texture2D = Art.ITEMS.model_texture(str(item.def_id),"inspection",selected)
 	var bench := paper(746,189,448,102,Color("#292d26"))
 	bench.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if work_texture!=null:
+	if work_texture!=null and r2_review_mode and not draft.is_empty() and draft.result.get("ok",false) and draft.kind in ["spatial_attach","spatial_detach"] and s.items.has(str(draft.payload.get("child_id",""))):
+		_component_visual_preview(s,work_texture)
+	elif work_texture!=null:
 		var image := pic(_stock_crop(work_texture),765,194,410,91)
 		image.name = "inventory_specimen"
 		motion_subjects["work"] = image
@@ -3235,6 +3250,30 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 		if not disposal.is_empty():
 			_workspace_action("f3_discard",_counter_copy("물품 폐기","Discard item"),Rect2(966,630 if r2_review_mode else 611,212,44),func()->void:_preview("spatial_discard",disposal.payload))
 	if not _message.is_empty(): words(_visible_notice(),74,645 if r2_review_mode else 608,650,55,16)
+
+## Show only the real selected component and its validated planned slot change.
+## Never draw a fabricated repaired texture or expose condition from a preview.
+func _component_visual_preview(state: Dictionary,body: Texture2D) -> void:
+	var child_id := str(draft.payload.child_id)
+	var part: Dictionary = state.items[child_id]
+	var texture: Texture2D = Art.ITEMS.model_texture(str(part.def_id),"inspection",child_id)
+	var base_image := pic(_stock_crop(body),756,198,112,84)
+	base_image.name = "inventory_specimen"
+	motion_subjects["work"] = base_image
+	for index in range(2):
+		var x := 879.0+index*160.0
+		var heading := words(_counter_copy("현재","Before") if index==0 else _counter_copy("예정","Preview"),x,193,145,25,12)
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		heading.name = "component_preview_before" if index==0 else "component_preview_after"
+		var occupied: bool = (draft.kind=="spatial_detach" and index==0) or (draft.kind=="spatial_attach" and index==1)
+		var tray := paper(x,222,145,62,Color("#364139") if occupied else Color("#22241f"))
+		tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tray.name = "component_preview_occupied" if occupied else "component_preview_empty"
+		if occupied and texture!=null:
+			pic(_stock_crop(texture),x+8,227,129,52).name = "component_preview_part"
+		else:
+			var caption := words(_counter_copy("이미지 없음","No image") if occupied else _counter_copy("빈 자리","Empty"),x+4,234,137,36,13)
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _storage_caption(id: String) -> String:
 	match id:

@@ -357,6 +357,7 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	await capture("campaign_service_custody_"+str(size.y),size)
 	if not await click_navigation(host,"b2_service_repair"): return false
 	if not check(host.draft.result.ok and host.session.snapshot()==before_work,"actual customer work preview is read-only"): return false
+	if not check(not visible_action("component_preview_after"),"repair preview never fabricates component changes"): return false
 	var expense: int = int(host.draft.result.VKC)
 	var original_draft: Dictionary = host.draft.duplicate(true)
 	var preference := "font_125" if host.reading_scale!=125 else "font_150"
