@@ -1,6 +1,8 @@
 extends VBoxContainer
 ## A bounded document spread. Tabs and columns stay mounted while contents change.
 
+const PaperProp = preload("res://src/presentation/b3_paper_prop.gd")
+
 signal record_selected(key: String)
 var tabs := HBoxContainer.new()
 var left := VBoxContainer.new()
@@ -11,7 +13,9 @@ var current_record := ""
 var data: Dictionary = {}
 var view_key := ""
 var scrolls: Array[ScrollContainer] = []
-var offsets: Dictionary = {}
+var index_offsets: Dictionary = {}
+var record_offsets: Dictionary = {}
+var selected_by_tab: Dictionary = {}
 var heading_size := 20
 var body_size := 18
 var language := "ko"
@@ -80,6 +84,16 @@ func _button(parent: Control,id: String,text: String,activate: Callable) -> Butt
 	button.pressed.connect(activate)
 	return button
 
+func _remember_page() -> void:
+	if current_tab.is_empty(): return
+	index_offsets[current_tab] = scrolls[0].scroll_vertical
+	selected_by_tab[current_tab] = current_record
+	if not current_record.is_empty():
+		record_offsets[_record_key()] = scrolls[1].scroll_vertical
+
+func _record_key() -> String:
+	return current_tab+"/"+current_record
+
 func _record_face(button: Button) -> void:
 	var edge := StyleBoxFlat.new()
 	edge.bg_color = Color("#cbbc9e")
@@ -97,8 +111,9 @@ func _record_face(button: Button) -> void:
 
 func open(header: String,groups: Dictionary,percent: int,revision_key: String,locale: String="ko") -> void:
 	if not data.is_empty() and revision_key==view_key: return
-	if not current_tab.is_empty():
-		offsets[current_tab] = [scrolls[0].scroll_vertical,scrolls[1].scroll_vertical]
+	_remember_page()
+	var focused := get_viewport().gui_get_focus_owner()
+	var focus_id := str(focused.name) if focused and is_ancestor_of(focused) else ""
 	view_key = revision_key
 	language = locale
 	body_size = roundi(16*percent/100.0)
@@ -107,7 +122,9 @@ func open(header: String,groups: Dictionary,percent: int,revision_key: String,lo
 	summary.add_theme_font_size_override("font_size",heading_size)
 	var keys_changed := data.keys()!=groups.keys()
 	data = groups
-	if not data.has(current_tab): current_tab = str(groups.keys()[0])
+	if not data.has(current_tab):
+		current_tab = str(groups.keys()[0])
+		current_record = str(selected_by_tab.get(current_tab,""))
 	if keys_changed:
 		_clear(tabs)
 		for key: String in data:
@@ -119,18 +136,27 @@ func open(header: String,groups: Dictionary,percent: int,revision_key: String,lo
 		var key := str(tab.name).trim_prefix("folio_")
 		tab.text = str(data[key].caption)
 	_draw_pages()
+	if not focus_id.is_empty() and (not is_instance_valid(focused) or not focused.is_inside_tree()):
+		var replacement := find_child(focus_id,true,false) as Control
+		if replacement: replacement.grab_focus.call_deferred()
 
 func _change_tab(key: String) -> void:
 	if key!=current_tab:
-		offsets[current_tab] = [scrolls[0].scroll_vertical,scrolls[1].scroll_vertical]
+		_remember_page()
 		current_tab = key
-		current_record = ""
+		current_record = str(selected_by_tab.get(key,""))
 		_draw_pages()
 	else:
 		_highlight_tab()
 
 func _highlight_tab() -> void:
-	for tab: Button in tabs.get_children(): tab.set_pressed_no_signal(str(tab.name)=="folio_"+current_tab)
+	for tab: Button in tabs.get_children():
+		var active := str(tab.name)=="folio_"+current_tab
+		tab.set_pressed_no_signal(active)
+		PaperProp.ink_action(tab,active,10.0)
+		# Inactive tabs rest on the dark backing rather than on the paper.
+		for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:
+			tab.add_theme_color_override(state,Color("#f1dfbd") if active else Color("#ded0b8"))
 
 func _draw_pages() -> void:
 	_highlight_tab()
@@ -146,19 +172,22 @@ func _draw_pages() -> void:
 	for row: Dictionary in rows:
 		var key := str(row.key)
 		var button := _button(left,key,str(row.caption),func()->void:
+			if current_record==key:
+				_highlight_record()
+				return
+			_remember_page()
 			current_record = key
 			_highlight_record()
 			record_selected.emit(key)
 			_draw_detail(group,rows)
-			scrolls[1].scroll_vertical=0)
+			scrolls[1].set_deferred("scroll_vertical",int(record_offsets.get(_record_key(),0))))
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.toggle_mode = true
 		_record_face(button)
 	_highlight_record()
 	_draw_detail(group,rows)
-	var saved: Array = offsets.get(current_tab,[0,0])
-	for index in range(scrolls.size()):
-		scrolls[index].set_deferred("scroll_vertical",saved[index])
+	scrolls[0].set_deferred("scroll_vertical",int(index_offsets.get(current_tab,0)))
+	scrolls[1].set_deferred("scroll_vertical",int(record_offsets.get(_record_key(),0)))
 
 func _highlight_record() -> void:
 	for row in left.get_children():
@@ -166,9 +195,13 @@ func _highlight_record() -> void:
 
 func _draw_detail(group: Dictionary,rows: Array) -> void:
 	_clear(right)
-	_line(right,_copy("기록 상세","Record details"),heading_size)
+	var title := _line(right,str(group.get("detail_title",_copy("선택한 기록","Selected record"))),heading_size)
+	title.name = "document_detail_title"
+	title.set_meta("document_heading",true)
 	for row: Dictionary in rows:
 		if str(row.key)==current_record:
+			if row.has("metadata"):
+				_line(right,str(row.metadata),body_size).name = "document_source"
 			if row.has("sections"):
 				var sections: Array = row.sections
 				for index in range(sections.size()):
@@ -179,8 +212,10 @@ func _draw_detail(group: Dictionary,rows: Array) -> void:
 					heading.set_meta("document_heading",true)
 					var body := _line(right,str(section.body),body_size)
 					body.name = "section_body_"+str(index)
-			else:
-				_line(right,str(row.get("detail","")),body_size)
+			elif row.has("detail"):
+				_line(right,str(row.detail),body_size).name = "document_description"
+			var render_row: Callable = row.get("render",Callable())
+			if render_row.is_valid(): render_row.call(right)
 			break
 	var details: Callable = group.get("render",Callable())
 	if details.is_valid(): details.call(right)

@@ -369,6 +369,19 @@ func shop_route(resolution: Vector2i,refund: bool) -> bool:
 	if not await click("b3_fx_accept","CUSTOMER_ACTIVE"): return false
 	var changed: Dictionary = host.session.snapshot().wallets.player
 	if not check(changed.VKC==funds.VKC-30 and changed.USD==funds.USD+1,"broker settles the original 30 VKC for 1 USD once"): return false
+	var exchanged: Dictionary = host.session.snapshot()
+	var settlements: Dictionary = exchanged.alpha_shop.fx.settlements
+	var keys := settlements.values()
+	var last: Dictionary = keys.back()
+	var fx_row := "fx_"+str(last.event_id)
+	if not await click_navigation(host,"ledger") or not await click_navigation(host,"folio_trades"): return false
+	await reveal_action(fx_row)
+	if not await click_navigation(host,fx_row): return false
+	var exchange_paid := host.find_child("section_body_1",true,false) as Label
+	var exchange_received := host.find_child("section_body_2",true,false) as Label
+	if not check(exchange_paid!=null and exchange_paid.text=="30 VKC" and exchange_received!=null and exchange_received.text=="1 USD"
+		and host.session.snapshot()==exchanged,"FX receipt preserves separate recorded payment and receipt currencies"): return false
+	if not await click_navigation(host,"close_drawer"): return false
 	if not await actions([["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"],["alpha_close","CLOSE_SETTLE"],["alpha_settle","EVENING_WORK"],["alpha_next_day","COMPLETE"]]): return false
 	await capture("r2_c7_week_complete_"+str(resolution.y),resolution)
 	return true
@@ -383,16 +396,27 @@ func phone_route(resolution: Vector2i,refund: bool) -> bool:
 	var confirm := host.find_child("phone_tool_search",true,false) as Control
 	if not check(confirm!=null and root.get_visible_rect().encloses(confirm.get_global_rect()),"scaled phone confirmation fits the actual window"): return false
 	await capture("r2_c4_terms_"+str(resolution.y),resolution)
-	if not check(host.session.snapshot()==before,"phone and terms do not transact"): return false
-	if not await click("phone_tool_search","EVENING_WORK"): return false
+	if not check(host.session.snapshot()==before and visible_action("pending_order_title") and not visible_action("order_payments_tool_search"),
+		"phone terms show a pending slip and no payment receipt"): return false
+	if not await click_navigation(host,"preferences") or not await click_navigation(host,"font_150") or not await click_navigation(host,"close_drawer"): return false
+	if not check(host.drawer=="phone" and host.phone_contact=="G01" and host.session.snapshot()==before
+		and visible_action("phone_tool_search") and visible_action("pending_order_terms"),
+		"reading preferences preserve the contact, unconfirmed terms and same revision"): return false
+	if not await click_navigation(host,"cancel_call"): return false
+	if not check(host.session.snapshot()==before and not visible_action("pending_order_title"),"closing pending slip creates no receipt"): return false
+	if not await click_navigation(host,"terms_tool_search") or not await click("phone_tool_search","EVENING_WORK"): return false
 	var paid: Dictionary = host.session.snapshot()
-	if not check(paid.wallets.player.VKC==before.wallets.player.VKC-10,"actual 10 VKC advance"): return false
+	var paid_line := host.find_child("order_payments_tool_search",true,false) as Label
+	if not check(paid.wallets.player.VKC==before.wallets.player.VKC-10 and paid_line!=null and "10 VKC" in paid_line.text
+		and not visible_action("pending_order_title"),"recorded 10 VKC advance replaces the confirmed draft"): return false
 	if not check(desk!=null and desk==host.find_child("r2_phone_workspace",true,false),"retained phone desk across payment"): return false
 	await capture("r2_c4_advance_"+str(resolution.y),resolution)
 	if refund:
 		if not await click_navigation(host,"terms_tool_search"): return false
 		if not await click("phone_tool_search","EVENING_WORK"): return false
-		if not check(host.session.snapshot().wallets.player.VKC==before.wallets.player.VKC,"actual 10 VKC refund"): return false
+		paid_line = host.find_child("order_payments_tool_search",true,false) as Label
+		if not check(host.session.snapshot().wallets.player.VKC==before.wallets.player.VKC
+			and paid_line!=null and paid_line.text.count("10 VKC")==2,"actual 10 VKC refund is recorded separately from the advance"): return false
 		await capture("r2_c4_refund_"+str(resolution.y),resolution)
 	if not await click_navigation(host,"close_drawer"): return false
 	return await set_inline_scale(100)
@@ -408,6 +432,9 @@ func inventory_route(resolution: Vector2i) -> bool:
 	if not await click_navigation(host,"stock_R001"): return false
 	var before: Dictionary = host.session.snapshot()
 	if not await click_navigation(host,"tab_service_grid"): return false
+	var location := host.find_child("inventory_location",true,false) as Label
+	if not check(location!=null and "창고" in location.text and "수탁" in location.text and host.selected=="R001",
+		"the detail identifies the actual stockroom and the viewed custody grid"): return false
 	if not await click_navigation(host,"cell_0_0"): return false
 	if not check(not host.draft.is_empty() and not host.draft.result.ok and host.session.snapshot()==before,"service grid rejects player stock without moving or debiting"): return false
 	if not check(host.find_child("confirm_work",true,false)==null,"forbidden placement has no confirm action"): return false

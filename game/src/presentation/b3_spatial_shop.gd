@@ -16,7 +16,7 @@ const DeskProp = preload("res://src/presentation/b3_desk_prop.gd")
 const COPY_PATH = "res://data/alpha_b3/w19_desk_ko.json"
 var desk_copy: Dictionary
 var phone_contact := ""
-var phone_view: Control
+var phone_view: PhoneDesk
 var dock_slots: Array = []
 var book_choice := false
 var index_group := -1
@@ -36,9 +36,14 @@ var r2_controls := R2Controls.new()
 var workspaces := R2Controls.new()
 const ProductDocuments = preload("res://src/presentation/b3_product_documents.gd")
 const PhoneDesk = preload("res://src/presentation/b3_phone_desk.gd")
+const StockObjects = preload("res://src/domain/object_schema.gd")
 var workspace_offsets: Dictionary = {}
 var inventory_drop: Dictionary = {}
 var inventory_drag_preview: Control
+var inventory_drag_selection := ""
+var inventory_drag_turn := false
+var stock_pending: Dictionary = {}
+var settings_return := ""
 var hover_ticket := ""
 const WorkTray = preload("res://src/presentation/b3_work_tray.gd")
 const PlacementMark = preload("res://src/presentation/b3_placement_mark.gd")
@@ -178,11 +183,11 @@ func _notification(what: int) -> void:
 		_clear_hover()
 	if what==NOTIFICATION_DRAG_END and r2_review_mode and is_instance_valid(drag_origin):
 		inventory_drag_preview = null
-		if not get_viewport().gui_is_drag_successful() and session!=null:
-			var item: Dictionary = session.snapshot().items.get(selected,{})
-			if not item.is_empty() and rotated!=bool(item.rotated):
-				rotated = bool(item.rotated)
+		if not get_viewport().gui_is_drag_successful():
+			if selected==inventory_drag_selection and rotated!=inventory_drag_turn:
 				refresh.call_deferred()
+			selected = inventory_drag_selection
+			rotated = inventory_drag_turn
 			_clear_hover()
 	if what==NOTIFICATION_DRAG_END and is_instance_valid(r2_drag_source):
 		r2_drag_source.self_modulate = Color.WHITE
@@ -250,11 +255,19 @@ func command_button(kind: String,caption: String,x: float,y: float,w: float,payl
 
 func open_drawer(which: String) -> void:
 	var previous_drawer := drawer
-	if drawer=="stock": _clear_hover()
+	if drawer=="stock":
+		_clear_hover()
+		stock_pending = draft
+	if which=="settings":
+		settings_return = drawer if drawer in ["stock","item_history","ledger","news","phone"] else ""
 	if drawer=="notes": previous_book_scroll = drawer_scroll
 	elif r2_review_mode: workspace_offsets[drawer] = drawer_scroll
 	drawer_scroll = previous_book_scroll if which=="notes" else int(workspace_offsets.get(which,0))
-	draft.clear()
+	draft = stock_pending if which=="stock" else {}
+	if which=="stock":
+		stock_pending = {}
+		if not draft.is_empty() and draft.result.get("ok",false) and draft.result.revision!=session.snapshot().revision:
+			draft.result = session.spatial_action_preview(draft.kind,draft.payload)
 	drawer = which
 	if which=="notes" and counter_step==CounterStep.APPRAISAL and not book_choice: book_tab = 1
 	hint = ""
@@ -959,21 +972,30 @@ func _preview(kind: String,payload: Dictionary) -> void:
 func _draft_controls(x: float,y: float,id: String) -> void:
 	if draft.is_empty(): return
 	var result: Dictionary = draft.result
+	var on_stock := drawer=="stock" and r2_review_mode
+	var height := 48 if on_stock else 42
+	var button_y := y if on_stock else y+39
 	if result.ok:
-		words(_text("spatial.preview_cash")%[result.VKC,result.USD],x,y,404,36,17)
-		var button := action(id,_counter_copy("영구 폐기 확정","Confirm discard") if draft.kind=="spatial_discard" else _text("spatial.confirm"),x,y+39,168,42,func()->void:
+		if not on_stock: words(_text("spatial.preview_cash")%[result.VKC,result.USD],x,y,404,36,17)
+		var button := action(id,_counter_copy("영구 폐기 확정","Confirm discard") if draft.kind=="spatial_discard" else _text("spatial.confirm"),x,button_y,168,height,func()->void:
 			if draft.is_empty() or not draft.result.ok: return
 			if session.snapshot().revision != draft.result.revision:
 				_preview(draft.kind,draft.payload)
 				return
 			_submit(draft.kind,draft.payload))
 		button.focus_mode = Control.FOCUS_ALL
-	else:
+		if on_stock:
+			_paper_face(button,true)
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	elif not on_stock:
 		var key := "spatial.error."+str(result.error)
 		words(_text(key if _strings.has(key) else "spatial.error.permission"),x,y,410,48,17)
-	action("discard_draft",_text("spatial.cancel"),x+180,y+39,138,42,func()->void:
+	var cancel := action("discard_draft",_text("spatial.cancel"),x+180,button_y,138,height,func()->void:
 		_discard_preview()
 		refresh())
+	if on_stock:
+		_paper_face(cancel)
+		cancel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _paper_face(button: Button,marked: bool=false) -> void:
 	for state: String in ["normal","hover","pressed"]:
@@ -1086,7 +1108,11 @@ func _desk_object(id: String,kind: String,caption: String,rect: Rect2,callback: 
 	var is_tool := id.begins_with("tool_")
 	var font_size := roundi((15.0 if zoom else 14.0)*reading_scale/100.0)
 	var caption_height := font_size+7
-	if zoom and id=="notes": caption_height = 2*font_size+8
+	if zoom and id=="notes":
+		# Use the actual font line metrics, including Korean/English fallback.
+		# Leave a lower margin inside the real hit target at enlarged reading scales.
+		var line_height := label.get_theme_font("font").get_height(font_size)
+		caption_height = ceili(2.0*line_height)+label.get_theme_constant("line_spacing")+10
 	var settling := prop.get_meta("shop_slide") as Tween if prop.has_meta("shop_slide") else null
 	if settling and settling.is_valid(): settling.kill()
 	prop.position = Vector2(0,-7 if kind==chosen_tool else 0)
@@ -1106,7 +1132,9 @@ func _desk_object(id: String,kind: String,caption: String,rect: Rect2,callback: 
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.add_theme_font_size_override("font_size",font_size)
 	label.position = Vector2(0,rect.size.y-caption_height)
-	label.size = Vector2(rect.size.x,caption_height)
+	label.size = Vector2(rect.size.x,caption_height-4 if zoom and id=="notes" else caption_height)
+	if zoom and id=="notes":
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if is_tool:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.position = Vector2(88,(rect.size.y-caption_height)/2.0)
@@ -1431,11 +1459,9 @@ func _evidence_hand(v: Dictionary,a: Dictionary) -> void:
 		if card.public_active: stamp = _counter_copy("공개됨 · 다시 제시","Shown · send again") if marked else _counter_copy("손님에게 공개됨","Shown to customer")
 		elif card.get("ever_disclosed",false) and not marked: stamp = _counter_copy("철회함","Withdrawn")
 		# The short face stamp is distinct from the full tooltip explanation.
-		var face_stamp := stamp
-		if counter_language=="en":
-			face_stamp = "Attached" if marked else "Private"
-			if card.public_active: face_stamp = "Shared · resend" if marked else "Shared"
-			elif card.get("ever_disclosed",false) and not marked: face_stamp = "Withdrawn"
+		var face_stamp := _counter_copy("제시 예정","Attached") if marked else _counter_copy("내 관찰","Private")
+		if card.public_active: face_stamp = _counter_copy("공개 · 재제시","Shared · resend") if marked else _counter_copy("공개됨","Shared")
+		elif card.get("ever_disclosed",false) and not marked: face_stamp = _counter_copy("철회함","Withdrawn")
 		var caption := face_stamp+"\n"+fact
 		var note := _r2_action("fact_"+slot,caption,Rect2(35+(index-first)*width,610+((index-first)%2)*5,width-7,89),func()->void:
 			_submit("alpha_card_toggle",{"slot":slot,"selected":not marked}))
@@ -1757,7 +1783,9 @@ func _drawer(v: Dictionary) -> void:
 			scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		else:
 			paper(44,50,1192,625,Color("#241f1deb"))
-	action("close_drawer","재고로" if drawer=="item_history" else "카운터로",1045,128 if drawer=="notes" else 64,165,44,func()->void: open_drawer("stock" if drawer=="item_history" else ""))
+	var destination := "stock" if drawer=="item_history" else (settings_return if drawer=="settings" else "")
+	var back_caption := _counter_copy("카운터로","Back to counter") if destination.is_empty() else _counter_copy("돌아가기","Back")
+	action("close_drawer",back_caption,1045,64,165,44,func()->void:open_drawer(destination))
 	if r2_review_mode and drawer in ["ledger","item_history","news"]:
 		_product_document_workspace(v,current)
 		return
@@ -1821,23 +1849,23 @@ func _product_document_workspace(v: Dictionary,state: Dictionary) -> void:
 			header = _counter_copy("장부   /   보유 현금 %d VKC · %d USD","Ledger   /   Cash %d VKC · %d USD")%[state.wallets.player.VKC,state.wallets.player.USD]
 			groups = _ledger_groups(v,state)
 		"news":
-			header = str(desk_copy.region)%v.day
+			header = _counter_copy("크라벤스크 게시판 · %d일차","Kravensk bulletin · Day %d")%v.day
 			var notices: Array = []
 			if v.has("market_bulletin"):
 				var public_rows := CampaignMarket.public_market_rows(state,counter_language)
 				if public_rows.is_empty():
-					notices.append_array(_market_document_rows(str(v.market_bulletin)))
+					notices.append_array(_market_document_rows(str(v.market_bulletin),int(v.day)))
 				else:
 					for report: Dictionary in public_rows:
 						var supply := _counter_copy("%s · %d일차 · 지역 납품 공지: %s","%s · Day %d · Regional supply: %s")%[report.label,report.day,report.supply]
 						var trades := _counter_copy("상점 거래장(전일까지 %d건): %s","Shop ledger (%d trades before today): %s")%[report.trade_count,report.trend]
-						notices.append({"key":"market_notice_"+str(notices.size()),"caption":supply,"sections":[{"heading":_counter_copy("공급 공지","Supply notice"),"body":supply},{"heading":_counter_copy("상점의 실제 거래 기록","Shop transaction record"),"body":trades}]})
+						notices.append({"key":"market_notice_"+str(notices.size()),"caption":supply,"metadata":_counter_copy("지역 공급 공지 · 크라벤스크","Regional supply notice · Kravensk"),"sections":[{"heading":_counter_copy("공급 공지","Supply notice"),"body":supply},{"heading":_counter_copy("상점의 실제 거래 기록","Shop transaction record"),"body":trades}]})
 			for notice: Dictionary in v.news:
 				var stamp := _counter_copy("게시일 %d일차","Published day %d")%int(notice.day) if notice.has("day") else _counter_copy("게시일 기록 없음","Publication date not recorded")
 				var notice_text := _text("alpha.news."+str(notice.text_key))
 				notices.append({"key":"bulletin_"+str(notice.id),"caption":stamp+" · "+notice_text.replace("\n"," ").left(90),
-					"sections":[{"heading":_counter_copy("공개 공지","Public notice"),"body":notice_text},{"heading":_counter_copy("게시 정보","Publication"),"body":stamp}]})
-			groups["news"] = {"caption":_counter_copy("게시된 소식","Published news"),"rows":notices,"empty":_text("spatial.quiet")}
+					"sections":[{"heading":_counter_copy("공개 공지","Public notice"),"body":notice_text},{"heading":_counter_copy("게시 정보","Publication"),"body":stamp+" · "+_counter_copy("게시처 미기록","Publisher not recorded")}]})
+			groups["news"] = {"caption":_counter_copy("게시된 소식","Published news"),"detail_title":_counter_copy("선택 기사","Selected notice"),"rows":notices,"empty":_text("spatial.quiet")}
 		"item_history":
 			var item: Dictionary = state.items.get(selected,{})
 			header = _counter_copy("물품 이력   /   ","Item history   /   ")+_text("b2.item."+str(item.get("def_id","")))
@@ -1848,19 +1876,34 @@ func _product_document_workspace(v: Dictionary,state: Dictionary) -> void:
 ## The existing bulletin already distinguishes public supply reports from
 ## the player's completed transactions. Preserve every source line, never
 ## turn the latter into a forecast or fabricate a market price.
-func _market_document_rows(bulletin: String) -> Array:
+func _market_document_rows(bulletin: String,day: int) -> Array:
 	var rows: Array = []
 	var lines := bulletin.split("\n",false)
 	var index := 0
 	while index<lines.size():
 		var report: String = lines[index]
-		var sections: Array = [{"heading":_counter_copy("공급 공지","Supply notice"),"body":report}]
+		var caption := _legacy_market_line(report,day)
+		var sections: Array = [{"heading":_counter_copy("공급 공지","Supply notice"),"body":caption}]
 		if index+1<lines.size() and (lines[index+1].begins_with("상점 거래장") or lines[index+1].begins_with("상점 전지 거래장")):
-			sections.append({"heading":_counter_copy("상점의 실제 거래 기록","Shop transaction record"),"body":lines[index+1]})
+			sections.append({"heading":_counter_copy("상점의 실제 거래 기록","Shop transaction record"),"body":_legacy_market_line(lines[index+1],day)})
 			index += 1
-		rows.append({"key":"market_notice_"+str(rows.size()),"caption":report,"sections":sections})
+		rows.append({"key":"market_notice_"+str(rows.size()),"caption":caption,"metadata":_counter_copy("항구 납품 공지","Port delivery bulletin"),"sections":sections})
 		index += 1
 	return rows
+
+func _legacy_market_line(line: String,day: int) -> String:
+	if counter_language!="en": return line
+	var terms := {
+		"항구 납품 공지":"Port delivery bulletin",
+		"전지 납품 지연":"Battery delivery delayed",
+		"전지 정상 공급":"Normal battery deliveries",
+		"상점 전지 거래장 · 전일까지":"Shop battery ledger · through the previous day",
+		"누적 순매입":"Net purchases",
+		"누적 순매출":"Net sales",
+		"순거래량 변동 없음":"No net trade movement",
+	}
+	for token: String in terms: line = line.replace(token,terms[token])
+	return line.replace("%d일차"%day,"Day %d"%day)
 
 func _ledger_groups(v: Dictionary,state: Dictionary) -> Dictionary:
 	var trade_rows: Array = []
@@ -1886,7 +1929,7 @@ func _ledger_groups(v: Dictionary,state: Dictionary) -> Dictionary:
 				var basis: Variant = entry.basis[currency]
 				if basis!=null: facts.append(_counter_copy("%s 원가 %d · 차액 %d","%s basis %d · difference %d")%[currency,int(basis),int(money[currency])-int(basis)])
 				else: facts.append(currency+_counter_copy(" 원가 자료 부족"," basis unknown"))
-		var sections: Array = [{"heading":_counter_copy("거래 정보","Transaction"),"body":facts[0]+"\n"+facts[2]},
+		var sections: Array = [{"heading":_counter_copy("체결 전표","Settled transaction"),"body":facts[0]+"\n"+facts[2]},
 			{"heading":_counter_copy("실제 결제","Actual payment"),"body":facts[1]}]
 		if facts.size()>3:
 			sections.append({"heading":_counter_copy("원가 및 차액","Cost and difference"),"body":"\n".join(facts.slice(3))})
@@ -1918,7 +1961,7 @@ func _ledger_groups(v: Dictionary,state: Dictionary) -> Dictionary:
 					detail+="\n"+_counter_copy("당시 제안 %d %s","Past offer %d %s")%[offer.amount,offer.currency]
 					for fact: Dictionary in offer.facts:
 						detail+="\n"+_text("b2.inspect."+str(fact.slot))+" · "+_fact_caption(fact.slot,fact.value)
-			trade_rows.push_front({"key":"work_"+str(event.event_id),"revision":int(event.revision),"caption":title,"detail":detail})
+			trade_rows.push_front({"key":"work_"+str(event.event_id),"revision":int(event.revision),"caption":title,"metadata":_counter_copy("기록 ID · ","Record ID · ")+str(event.event_id),"detail":detail})
 	for transfer: Dictionary in state.alpha_shop.get("fx",{}).get("settlements",{}).values():
 		var change := _counter_copy("%d %s 지급 · %d %s 수령","Paid %d %s · Received %d %s")%[transfer.give_amount,transfer.give_currency,transfer.receive_amount,transfer.receive_currency]
 		var stamp := _counter_copy("%d일차 · 환전","Day %d · Exchange")%transfer.day
@@ -1927,7 +1970,10 @@ func _ledger_groups(v: Dictionary,state: Dictionary) -> Dictionary:
 			if command.action_id==transfer.event_id:
 				revision=int(command.expected_revision)+1
 				break
-		trade_rows.push_front({"key":"fx_"+str(transfer.event_id),"revision":revision,"caption":stamp+" · "+change,"detail":stamp+"\n"+_record_alias(state,str(transfer.counterparty))+"\n"+change})
+		trade_rows.push_front({"key":"fx_"+str(transfer.event_id),"revision":revision,"caption":stamp+" · "+change,"sections":[
+			{"heading":_counter_copy("환전 전표","Exchange receipt"),"body":stamp+"\n"+_record_alias(state,str(transfer.counterparty))},
+			{"heading":_counter_copy("실제 지급","Actually paid"),"body":"%d %s"%[transfer.give_amount,transfer.give_currency]},
+			{"heading":_counter_copy("실제 수령","Actually received"),"body":"%d %s"%[transfer.receive_amount,transfer.receive_currency]}]})
 		outgoing[transfer.give_currency] += int(transfer.give_amount)
 		incoming[transfer.receive_currency] += int(transfer.receive_amount)
 	trade_rows.sort_custom(func(left: Dictionary,right: Dictionary)->bool:
@@ -1971,14 +2017,22 @@ func _ledger_groups(v: Dictionary,state: Dictionary) -> Dictionary:
 		for settlement: Dictionary in state.alpha_shop.get("services",{}).get("settlements",[]):
 			if settlement.job_id!=job.job_id: continue
 			sections.append({"heading":_counter_copy("실제 인도 정산","Actual delivery settlement"),"body":_document_money(settlement.paid)})
+		var work_id := str(state.alpha_shop.services.jobs.get(job.job_id,{}).get("work_action",""))
+		for event: Dictionary in state.object_events:
+			if event.event_id!=work_id or event.type!="restore_item" or job.item_id not in event.item_ids: continue
+			sections.append({"heading":_counter_copy("실제 정비 지출","Actual repair expense"),"body":_document_money(event.expenses)})
+			break
+		var property_row: Dictionary = state.items.get(job.item_id,{})
+		if not property_row.is_empty():
+			sections.append({"heading":_counter_copy("현재 소유 및 보관","Current owner and custodian"),"body":_record_alias(state,str(property_row.owner_id))+" / "+_record_alias(state,str(property_row.custodian_id))})
 		inbound.append({"key":"service_"+str(job.job_id),"caption":_record_alias(state,str(job.actor_id))+" · "+title+" · "+status,"sections":sections})
 	for request: Dictionary in v.commissions.entries:
 		var caption := _text("b2.commission.status."+str(request.status))
 		inbound.append({"key":"request_"+str(request.request_id),"caption":_record_alias(state,str(request.actor_id))+" · "+caption,"sections":[{"heading":_counter_copy("의뢰 내용","Requested work"),"body":_text(request.text_key)},{"heading":_counter_copy("기한 및 상태","Due date and status"),"body":_counter_copy("%d일차 · %s","Day %d · %s")%[request.due_day,caption]}]})
 	for id: String in state.alpha_shop.get("outbound",{}):
 		var order: Dictionary = state.alpha_shop.outbound[id]
-		var lines := _outbound_order_lines(order)
-		outbound.append({"key":"order_"+id,"caption":_record_alias(state,str(order.actor_id))+" · "+str(lines[0]),"detail":"\n".join(lines)})
+		var receipt := _outbound_receipt(state,id,order)
+		outbound.append({"key":"order_"+id,"caption":receipt.caption,"sections":receipt.sections})
 	for id: String in v.contracts:
 		var offer: Dictionary = v.contracts[id]
 		if v.phase=="CUSTOMER_ACTIVE" and v.active.actor_id!=offer.supplier: continue
@@ -1987,27 +2041,40 @@ func _ledger_groups(v: Dictionary,state: Dictionary) -> Dictionary:
 			"sections":[{"heading":_text("alpha.contract.header"),"body":_record_alias(state,str(offer.supplier))+" · "+status},
 				{"heading":_counter_copy("약정 금액","Agreed amount"),"body":"%d VKC"%offer.price.VKC},
 				{"heading":_counter_copy("약정 기한","Agreed due date"),"body":_counter_copy("%d일차","Day %d")%offer.due_day}]})
+	var pledge: Dictionary = state.alpha_shop.get("week_pawn",{})
+	if pledge.get("status","available")!="available":
+		contracts.push_front({"key":"pledge_receipt","caption":_counter_copy("담보 전표 · ","Pledge receipt · ")+_receipt_items(state,["WAT02"]),
+			"render":func(page:VBoxContainer)->void:_pawn_folio(page,v,state)})
+	var overview := [
+		{"key":"ledger_cash_overview","caption":_counter_copy("현금 집계","Cash flows"),
+			"render":func(page:VBoxContainer)->void:
+				_ledger_total_heading(page)
+				_board_line(page,"cash_in",_counter_copy("거래·환전 유입 · %d VKC / %d USD","Trade and FX inflow · %d VKC / %d USD")%[incoming.VKC,incoming.USD])
+				_board_line(page,"cash_out",_counter_copy("거래·환전 유출 · %d VKC / %d USD","Trade and FX outflow · %d VKC / %d USD")%[outgoing.VKC,outgoing.USD])
+				_board_line(page,"maintenance_total",_counter_copy("정비 지출 · %d VKC / %d USD","Maintenance expense · %d VKC / %d USD")%[maintenance.VKC,maintenance.USD])},
+		{"key":"ledger_stock_overview","caption":_counter_copy("재고 원가 집계","Stock basis"),
+			"render":func(page:VBoxContainer)->void:
+				_ledger_total_heading(page)
+				_board_line(page,"held_basis",_counter_copy("보유 재고 %d개 · 확인 원가 %d VKC / %d USD","Held stock %d objects · Known basis %d VKC / %d USD")%[held_count,held_basis.VKC,held_basis.USD])
+				_board_line(page,"discarded_basis",_counter_copy("확인된 폐기 원가 손실 · %d VKC / %d USD","Known discarded stock basis · %d VKC / %d USD")%[discarded_basis.VKC,discarded_basis.USD])
+				if held_unknown.VKC>0 or held_unknown.USD>0:
+					_board_line(page,"held_unknown",_counter_copy("재고 원가 미상 · VKC %d개 / USD %d개","Unknown stock basis · VKC %d / USD %d")%[held_unknown.VKC,held_unknown.USD])
+				if unknown_basis.VKC>0 or unknown_basis.USD>0:
+					_board_line(page,"discarded_unknown",_counter_copy("원가 미상 기록 · VKC %d건 / USD %d건","Unknown basis records · VKC %d / USD %d")%[unknown_basis.VKC,unknown_basis.USD])},
+	]
 	return {
-		"trades":{"caption":_counter_copy("거래","Trades"),"rows":trade_rows,"render":func(page:VBoxContainer)->void:
-			page.add_child(HSeparator.new())
-			var totals := _board_line(page,"ledger_totals_heading",_counter_copy("전체 장부 집계","All ledger totals"),true)
-			totals.set_meta("document_heading",true)
-			_board_line(page,"cash_in",_counter_copy("거래 유입 · %d VKC / %d USD","Trade inflow · %d VKC / %d USD")%[incoming.VKC,incoming.USD])
-			_board_line(page,"cash_out",_counter_copy("거래 유출 · %d VKC / %d USD","Trade outflow · %d VKC / %d USD")%[outgoing.VKC,outgoing.USD])
-			_board_line(page,"maintenance_total",_counter_copy("정비 지출 · %d VKC / %d USD","Maintenance expense · %d VKC / %d USD")%[maintenance.VKC,maintenance.USD])
-			_board_line(page,"discarded_basis",_counter_copy("확인된 폐기 원가 손실 · %d VKC / %d USD","Known discarded stock basis · %d VKC / %d USD")%[discarded_basis.VKC,discarded_basis.USD])
-			_board_line(page,"held_basis",_counter_copy("보유 재고 %d개 · 확인 원가 %d VKC / %d USD","Held stock %d objects · Known basis %d VKC / %d USD")%[held_count,held_basis.VKC,held_basis.USD])
-			if held_unknown.VKC>0 or held_unknown.USD>0:
-				_board_line(page,"held_unknown",_counter_copy("재고 원가 미상 · VKC %d개 / USD %d개","Unknown stock basis · VKC %d / USD %d")%[held_unknown.VKC,held_unknown.USD])
-			if unknown_basis.VKC>0 or unknown_basis.USD>0:
-				_board_line(page,"discarded_unknown",_counter_copy("원가 미상 기록 · VKC %d건 / USD %d건","Unknown basis records · VKC %d / USD %d")%[unknown_basis.VKC,unknown_basis.USD])},
+		"trades":{"caption":_counter_copy("거래","Trades"),"detail_title":_counter_copy("선택한 전표","Selected receipt"),"rows":trade_rows},
 		"inbound":{"caption":_counter_copy("받은 의뢰","Incoming jobs"),"rows":inbound,"render":func(page:VBoxContainer)->void:
 			if v.phase in ["OPEN_IDLE","EVENING_WORK"]: _add_b2_commission_actions(page,v)},
 		"outbound":{"caption":_counter_copy("맡긴 의뢰","Outgoing jobs"),"rows":outbound},
 		"contracts":{"caption":_counter_copy("계약·담보","Contracts & pledges"),"rows":contracts,"render":func(page:VBoxContainer)->void:
-			if v.phase!="CUSTOMER_ACTIVE": _add_contract_actions(page,v,v.contracts.size()>1)
-			_pawn_folio(page,v,state)},
+			if v.phase!="CUSTOMER_ACTIVE": _add_contract_actions(page,v,v.contracts.size()>1)},
+		"overview":{"caption":_counter_copy("집계","Totals"),"detail_title":_counter_copy("상점 장부","Shop ledger"),"rows":overview},
 	}
+
+func _ledger_total_heading(page: VBoxContainer) -> void:
+	var totals := _board_line(page,"ledger_totals_heading",_counter_copy("전체 장부 집계","All ledger totals"),true)
+	totals.set_meta("document_heading",true)
 
 func _pawn_folio(page: VBoxContainer,v: Dictionary,state: Dictionary) -> void:
 	var pawn: Dictionary = state.alpha_shop.week_pawn
@@ -2019,7 +2086,7 @@ func _pawn_folio(page: VBoxContainer,v: Dictionary,state: Dictionary) -> void:
 	heading.set_meta("document_heading",true)
 	_board_line(page,"pledge",title+" · "+_text("week."+str(pawn.status)))
 	_board_line(page,"pledge_party",_counter_copy("계약 상대 · ","Counterparty · ")+_record_alias(state,"G04"))
-	_board_line(page,"pledge_principal",_counter_copy("최초 지급액 · %d VKC","Principal paid · %d VKC")%WeekPawn.PRINCIPAL.VKC)
+	_board_line(page,"pledge_principal",_counter_copy("약정 담보 원금 · %d VKC","Agreed principal · %d VKC")%WeekPawn.PRINCIPAL.VKC)
 	_board_line(page,"pledge_terms",_counter_copy("약정 상환액 · %d VKC","Agreed repayment · %d VKC")%WeekPawn.REPAYMENT.VKC)
 	_board_line(page,"pledge_due",_counter_copy("약정 기한 · %d일차","Agreed due date · Day %d")%pawn.due)
 	var received := {"VKC":0,"USD":0}
@@ -2057,12 +2124,26 @@ func _pawn_folio(page: VBoxContainer,v: Dictionary,state: Dictionary) -> void:
 		_button(page,"week_redeem",_text("week.redeem"),func()->void:_submit("week_redeem"))
 		if pawn.due==4: _button(page,"week_extend",_text("week.extend"),func()->void:_submit("week_extend"))
 
-func _outbound_order_lines(order: Dictionary) -> PackedStringArray:
-	var lines := PackedStringArray([_text("week."+str(order.status))])
+func _outbound_receipt(state: Dictionary,id: String,order: Dictionary) -> Dictionary:
+	var status := _text("week."+str(order.status))
+	var actor := _record_alias(state,str(order.actor_id))
+	var sections: Array = [{"key":"order_status_"+id,"heading":_counter_copy("현재 의뢰 상태","Current order status"),"body":status}]
+	var payments := PackedStringArray()
 	for payment: Dictionary in order.payments:
 		var verb := _counter_copy("선금 지급","Advance paid") if payment.from=="player" else _counter_copy("환급 수령","Refund received")
-		lines.append(_counter_copy("%d일차 · %s · %d %s","Day %d · %s · %d %s")%[payment.day,verb,payment.amount,payment.currency])
-	return lines
+		payments.append(_counter_copy("%d일차 · %s · %d %s","Day %d · %s · %d %s")%[payment.day,verb,payment.amount,payment.currency])
+	if not payments.is_empty():
+		sections.append({"key":"order_payments_"+id,"heading":_counter_copy("실제 지급 및 환급","Actual payments and refunds"),"body":"\n".join(payments)})
+	var item_id := str(order.get("item_id",""))
+	if order.status=="goods_offered" and not item_id.is_empty():
+		sections.append({"key":"order_delivery_"+id,"heading":_counter_copy("인수 대기","Awaiting purchase"),"body":_receipt_items(state,[item_id])})
+	elif order.status=="received" and not item_id.is_empty():
+		for entry: Dictionary in state.ledger:
+			if entry.visit_id!=order.get("visit_id","") or entry.to!="player" or item_id not in entry.root_ids: continue
+			var label := _counter_copy("%d일차 · %s · 실제 지급 %s","Day %d · %s · Actually paid %s")%[int(entry.game_minutes/1440)+1,_receipt_items(state,[item_id]),_document_money(entry.amounts)]
+			sections.append({"key":"order_delivery_"+id,"heading":_counter_copy("카운터 인수 전표","Counter purchase receipt"),"body":label})
+			break
+	return {"caption":actor+" · "+status,"sections":sections}
 
 func _ledger_workspace(v: Dictionary,current: Dictionary) -> void:
 	var ledger := preload("res://src/presentation/b3_ledger_spread.gd").new()
@@ -2429,25 +2510,20 @@ func _phone_workspace(v: Dictionary) -> void:
 	for contact: Dictionary in v.contacts:
 		var actor := str(contact.actor_id)
 		var alias := _record_alias(state,actor)
-		contacts.append({"actor":actor,"caption":alias+"\n"+_counter_copy("%d일차에 교환","Exchanged on day %d")%int(contact.acquired_day)})
+		contacts.append({"actor":actor,"alias":alias,"caption":alias+"\n"+_counter_copy("%d일차에 교환","Exchanged on day %d")%int(contact.acquired_day)})
 	var options: Array = []
 	for option: Dictionary in v.get("outbound_options",[]):
 		options.append({"id":str(option.id),"actor":str(option.actor),"command":str(option.command),"body":_text(option.label)})
 	var receipts: Dictionary = {}
-	for order: Dictionary in state.alpha_shop.get("outbound",{}).values():
-		var previous: PackedStringArray = receipts.get(order.actor_id,PackedStringArray())
-		if not previous.is_empty(): previous.append("—")
-		previous.append_array(_outbound_order_lines(order))
-		receipts[order.actor_id] = previous
-	var phone: PhoneDesk
-	if r2_review_mode:
-		phone = workspaces.mount(interaction,"r2_phone_workspace",Rect2(0,0,1280,720),_make_phone_desk) as PhoneDesk
-	else:
-		phone = _make_phone_desk()
-		place(phone,0,0,1280,720)
+	for id: String in state.alpha_shop.get("outbound",{}):
+		var order: Dictionary = state.alpha_shop.outbound[id]
+		var orders: Array = receipts.get(order.actor_id,[])
+		orders.append(_outbound_receipt(state,id,order))
+		receipts[order.actor_id] = orders
+	var phone := workspaces.mount(interaction,"r2_phone_workspace",Rect2(0,0,1280,720),_make_phone_desk) as PhoneDesk
 	phone_view = phone
 	phone.populate(contacts,options,receipts,phone_contact,int(state.revision),reading_scale,counter_language)
-	if not hint.is_empty(): words(hint,783,585,442,74,16)
+	if not hint.is_empty() or not _message.is_empty(): words(_visible_notice(),783,587,442,74,16)
 
 func _make_phone_desk() -> PhoneDesk:
 	var phone := PhoneDesk.new()
@@ -2460,7 +2536,9 @@ func _make_phone_desk() -> PhoneDesk:
 			refresh()
 			return
 		hint=""
-		_submit(command,{"request_id":id}))
+		_submit(command,{"request_id":id})
+		if not _blocked and int(session.snapshot().revision)==revision+1:
+			phone.finish_preview(actor,id))
 	return phone
 
 func _observation_line(card: Dictionary) -> String:
@@ -2622,6 +2700,11 @@ func _attachment_rejection(root_id: String, child_id: String, revision: int) -> 
 	if state.items[child_id].inventory!="player_stock": return ""
 	var result: Dictionary = session.spatial_action_preview("spatial_attach",{"actor":"player","root_id":root_id,"child_id":child_id})
 	if result.get("ok",false): return _counter_copy("이 부품은 다른 자리에 맞습니다.","This component fits another slot.")
+	if result.get("error") in ["attach_permission","composition_permission","spatial_evening"]:
+		for id: String in [root_id,child_id]:
+			var member: Dictionary = state.items.get(id,{})
+			if member.get("protected",false): return _counter_copy("보호 물품은 장착 작업에 사용할 수 없습니다.","Protected stock cannot be used for attachment.")
+			if not str(member.get("reservation_id","")).is_empty(): return _counter_copy("예약된 물품은 장착 작업에 사용할 수 없습니다.","Reserved stock cannot be used for attachment.")
 	if counter_language=="en":
 		return str({"inventory_placement":"Not enough room for the assembled article.","composition_compatibility":"Incompatible component.","duplicate_component":"The slot is already occupied.","attach_permission":"Attachment is not permitted now.","composition_permission":"No authority to work on this article.","spatial_evening":"Work on shop-owned stock in the evening.","spatial_work_permission":"This article cannot be worked on in stock."}.get(result.get("error",""),"Attachment is not permitted now."))
 	return str({
@@ -2651,9 +2734,11 @@ func _inventory_grid_art(s: Dictionary) -> void:
 	var grid: Dictionary = s.inventories.get(storage,{})
 	if grid.is_empty(): return
 	var cell := minf(64,630.0/float(grid.width))
-	var bed := paper(69,152,grid.width*cell+13,grid.height*cell+14,Color("#272720"))
+	var rim := paper(66,149,grid.width*cell+20,grid.height*cell+20,Color("#68513d"))
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bed := paper(70,153,grid.width*cell+12,grid.height*cell+12,Color("#282721"))
 	bed.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var detail := paper(730,145,507,530,Color("#3c342be8"))
+	var detail := paper(730,143,507,534,Color("#393026ec"))
 	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _stock_crop(texture: Texture2D) -> Texture2D:
@@ -2661,7 +2746,7 @@ func _stock_crop(texture: Texture2D) -> Texture2D:
 	if not inventory_art_crops.has(texture):
 		var crop: Texture2D = texture
 		var pixels := texture.get_image()
-		if pixels and not pixels.is_empty():
+		if pixels and not pixels.is_empty() and (not pixels.is_compressed() or pixels.decompress()==OK):
 			var area := pixels.get_used_rect()
 			if area.has_area() and area.size!=pixels.get_size():
 				var atlas := AtlasTexture.new()
@@ -2697,18 +2782,17 @@ func _inventory_sprite(parent: Control,texture: Texture2D,bounds: Vector2,turned
 
 func _inventory(v: Dictionary,s: Dictionary) -> void:
 	_inventory_grid_art(s)
-	placement_hint = words("",76,122,640,36,16)
+	placement_hint = words("",76,121,640,28,14)
 	var grids := ["player_stock","storefront_grid","service_grid","pawn_grid"]
-	var titles := [_counter_copy("창고","Stockroom"),_counter_copy("외부 매대","Display shelf"),_counter_copy("수탁 보관","Custody"),_counter_copy("담보 보관","Pledges")]
 	for n: int in range(grids.size()):
 		var destination: String = grids[n]
 		if s.inventories.has(destination):
-			var tab := _workspace_action("tab_"+destination,titles[n],Rect2(76+n*165,77,152,44),func()->void:
-				draft.clear()
+			var title := _storage_caption(destination)
+			var tab := _workspace_action("tab_"+destination,title,Rect2(76+n*165,77,152,44),func()->void:
 				storage = destination
 				refresh())
 			if r2_review_mode or destination==storage: _paper_face(tab,destination==storage)
-			if destination==storage: tab.text = "▸ "+titles[n]
+			if destination==storage: tab.text = "▸ "+title
 			tab.set_drag_forwarding(Callable(),func(_at:Vector2,data:Variant)->bool:
 				return _inventory_cell_valid(data) and not data.has("detach"),func(_at:Vector2,data:Variant)->void:
 				if r2_review_mode:
@@ -2753,7 +2837,9 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 		token.tooltip_text = _text("b2.item."+str(item.def_id))
 		if texture == null: token.text = token.tooltip_text
 		token.set_drag_forwarding(func(_at:Vector2)->Variant:
-			draft.clear()
+			if not draft.is_empty(): return null
+			inventory_drag_selection = selected
+			inventory_drag_turn = rotated
 			selected = id
 			rotated = item.rotated
 			drag_origin = token
@@ -2827,36 +2913,55 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 		words(condition+" · "+_counter_copy("거래 이력 %d건","%d trade records")%(history.records.size()+int(history.omitted)),76,634,642,35,16)
 	else:
 		words(condition+"   /   거래 이력 %d건"%(history.records.size()+int(history.omitted)),76,560,642,42,16)
-	words(_text("b2.item."+str(item.def_id)),746,146,434,46)
+	var article := _text("b2.item."+str(item.def_id))
+	var title := words(article,746,146,448,43)
+	title.name = "inventory_selected_name"
+	title.max_lines_visible = 2
 	var work_texture: Texture2D = Art.ITEMS.model_texture(str(item.def_id),"inspection",selected)
+	var bench := paper(746,189,448,102,Color("#292d26"))
+	bench.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if work_texture!=null:
-		var bench := paper(748,188,434,127,Color("#272d26"))
-		bench.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var image := pic(_stock_crop(work_texture),768,193,394,118)
+		var image := pic(_stock_crop(work_texture),765,194,410,91)
 		image.name = "inventory_specimen"
 		motion_subjects["work"] = image
-	if work_texture==null and str(item.def_id).begins_with("f3_"):
-		var unavailable := words("제품 이미지 준비 중",760,239,378,44,16)
+	else:
+		var unavailable := words(_counter_copy("제품 이미지 준비 중","Article image unavailable"),760,215,418,44,16)
 		unavailable.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var slip := _desk_paper("card",Rect2(740,292,478,101))
+	var location := _storage_caption(str(item.inventory))
+	var viewed_location := _storage_caption(storage)
+	var location_line := _counter_copy("현재 보관 · ","Stored in · ")+location
+	if item.inventory!=storage:
+		location_line = _counter_copy("현재 · %s  /  화면 · %s","Stored in · %s  /  Viewing · %s")%[location,viewed_location]
+	var ownership := _counter_copy("소유 %s · 보관 %s","Owner %s · Custodian %s")%[_actor_label(str(item.owner_id)),_actor_label(str(item.custodian_id))]
+	var last_line := _counter_copy("고객 소유품","Customer property")
 	if item.owner_id=="player":
-		words(_text("spatial.basis") % [str(item.basis.VKC) if item.basis.VKC!=null else "?",str(item.basis.USD) if item.basis.USD!=null else "?"],746,319,420,38,17)
+		last_line = _text("spatial.basis")%[_basis_values(item.basis)[0],_basis_values(item.basis)[1]]
 	var permission := _text("spatial.locked") if not str(item.reservation_id).is_empty() else (_counter_copy("보호품","Protected") if item.protected else "")
-	words(_counter_copy("소유 ","Owner ")+_actor_label(item.owner_id)+_counter_copy("  /  보관 "," / Custodian ")+_actor_label(item.custodian_id)+"  "+permission,747,360,435,40)
-	_workspace_action("rotate",_counter_copy("배치 방향 · ","Orientation · ")+("90°" if item.rotated else "0°")+("  →  "+("90°" if rotated else "0°") if rotated!=item.rotated else ""),Rect2(746,406,400,44),func()->void:
+	if not permission.is_empty(): last_line += " · "+permission
+	var location_label := _ink_label(slip,location_line,Rect2(15,4,445,31),14)
+	location_label.name = "inventory_location"
+	var custody := _ink_label(slip,ownership,Rect2(15,34,445,31),14)
+	custody.name = "inventory_custody"
+	var basis_label := _ink_label(slip,last_line,Rect2(15,65,445,31),14)
+	basis_label.name = "inventory_basis" if item.owner_id=="player" else "inventory_property"
+	_workspace_action("rotate",_counter_copy("배치 방향 · ","Orientation · ")+("90°" if item.rotated else "0°")+(" → "+("90°" if rotated else "0°") if rotated!=item.rotated else ""),Rect2(746,397,226 if r2_review_mode else 400,44),func()->void:
 		draft.clear()
 		rotated = not rotated
 		refresh())
 	if not draft.is_empty():
 		var pending: Dictionary = draft.payload
-		if pending.has("x") and pending.has("y") and draft.kind in ["alpha_display","alpha_withdraw_display","spatial_move","spatial_detach"]:
+		var target_storage := str(pending.get("inventory","storefront_grid" if draft.kind=="alpha_display" else "player_stock"))
+		if target_storage==storage and pending.has("x") and pending.has("y") and draft.kind in ["alpha_display","alpha_withdraw_display","spatial_move","spatial_detach"]:
 			# A detached civilian component occupies its own footprint, not the parent footprint.
 			var preview_id := str(pending.child_id) if draft.kind=="spatial_detach" else selected
 			var dims: Array = session.spatial_dimensions(preview_id)
 			var preview_rotated := bool(pending.get("rotated",false))
-			var footprint := Vector2i(int(dims[1] if preview_rotated else dims[0]),int(dims[0] if preview_rotated else dims[1]))
-			var visible := Rect2i(int(pending.x),int(pending.y),footprint.x,footprint.y).intersection(Rect2i(0,0,int(spec.width),int(spec.height)))
-			if visible.has_area():
-				_mark_cells(visible,cell,PlacementMark.Kind.DESTINATION if draft.result.ok else PlacementMark.Kind.BLOCKED,"inventory_destination")
+			if dims.size()==2:
+				var footprint := Vector2i(int(dims[1] if preview_rotated else dims[0]),int(dims[0] if preview_rotated else dims[1]))
+				var visible := Rect2i(int(pending.x),int(pending.y),footprint.x,footprint.y).intersection(Rect2i(0,0,int(spec.width),int(spec.height)))
+				if visible.has_area():
+					_mark_cells(visible,cell,PlacementMark.Kind.DESTINATION if draft.result.ok else PlacementMark.Kind.BLOCKED,"inventory_destination")
 		var summary := _work_label(draft.kind)
 		if draft.kind=="spatial_discard":
 			var loss:Dictionary=session.discard_preview(selected)
@@ -2865,18 +2970,24 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 			var usd := str(basis.USD) if basis.get("USD")!=null else _counter_copy("미상","Unknown")
 			summary=_counter_copy("영구 폐기 %d개 · 원가 %s VKC / %s USD 손실","Discard %d objects · Basis loss %s VKC / %s USD")%[pending.confirmed_ids.size(),vk,usd]
 		var part_id := str(pending.get("child_id",""))
-		if s.items.has(part_id): summary += " · "+_text("b2.item."+str(s.items[part_id].def_id))
-		words(summary,746,455,445,38)
+		if s.items.has(part_id):
+			var part: Dictionary = s.items[part_id]
+			summary += " · "+_text("b2.item."+str(part.def_id))
+			if draft.kind=="spatial_attach" and part.inventory==storage and draft.result.ok:
+				var dims: Array = session.spatial_dimensions(part_id)
+				if dims.size()==2:
+					var footprint := Vector2i(int(dims[1] if part.rotated else dims[0]),int(dims[0] if part.rotated else dims[1]))
+					_mark_cells(Rect2i(Vector2i(int(part.x),int(part.y)),footprint),cell,PlacementMark.Kind.ORIGIN,"inventory_part_origin")
 		if r2_review_mode:
-			var difference := _inventory_difference(s,pending)
-			if not difference.is_empty(): words(difference,746,497,475,65,16)
-			_draft_controls(746,568,"confirm_work")
+			_inventory_preview_card(s,pending,summary)
+			_draft_controls(746,615,"confirm_work")
 		else:
+			words(summary,746,455,445,38)
 			_draft_controls(746,506,"confirm_work")
 	elif r2_review_mode and v.phase=="OPEN_IDLE" and item.inventory=="player_stock" and storage=="player_stock" and item.owner_id=="player" and item.custodian_id=="player" and not item.protected and item.reservation_id.is_empty():
-		var display_help := words(_counter_copy("판매할 물건은 외부 매대에 진열하세요. 빈 칸을 직접 고르거나 배치 미리보기를 사용할 수 있습니다.","Put goods on the display shelf to sell. Choose a cell or preview placement."),746,459,444,96,16)
+		var display_help := words(_counter_copy("외부 매대 · 판매할 물품 배치","Display shelf · Place goods for sale"),746,460,444,51,16)
 		display_help.name="stock_display_help"
-		_workspace_action("preview_shelf_move",_counter_copy("매대 배치 미리보기","Preview shelf placement"),Rect2(746,561,420,44),func()->void:_preview_storage_move("storefront_grid"))
+		_workspace_action("preview_shelf_move",_counter_copy("매대 배치 미리보기","Preview shelf placement"),Rect2(746,520,448,44),func()->void:_preview_storage_move("storefront_grid"))
 	elif selected in v.displayed_items and storage=="storefront_grid":
 		var tag: Dictionary = Alpha.displayed_ask(s,selected)
 		words(_counter_copy("매대 표시가 · ","Shelf price · ")+("%d %s"%[tag.amount,tag.currency] if not tag.is_empty() else _counter_copy("미설정","Not set")),746,461,435,40)
@@ -2901,27 +3012,9 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 					_submit("alpha_reprice_display",{"item_id":selected,"amount":int(amount.text),"currency":currency.get_item_text(currency.selected)}))
 			if r2_review_mode:
 				_workspace_action("preview_stock_move",_counter_copy("창고 회수 미리보기","Preview stock return"),Rect2(746,572,420,44),func()->void:_preview_storage_move("player_stock"))
-	elif v.phase=="EVENING_WORK" and item.inventory=="player_stock":
-		var root_id := selected
-		var tray: WorkTray
-		if r2_review_mode:
-			tray = workspaces.mount(interaction,"r2_work_tray",Rect2(746,459,457,158),func()->Control:return WorkTray.new()) as WorkTray
-		else:
-			tray = WorkTray.new()
-			place(tray,746,459,420,150)
-		var composition: Dictionary = session.composition_options(root_id,"player_stock")
-		var catalog_campaign: bool = s.alpha_shop.profile.has("integrated_catalog")
-		var restore: Dictionary = composition.get("restore_cost",{}) if r2_review_mode else {}
-		if catalog_campaign:
-			restore = session.alpha_stock_restore_cost(root_id)
-		tray.populate(root_id,composition,s.items,Art.ITEMS,desk_copy,_text,func(kind:String,payload:Dictionary)->void:
-			selected = root_id
-			_preview(kind,payload),restore,func(payload:Dictionary,data:Variant)->void:
-				if r2_review_mode: _queue_inventory_drop("attach",payload,data)
-				else:
-					selected = root_id
-					_preview("spatial_attach",payload),stage.scale.x,_attachment_rejection,not catalog_campaign or not restore.is_empty(),counter_language)
-	if draft.is_empty() and v.phase=="EVENING_WORK" and item.status=="custody_service":
+	elif v.phase=="EVENING_WORK" and item.inventory=="player_stock" and storage=="player_stock":
+		_inventory_work(s,selected,item)
+	if draft.is_empty() and v.phase=="EVENING_WORK" and item.status=="custody_service" and storage==item.inventory:
 		for job: Dictionary in v.services.entries:
 			if job.get("item_id")==selected and job.can_repair:
 				action("b2_service_repair",_text("b2.service.repair"),746,459,420,52,func()->void:
@@ -2932,6 +3025,68 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 		if not disposal.is_empty():
 			_workspace_action("f3_discard",_counter_copy("물품 폐기","Discard item"),Rect2(966,630 if r2_review_mode else 611,212,44),func()->void:_preview("spatial_discard",disposal.payload))
 	if not _message.is_empty(): words(_visible_notice(),74,645 if r2_review_mode else 608,650,55,16)
+
+func _storage_caption(id: String) -> String:
+	match id:
+		"player_stock": return _counter_copy("창고","Stockroom")
+		"storefront_grid": return _counter_copy("외부 매대","Display shelf")
+		"service_grid": return _counter_copy("수탁 보관","Custody")
+		"pawn_grid": return _counter_copy("담보 보관","Pledges")
+		_: return _counter_copy("기타 보관","Other storage")
+
+func _basis_values(basis: Dictionary) -> Array[String]:
+	var unknown := _counter_copy("미상","Unknown")
+	return [str(basis.VKC) if basis.get("VKC")!=null else unknown,str(basis.USD) if basis.get("USD")!=null else unknown]
+
+func _inventory_work(state: Dictionary,root_id: String,item: Dictionary) -> void:
+	var composition: Dictionary = session.composition_options(root_id,"player_stock")
+	var catalog_campaign: bool = state.alpha_shop.profile.has("integrated_catalog")
+	var restore: Dictionary = composition.get("restore_cost",{}) if r2_review_mode else {}
+	if catalog_campaign: restore = session.alpha_stock_restore_cost(root_id)
+	var repair_payload := {"actor":"player","item_id":root_id}
+	var can_select_repair := item.owner_id=="player" and item.custodian_id=="player" and not item.protected and str(item.reservation_id).is_empty()
+	var has_repair := can_select_repair and not restore.is_empty()
+	if can_select_repair and not catalog_campaign and restore.is_empty():
+		has_repair = not r2_review_mode or bool(session.spatial_action_preview("spatial_restore_item",repair_payload).get("ok",false))
+	if r2_review_mode and has_repair:
+		_workspace_action("repair",WorkTray.repair_caption(str(desk_copy.repair),restore),Rect2(979,397,230,44),func()->void:
+			_preview("spatial_restore_item",repair_payload))
+	if composition.get("slots",[]).is_empty() and (r2_review_mode or not has_repair): return
+	var tray: WorkTray
+	if r2_review_mode:
+		var mount := paper(740,444,478,176,Color("#262522"))
+		mount.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tray = workspaces.mount(interaction,"r2_work_tray",Rect2(748,450,460,165),func()->Control:return WorkTray.new()) as WorkTray
+	else:
+		tray = WorkTray.new()
+		place(tray,746,449,448,169)
+	tray.populate(root_id,composition,state.items,Art.ITEMS,desk_copy,_text,func(kind:String,payload:Dictionary)->void:
+		selected = root_id
+		_preview(kind,payload),restore,func(payload:Dictionary,data:Variant)->void:
+			if r2_review_mode: _queue_inventory_drop("attach",payload,data)
+			else:
+				selected = root_id
+				_preview("spatial_attach",payload),stage.scale.x,_attachment_rejection,not r2_review_mode and has_repair,counter_language,reading_scale,_stock_crop)
+
+func _inventory_preview_card(state: Dictionary,pending: Dictionary,summary: String) -> void:
+	var sheet := _desk_paper("notes",Rect2(739,445,482,226))
+	_ink_label(sheet,_counter_copy("작업 미리보기","Work preview"),Rect2(18,5,438,29),15).name = "inventory_preview_title"
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.name = "inventory_preview_scroll"
+	sheet.add_child(scroll)
+	scroll.position = Vector2(18,37)
+	scroll.size = Vector2(448,129)
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(page)
+	var action_title := _board_line(page,"inventory_preview_action",summary,true)
+	var detail := _board_line(page,"inventory_preview_difference",_inventory_difference(state,pending))
+	for label: Label in [action_title,detail]:
+		label.add_theme_color_override("font_color",PaperProp.INK)
+		label.add_theme_font_size_override("font_size",roundi(16.0*reading_scale/100.0))
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 ## Optional click alternative to tab/cell drag. Only previews an actual fit;
 ## existing placement authority and explicit confirmation remain mandatory.
@@ -2956,14 +3111,34 @@ func _inventory_difference(state: Dictionary,pending: Dictionary) -> String:
 		var key := "spatial.error."+str(draft.result.get("error",""))
 		return _text(key if _strings.has(key) else "spatial.error.permission")
 	if draft.kind in ["alpha_display","alpha_withdraw_display","spatial_move"]:
-		var shelves := {"player_stock":"Stockroom","storefront_grid":"Display shelf","service_grid":"Custody","pawn_grid":"Pledges"} if counter_language=="en" else {"player_stock":"창고","storefront_grid":"외부 매대","service_grid":"수탁 보관","pawn_grid":"담보 보관"}
-		var names := "%s → %s"%[shelves.get(item.inventory,_counter_copy("현재 보관함","Current storage")),shelves.get(storage,_counter_copy("대상 보관함","Destination"))]
-		return names+"\n"+_counter_copy("%d행 %d열 → %d행 %d열 · %s","Row %d Col %d → Row %d Col %d · %s")%[int(item.y)+1,int(item.x)+1,int(pending.y)+1,int(pending.x)+1,"90°" if bool(pending.rotated) else "0°"]
+		var destination := str(pending.get("inventory","storefront_grid" if draft.kind=="alpha_display" else "player_stock"))
+		var names := "%s → %s"%[_storage_caption(str(item.inventory)),_storage_caption(destination)]
+		var dimensions: Array = session.spatial_dimensions(selected)
+		var before := _footprint_caption(dimensions,bool(item.rotated))
+		var after := _footprint_caption(dimensions,bool(pending.rotated))
+		return names+"\n"+_counter_copy("%d행 %d열 (%s) → %d행 %d열 (%s)","Row %d Col %d (%s) → Row %d Col %d (%s)")%[int(item.y)+1,int(item.x)+1,before,int(pending.y)+1,int(pending.x)+1,after]
 	var part_id := str(pending.get("child_id",""))
 	if not part_id.is_empty():
-		var title := _receipt_items(state,[part_id])
-		if draft.kind=="spatial_attach": return title+"\n"+_counter_copy("빈 슬롯 → 본체에 장착","Empty slot → installed")
-		if draft.kind=="spatial_detach": return title+"\n"+_counter_copy("장착 → 창고 %d행 %d열 · 슬롯 비움","Installed → stock row %d col %d · slot emptied")%[int(pending.y)+1,int(pending.x)+1]
+		var part: Dictionary = state.items[part_id]
+		var tag: String = session.spatial_tag(part_id)
+		var slot := str({"f3_module_a":"A","f3_module_b":"B"}.get(tag,_counter_copy("부품","Part")))
+		var dims: Array = session.spatial_dimensions(part_id)
+		var text := ""
+		if draft.kind=="spatial_attach":
+			text = _counter_copy("빈 슬롯 %s → 장착 · 창고 %s 비움","Empty slot %s → installed · stock %s freed")%[slot,_footprint_caption(dims,bool(part.rotated))]
+		elif draft.kind=="spatial_detach":
+			text = _counter_copy("슬롯 %s 장착 → 창고 %d행 %d열 (%s)","Slot %s installed → stock row %d col %d (%s)")%[slot,int(pending.y)+1,int(pending.x)+1,_footprint_caption(dims,bool(pending.rotated))]
+		var current := _footprint_caption(session.spatial_dimensions(selected),bool(item.rotated))
+		text += "\n"+_counter_copy("본체 현재 점유 %s","Current body footprint %s")%current
+		if item.owner_id!="player" or part.owner_id!="player": return text
+		# The valid preview supplies the exact component ID. Reuse the same
+		# family basis totaling rule with that component included or removed.
+		var family := StockObjects.family(state,selected)
+		var before := _basis_values(StockObjects.basis(state,family).get("basis",{}))
+		if draft.kind=="spatial_attach": family.append(part_id)
+		else: family.erase(part_id)
+		var after := _basis_values(StockObjects.basis(state,family).get("basis",{}))
+		return text+"\n"+_counter_copy("조립체 원가 %s VKC / %s USD → %s VKC / %s USD","Assembly basis %s VKC / %s USD → %s VKC / %s USD")%[before[0],before[1],after[0],after[1]]
 	if draft.kind in ["spatial_restore_item","alpha_service_repair"]:
 		# spatial_action_preview returns signed wallet deltas, not ending balances.
 		var delta_vkc := int(draft.result.VKC)
@@ -2973,6 +3148,10 @@ func _inventory_difference(state: Dictionary,pending: Dictionary) -> String:
 		return cash_caption+"\n"+_counter_copy("현금 %s → %s","Cash %s → %s")%[_document_money(wallet),_document_money({"VKC":int(wallet.VKC)+delta_vkc,"USD":int(wallet.USD)+delta_usd})]
 	if draft.kind=="spatial_discard": return _counter_copy("확정하면 물품은 영구 제거됩니다. 기존 거래와 작업 기록은 보존됩니다.","Confirm to remove the article permanently. Trade and work records remain.")
 	return _counter_copy("작업 후 상태는 확정하면 기록됩니다.","Confirm to record the resulting state.")
+
+func _footprint_caption(dimensions: Array,turned: bool) -> String:
+	if dimensions.size()!=2: return "—"
+	return "%d×%d"%[int(dimensions[1] if turned else dimensions[0]),int(dimensions[0] if turned else dimensions[1])]
 
 func _hover_inventory_cell(target: Vector2i,detach: Dictionary={}) -> void:
 	if drawer!="stock": return
@@ -3053,14 +3232,15 @@ func _discard_preview() -> void:
 
 func _cancel_local() -> bool:
 	if not draft.is_empty(): _discard_preview()
-	elif drawer=="phone" and is_instance_valid(phone_view) and phone_view.is_inside_tree() and not str(phone_view.get("preview")).is_empty():
-		phone_view.set("preview","")
-		phone_view.call("show_sheet")
+	elif drawer=="phone" and is_instance_valid(phone_view) and phone_view.is_inside_tree() and not phone_view.preview.is_empty():
+		phone_view.cancel_preview()
 		return true
 	elif (drawer.is_empty() or (r2_room_active and drawer=="notes")) and zoom and not chosen_tool.is_empty():
 		chosen_tool = ""
 		lens_open = false
-	elif drawer=="item_history": drawer = "stock"
+	elif drawer=="item_history" or (drawer=="settings" and not settings_return.is_empty()):
+		open_drawer("stock" if drawer=="item_history" else settings_return)
+		return true
 	elif not drawer.is_empty():
 		if drawer=="notes": previous_book_scroll = drawer_scroll
 		drawer = ""

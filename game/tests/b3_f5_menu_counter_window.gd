@@ -87,6 +87,13 @@ func scale_in_appraisal(percent: int,resolution: Vector2i,original: Dictionary) 
 		if not await click_navigation(host,id): return false
 	if not check(host.reading_scale==percent and host.zoom and not host.standing_actor.is_visible_in_tree()
 			and host.session.snapshot()==original, "font size leaves the overhead visit and authority unchanged"): return false
+	var cover := host.find_child("notes",true,false) as Button
+	var caption := cover.get_node_or_null("ObjectName") as Label if cover else null
+	if not check(cover!=null and caption!=null and caption.is_visible_in_tree()
+		and cover.get_global_rect().encloses(caption.get_global_rect())
+		and caption.get_line_count()==caption.get_visible_line_count()
+		and caption.get_combined_minimum_size().y<=caption.size.y,
+		"closed guide caption is fully readable within its target at this scale"): return false
 	if not await click_navigation(host,"notes") or not await click_navigation(host,"book_surface"): return false
 	if not await comparison_controls_fit(): return false
 	if visible_action("surface_judgment_open"):

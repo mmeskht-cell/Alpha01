@@ -210,9 +210,17 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not await actions([["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"],["alpha_close","CLOSE_SETTLE"],["alpha_settle","EVENING_WORK"]]): return false
 	if not await click_navigation(host,"stockroom") or not await click_navigation(host,"tab_service_grid") or not await click_navigation(host,"stock_W002S"): return false
 	var before_work: Dictionary = host.session.snapshot()
+	if not check(visible_action("inventory_property") and not visible_action("inventory_basis")
+		and not visible_action("repair") and not visible_action("f3_discard"),"custody display exposes no shop basis or owner-only operation"): return false
+	await capture("campaign_service_custody_"+str(size.y),size)
 	if not await click_navigation(host,"b2_service_repair"): return false
 	if not check(host.draft.result.ok and host.session.snapshot()==before_work,"actual customer work preview is read-only"): return false
 	var expense: int = int(host.draft.result.VKC)
+	var original_draft: Dictionary = host.draft.duplicate(true)
+	var preference := "font_125" if host.reading_scale!=125 else "font_150"
+	if not await click_navigation(host,"preferences") or not await click_navigation(host,preference) or not await click_navigation(host,"close_drawer"): return false
+	if not check(host.drawer=="stock" and host.storage=="service_grid" and host.selected=="W002S" and host.draft==original_draft
+		and host.session.snapshot()==before_work,"reading settings preserve the live custody preview without committing"): return false
 	if not await click_navigation(host,"discard_draft"): return false
 	if not check(host.session.snapshot()==before_work,"cancel preserves custody and cash"): return false
 	if not await click_navigation(host,"b2_service_repair") or not await click("confirm_work","EVENING_WORK"): return false
@@ -234,7 +242,10 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	var final: Dictionary = host.session.snapshot()
 	if not await click_navigation(host,"ledger") or not await click_navigation(host,"folio_inbound") or not await click_navigation(host,"service_service_w002s"): return false
 	var paid := host.find_child("section_body_3",true,false) as Label
-	if not check(paid!=null and paid.text.contains("40 VKC") and host.session.snapshot()==final,"receipt shows actual settled service fee without mutation"): return false
+	var work_expense := host.find_child("section_body_4",true,false) as Label
+	if not check(paid!=null and paid.text.contains("40 VKC") and work_expense!=null
+		and work_expense.text.contains("%d VKC"%(-expense)) and host.session.snapshot()==final,
+		"receipt separates actual settled service fee from the matching work expense without mutation"): return false
 	await capture("campaign_service_delivered_"+str(size.y),size)
 	if not await click_navigation(host,"close_drawer") or not await to_title() or not await wait_for_shop("menu_continue"): return false
 	return check(host.session.snapshot()==final,"integrated service settlement cold-replays exactly")
@@ -443,19 +454,35 @@ func maintenance_ledger_route(size: Vector2i,location: String) -> bool:
 	if not await click_navigation(host,"close_drawer") or not await to_title() or not await click_navigation(title,"menu_load") or not await wait_for_shop("menu_slot_2"): return false
 	if not check(host.session.snapshot()==actual,"actual disposal history persists after title reload"): return false
 	if not await click_navigation(host,"ledger"): return false
-	var repair_row := host.find_child("work_"+str(repair_event.event_id),true,false) as Button
-	var discard_row := host.find_child("work_"+str(actual_discard.event_id),true,false) as Button
-	var held := host.find_child("held_basis",true,false) as Label
-	var totals := host.find_child("ledger_totals_heading",true,false) as Label
+	var repair_key := "work_"+str(repair_event.event_id)
+	var discard_key := "work_"+str(actual_discard.event_id)
+	var repair_row := host.find_child(repair_key,true,false) as Button
+	var discard_row := host.find_child(discard_key,true,false) as Button
+	if not check(repair_row!=null and discard_row!=null and discard_row.get_index()<repair_row.get_index(),
+		"individual receipts sort the later disposal before the repair"): return false
+	await reveal_action(repair_key)
+	if not await click_navigation(host,repair_key): return false
+	var receipt := host.find_child("document_description",true,false) as Label
+	if not check(receipt!=null and "5 VKC" in receipt.text and not visible_action("ledger_totals_heading")
+		and host.session.snapshot()==actual,"selected repair receipt shows actual expense independently of the totals"): return false
+	await capture("campaign_selected_receipt_"+str(size.y),size)
+	if not await click_navigation(host,"folio_overview") or not await click_navigation(host,"ledger_cash_overview"): return false
 	var paid := host.find_child("maintenance_total",true,false) as Label
+	var totals := host.find_child("ledger_totals_heading",true,false) as Label
+	if not check(paid!=null and "5 VKC" in paid.text and totals!=null
+		and totals.text.contains("All ledger totals" if size.y==1080 else "전체 장부 집계")
+		and not visible_action("discarded_basis"),"cash totals show actual non-F3 repair expenses separately from stock losses"): return false
+	if not await click_navigation(host,"ledger_stock_overview"): return false
+	var held := host.find_child("held_basis",true,false) as Label
 	var lost := host.find_child("discarded_basis",true,false) as Label
-	if not check(repair_row!=null and discard_row!=null and paid!=null and lost!=null
-		and paid.text.contains("5 VKC") and lost.text.contains("%d VKC"%int(discard_event.basis.VKC))
-		and host.session.snapshot()==actual,"ledger shows actual non-F3 repair and loss separately, read-only"): return false
-	if not check(totals!=null and totals.text.contains("All ledger totals" if size.y==1080 else "전체 장부 집계")
-		and held!=null and held.text.contains("Held stock" if size.y==1080 else "보유 재고")
-		and discard_row.get_index()<repair_row.get_index(),"stock basis visible and later disposal sorted before repair"): return false
+	if not check(held!=null and held.text.contains("Held stock" if size.y==1080 else "보유 재고") and lost!=null
+		and lost.text.contains("%d VKC"%int(discard_event.basis.VKC)) and not visible_action("maintenance_total")
+		and host.session.snapshot()==actual,"stock basis and exact discard loss stay separate from actual cash"): return false
 	await capture("campaign_maintenance_ledger_"+str(size.y),size)
+	if not await click_navigation(host,"folio_trades"): return false
+	repair_row = host.find_child(repair_key,true,false) as Button
+	if not check(repair_row!=null and repair_row.is_pressed() and host.session.snapshot()==actual,
+		"returning from the totals restores the actual selected receipt"): return false
 	if not await click_navigation(host,"close_drawer") or not await click_navigation(host,"news"): return false
 	var market := host.find_child("market_notice_0",true,false) as Button
 	if not check(market!=null and market.text.contains("Regional supply" if size.y==1080 else "지역 납품 공지")

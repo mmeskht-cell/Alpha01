@@ -36,10 +36,24 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 	if not await click_navigation(host,"stockroom"): return false
 	if not await click_navigation(host,"stock_"+Trial.ROOT): return false
 	var module_a := host.find_child("detach_F3R01_A",true,false) as Button
-	if not check(module_a!=null and module_a.icon!=null and module_a.icon.resource_path.ends_with("receiver_module_a.png"),
-		"module A has its own linked physical sprite on the workshop socket"): return false
+	var module_b := host.find_child("detach_"+Trial.BAD,true,false) as Button
+	var slot_a := host.find_child("work_slot_0",true,false) as Button
+	var slot_b := host.find_child("work_slot_1",true,false) as Button
+	if not check(module_a!=null and module_b!=null and module_a.icon!=null and module_b.icon!=null and module_a.icon!=module_b.icon,
+		"both workshop sockets have distinct physical component sprites"): return false
+	var source_art: Texture2D = (module_a.icon as AtlasTexture).atlas if module_a.icon is AtlasTexture else module_a.icon
+	if not check(source_art.resource_path.ends_with("receiver_module_a.png")
+		and module_a.is_visible_in_tree() and module_b.is_visible_in_tree()
+		and slot_a!=null and slot_b!=null and slot_a.is_pressed() and not slot_b.is_pressed()
+		and module_a.size.y>=44 and module_b.size.y>=44
+		and root.get_visible_rect().encloses(module_a.get_global_rect()) and root.get_visible_rect().encloses(module_b.get_global_rect())
+		and not module_a.get_global_rect().intersects(module_b.get_global_rect()),
+		"both actual slots are readable and directly usable with the original part art"): return false
 	await capture("f5_civilian_module_a_"+str(resolution.y),resolution)
 	if not await click_navigation(host,"work_slot_1"): return false
+	slot_b = host.find_child("work_slot_1",true,false) as Button
+	if not check(slot_b!=null and slot_b.is_pressed() and visible_action("detach_F3R01_A") and host.session.snapshot()==before,
+		"selecting B leaves A visible and changes no property"): return false
 	var composition: Dictionary = host.session.composition_options(Trial.ROOT,"player_stock")
 	# The complete receiver is larger than the disassembled receiver. Exercise
 	# the genuine newly freed cells first, then clear them by moving the part.
@@ -61,6 +75,13 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 	var destination_mark := host.find_child("inventory_destination",true,false) as Control
 	if not check(origin!=null and destination_mark!=null and origin.is_visible_in_tree() and destination_mark.is_visible_in_tree(),
 		"detach preview distinguishes the live root footprint and proposed destination"): return false
+	var difference := host.find_child("inventory_preview_difference",true,false) as Label
+	var confirm := host.find_child("confirm_work",true,false) as Button
+	var cancel := host.find_child("discard_draft",true,false) as Button
+	if not check(difference!=null and "B" in difference.text and "VKC" in difference.text and "→" in difference.text
+		and confirm!=null and cancel!=null and confirm.size.y>=44 and cancel.size.y>=44
+		and not confirm.get_global_rect().intersects(cancel.get_global_rect()),
+		"detach slip shows the correct slot and basis transition, with independent confirm and cancel targets"): return false
 	await capture("f5_civilian_detach_preview_"+str(resolution.y),resolution)
 	if not await click_navigation(host,"discard_draft"): return false
 	if not check(host.session.snapshot()==before and before.items[Trial.BAD].parent_id==Trial.ROOT,"cancel retains the real attachment"): return false
@@ -79,7 +100,7 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 	var blocked_spare := host.find_child("stock_"+Trial.SPARE,true,false) as Control
 	if not await drag_with_result(blocked_spare,socket,false): return false
 	var reason := host.find_child("attach_rejection",true,false) as Label
-	if not check(reason!=null and reason.is_visible_in_tree() and "빈 칸" in reason.text and host.draft.is_empty() and host.session.snapshot()==split,"rejected spare names the authority's placement failure without creating a draft"): return false
+	if not check(reason!=null and reason.is_visible_in_tree() and "빈 칸" in reason.text and host.selected==Trial.ROOT and host.draft.is_empty() and host.session.snapshot()==split,"rejected spare names the authority's placement failure without creating a draft"): return false
 	await capture("f5_civilian_attach_blocked_"+str(resolution.y),resolution)
 	# Move the existing detached piece to a valid cell outside the completed
 	# footprint. Neither the obstruction nor the part is silently removed.
@@ -117,7 +138,10 @@ func civilian_work(resolution: Vector2i,location: String,before: Dictionary) -> 
 	if not check(not socket.call("accepts",stale),"visible socket refuses stale drag data"): return false
 	await capture("f5_civilian_attach_ready_"+str(resolution.y),resolution)
 	if not await drag_between(spare,socket): return false
-	if not check(host.draft.get("kind")=="spatial_attach" and host.draft.result.ok and host.session.snapshot()==split,"grid-to-socket drop previews actual replacement"): return false
+	if not check(host.draft.get("kind")=="spatial_attach" and host.draft.result.ok and host.session.snapshot()==split
+		and visible_action("inventory_part_origin") and split.items[Trial.SPARE].parent_id=="",
+		"grid-to-socket drop previews the existing part and preserves its actual source position"): return false
+	await capture("f5_civilian_attach_preview_"+str(resolution.y),resolution)
 	if not await click("confirm_work","EVENING_WORK"): return false
 	if not await click_navigation(host,"repair"): return false
 	if not await click("confirm_work","EVENING_WORK"): return false
