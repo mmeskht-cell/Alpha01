@@ -15,7 +15,7 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD:game
-          test "$(git rev-parse HEAD:game)" = afba15fcd6f27c2ae36289c0c8f03814c8d6f6a3
+          test "$(git rev-parse HEAD:game)" = 1132f282334c59ff44a7ff42c977a58c3aa020ad
           mkdir -p "$RUNNER_TEMP/zt-diagnostic" evidence
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-diagnostic/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-diagnostic/engine.zip" | sha256sum -c -
@@ -34,10 +34,10 @@ jobs:
             "$engine" --headless --path game --check-only --script "res://$script" 2>&1 | tee "evidence/$(basename "$script").log"
             rc=${PIPESTATUS[0]}
             echo "DIAGNOSTIC_EXIT $script $rc"
-            if [ "$rc" -ne 0 ]; then failures=$((failures+1)); fi
+            if [ "$rc" -ne 0 ] || grep -Eq "SCRIPT ERROR:|^ERROR:|^FAIL:" "evidence/$(basename "$script").log"; then failures=$((failures+1)); fi
           done
           echo "DIAGNOSTIC_FAILURES=$failures"
-          test "$failures" = 0
+          test "$failures" = 0 && ! grep -Eq "SCRIPT ERROR:|^ERROR:|^FAIL:" evidence/import.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

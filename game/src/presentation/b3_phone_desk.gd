@@ -201,7 +201,7 @@ func _show_terms(draft: Dictionary) -> void:
 	var dispatch := command=="alpha_salvage_dispatch"
 	body(sheet,_copy("발주 초안","Order draft") if dispatch else _copy("취소 초안","Cancellation draft"),20).name = "pending_order_title"
 	body(sheet,str(draft.body)).name = "pending_order_terms"
-	var valid := draft.revision==revision and options.any(func(option: Dictionary)->bool:
+	var valid: bool = int(draft.revision)==revision and options.any(func(option: Dictionary)->bool:
 		return option.id==id and option.actor==selected and option.command==command)
 	if not valid:
 		body(sheet,_copy("조건을 다시 확인해야 합니다. 전표를 접고 현재 조건을 여세요.","Close the slip and review the current terms before confirming."))

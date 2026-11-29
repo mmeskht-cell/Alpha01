@@ -2927,7 +2927,7 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 	else:
 		var unavailable := words(_counter_copy("제품 이미지 준비 중","Article image unavailable"),760,215,418,44,16)
 		unavailable.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var slip := _desk_paper("card",Rect2(740,292,478,101))
+	var property_slip := _desk_paper("card",Rect2(740,292,478,101))
 	var location := _storage_caption(str(item.inventory))
 	var viewed_location := _storage_caption(storage)
 	var location_line := _counter_copy("현재 보관 · ","Stored in · ")+location
@@ -2939,11 +2939,11 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 		last_line = _text("spatial.basis")%[_basis_values(item.basis)[0],_basis_values(item.basis)[1]]
 	var permission := _text("spatial.locked") if not str(item.reservation_id).is_empty() else (_counter_copy("보호품","Protected") if item.protected else "")
 	if not permission.is_empty(): last_line += " · "+permission
-	var location_label := _ink_label(slip,location_line,Rect2(15,4,445,31),14)
+	var location_label := _ink_label(property_slip,location_line,Rect2(15,4,445,31),14)
 	location_label.name = "inventory_location"
-	var custody := _ink_label(slip,ownership,Rect2(15,34,445,31),14)
+	var custody := _ink_label(property_slip,ownership,Rect2(15,34,445,31),14)
 	custody.name = "inventory_custody"
-	var basis_label := _ink_label(slip,last_line,Rect2(15,65,445,31),14)
+	var basis_label := _ink_label(property_slip,last_line,Rect2(15,65,445,31),14)
 	basis_label.name = "inventory_basis" if item.owner_id=="player" else "inventory_property"
 	_workspace_action("rotate",_counter_copy("배치 방향 · ","Orientation · ")+("90°" if item.rotated else "0°")+(" → "+("90°" if rotated else "0°") if rotated!=item.rotated else ""),Rect2(746,397,226 if r2_review_mode else 400,44),func()->void:
 		draft.clear()
