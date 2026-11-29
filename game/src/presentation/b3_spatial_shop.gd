@@ -5,7 +5,7 @@ const PaperProp = preload("res://src/presentation/b3_paper_prop.gd")
 const COUNTER_WOOD := "res://assets/art/shop_r2_candidate/counter.png"
 const APPRAISAL_MAT := Rect2(313,120,477,451)
 const FULL_APPRAISAL_MAT := Rect2(313,120,936,451)
-const APPRAISAL_BOOK := Rect2(802,56,463,593)
+const APPRAISAL_BOOK := Rect2(802,51,463,600)
 const OVERHEAD_LENS := Rect2(44,103,238,238)
 const OVERHEAD_TOOLS := [Rect2(35,443,255,58),Rect2(35,506,255,58),Rect2(35,569,255,58)]
 const COUNTER_PRICE := Rect2(789,536,453,172)
@@ -403,6 +403,8 @@ func _rebuild_stage() -> void:
 		scenery = _layer(shop_world)
 		counter_view = CounterView.new()
 		counter_view.front = scenery
+		# The actual specimen workspace supplies the fitted mat, not a second backing pad.
+		counter_view.draw_legacy_pad = false
 		counter_view.overhead_wood = overhead_table_art
 		counter_view.wood = r2_layers.get("counter")
 		if counter_view.wood==null and ResourceLoader.exists(COUNTER_WOOD,"Texture2D"):
@@ -1084,6 +1086,7 @@ func _desk_object(id: String,kind: String,caption: String,rect: Rect2,callback: 
 	var is_tool := id.begins_with("tool_")
 	var font_size := roundi((15.0 if zoom else 14.0)*reading_scale/100.0)
 	var caption_height := font_size+7
+	if zoom and id=="notes": caption_height = 2*font_size+8
 	var settling := prop.get_meta("shop_slide") as Tween if prop.has_meta("shop_slide") else null
 	if settling and settling.is_valid(): settling.kill()
 	prop.position = Vector2(0,-7 if kind==chosen_tool else 0)
@@ -1095,6 +1098,12 @@ func _desk_object(id: String,kind: String,caption: String,rect: Rect2,callback: 
 		var sprite := prop.get_child(0) as Control
 		sprite.size = prop.size
 	label.text = caption
+	if zoom and id=="notes":
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	else:
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.add_theme_font_size_override("font_size",font_size)
 	label.position = Vector2(0,rect.size.y-caption_height)
 	label.size = Vector2(rect.size.x,caption_height)
@@ -1317,14 +1326,14 @@ func _appraisal_tool_result(cards: Array, missing_image: bool) -> void:
 			break
 	if missing_image:
 		title = _counter_copy("확대 이미지 자료 없음","Image unavailable")
-	var note := _desk_paper("card",Rect2(36,119,254,139))
+	var note := _desk_paper("card",Rect2(36,119,254,218))
 	note.name = "appraisal_tool_result"
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var heading := _ink_label(note,title,Rect2(14,10,226,29),14)
-	var detail := _ink_label(note,result,Rect2(14,43,226,89),15)
+	var heading := _ink_label(note,title,Rect2(14,10,226,40),14)
+	var detail := _ink_label(note,result,Rect2(14,53,226,151),15)
 	heading.name = "tool_result_title"
 	detail.name = "tool_result_text"
-	detail.max_lines_visible = 3
+	detail.tooltip_text = result
 
 # Label's automatic wrapping initially measures against an unset width and
 # can leave its actual rect hundreds of pixels high after the text reflows.
@@ -2289,12 +2298,17 @@ func _surface_page(pages: VBoxContainer,v: Dictionary) -> void:
 	var material_row := HBoxContainer.new()
 	pages.add_child(material_row)
 	var sample_name := SurfaceLeaf.material_name(reference_material,counter_language)
-	var write_caption := _counter_copy("재질 판단 · ","Material guess · ")+sample_name
+	var write_caption := _counter_copy("재질 판단 · ","Guess: ")+sample_name
 	_book_option(material_row,"material_write",write_caption,saved==reference_material,func()->void:
 		_record_hypothesis("material",reference_material))
-	(material_row.get_child(0) as Button).tooltip_text = _counter_copy("현재 재질 판단 · ","Current material guess · ")+SurfaceLeaf.material_name(saved,counter_language)
+	var write_button := material_row.get_child(0) as Button
+	write_button.tooltip_text = _counter_copy("현재 재질 판단 · ","Current material guess · ")+SurfaceLeaf.material_name(saved,counter_language)
+	write_button.size_flags_stretch_ratio = 2.0
 	_book_option(material_row,"material_hold",_counter_copy("보류","Defer"),saved=="unknown",func()->void:
 		_record_hypothesis("material","unknown"))
+	for control: Button in material_row.get_children():
+		control.set_meta("book_single_line",true)
+		control.set_meta("book_tab",true)
 	for guess: Dictionary in a.get("hypotheses",[]):
 		var slot: String = guess.slot
 		_book_chapter(pages,_counter_copy("내 기능 판단 · ","My function assessment · ")+_tool_caption(slot))

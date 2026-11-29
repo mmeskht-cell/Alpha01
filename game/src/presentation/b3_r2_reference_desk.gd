@@ -14,8 +14,8 @@ func _ready() -> void:
 	var cover := StyleBoxEmpty.new()
 	cover.content_margin_left = 49
 	cover.content_margin_right = 17
-	cover.content_margin_top = 12
-	cover.content_margin_bottom = 19
+	cover.content_margin_top = 8
+	cover.content_margin_bottom = 15
 	add_theme_stylebox_override("panel",cover)
 	var book := VBoxContainer.new()
 	book.add_theme_constant_override("separation",4)

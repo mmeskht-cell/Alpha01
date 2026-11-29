@@ -8,6 +8,7 @@ var front: Control
 var wood: Texture2D
 var overhead_wood: Texture2D
 var overhead := false
+var draw_legacy_pad := true
 var pitch := 0.0
 var _turn: Tween
 var _carry: Tween
@@ -64,7 +65,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0,edge+15,1280,19),Color("#1d151075"))
 	# Spill from the existing warm shop lamp on the upper-right side.
 	draw_polygon(timber,PackedColorArray([Color("#29425018"),Color("#e7ad681f"),Color("#8f684710"),Color("#201a1851")]))
-	_draw_pad()
+	if draw_legacy_pad: _draw_pad()
 
 func _draw_pad() -> void:
 	# The mat eases into the new plane with the camera. Its contact shadow

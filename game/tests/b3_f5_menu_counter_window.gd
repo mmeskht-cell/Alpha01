@@ -113,6 +113,9 @@ func scale_in_appraisal(percent: int,resolution: Vector2i,original: Dictionary) 
 
 func comparison_controls_fit() -> bool:
 	var scroll: ScrollContainer = host.r2_book.scroll
+	# Compare default-scale controls from the top, not a remembered judgment focus.
+	scroll.scroll_vertical = 0
+	await frames()
 	var viewport := scroll.get_global_rect()
 	var controls := ["material_write","material_hold","exterior_minimal","exterior_moderate","exterior_severe","exterior_unknown"]
 	for family: String in Surface.MATERIALS:
@@ -127,10 +130,13 @@ func comparison_controls_fit() -> bool:
 		if host.reading_scale>100 and id in ["material_write","material_hold","exterior_minimal","exterior_moderate","exterior_severe","exterior_unknown"]:
 			scroll.ensure_control_visible(target)
 			await frames()
-		if not check(viewport.encloses(target.get_global_rect()),"reference or judgment is reachable: "+id): return false
+		if not check(viewport.encloses(target.get_global_rect()),"reference or judgment is reachable: "+id):
+			print("F5_COMPARISON_GEOMETRY id=%s scale=%d locale=%s scroll_y=%d viewport=%s target=%s"%[id,host.reading_scale,host.counter_language,scroll.scroll_vertical,viewport,target.get_global_rect()])
+			await capture("f5_comparison_failure_"+str(host.reading_scale)+"_"+host.counter_language,Vector2i(root.get_visible_rect().size))
+			return false
 	scroll.scroll_vertical = 0
 	await frames()
-	for id: String in ["exterior_minimal","exterior_moderate","exterior_severe","exterior_unknown"]:
+	for id: String in ["exterior_minimal","exterior_moderate","exterior_severe","exterior_unknown","material_write","material_hold"]:
 		var grade := host.find_child(id,true,false) as Button
 		if not check(grade!=null and grade.autowrap_mode==TextServer.AUTOWRAP_OFF and grade.size.x>=grade.get_minimum_size().x,
 			"wear judgment stays on one full readable line: "+id): return false
