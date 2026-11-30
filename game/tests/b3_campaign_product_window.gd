@@ -746,6 +746,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if not check(host is RXCounterHost and host.session.snapshot()==route.buy and visible_action("rx_specimen")
 		and not visible_action("visitor_papers") and not visible_action("start_bargaining"),"RX: production entry opens the new uninterrupted counter"): return false
 
+	await capture("rx_audit_counter_"+target+"_"+str(size.y),size)
 	var opening: Dictionary = host.session.snapshot()
 	var appraisal: Dictionary = host.session.alpha_view().appraisal
 	var observation := "wear_detail" if appraisal.tools.any(func(tool:Dictionary)->bool: return tool.id=="wear_detail" and tool.get("surface_side","front")=="front") else "identity"
@@ -757,6 +758,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if size.y==1080:
 		if not await drag_between(host.find_child("rx_tool_"+observation,true,false),host.find_child("rx_specimen",true,false)): return false
 	elif not await rx_press("rx_tool_"+observation): return false
+	await capture("rx_audit_observation_"+target+"_"+str(size.y),size)
 	var inspected: Dictionary = host.session.snapshot()
 	if not check(inspected.revision==opening.revision+1 and inspected.wallets==opening.wallets
 		and inspected.ledger==opening.ledger and inspected.items==opening.items,"RX: one inspection command, no charge, movement or trade"): return false
@@ -769,7 +771,9 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 				(host.find_child("rx_reference_sample",true,false) as Control).get_global_rect().position.x
 			and (host.find_child("rx_observed_sample",true,false) as Control).size.y>=190,
 			"RX: observed face and independent samples are adjacent while the visitor stays visible"): return false
+	await capture("rx_audit_comparison_"+target+"_"+str(size.y),size)
 	if not await rx_press("rx_models_tab"): return false
+	await capture("rx_audit_models_"+target+"_"+str(size.y),size)
 	var model_index := host.find_child("rx_model_index",true,false) as OptionButton
 	var public_models: PackedStringArray = host.session.public_model_index()
 	if not check(model_index!=null and model_index.item_count==public_models.size()+1,
@@ -788,6 +792,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 		"RX: attached evidence is still private before an actual offer"): return false
 
 	if not await rx_press("rx_make_offer"): return false
+	await capture("rx_audit_declined_"+target+"_"+str(size.y),size)
 	var declined: Dictionary = host.session.snapshot()
 	if not check(host.session.alpha_view().appraisal.offers.back().response=="declined"
 		and declined.wallets==attached.wallets and declined.items==attached.items and declined.ledger==attached.ledger
@@ -804,6 +809,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if not await rx_press("rx_use_quote") or not await rx_press("rx_make_offer"): return false
 	if not check(visible_action("rx_agreed_price") and host.session.snapshot().ledger==unaffordable.ledger,
 		"RX: agreement needs an explicit settlement"): return false
+	await capture("rx_audit_agreed_"+target+"_"+str(size.y),size)
 	if not await rx_press("rx_settle_trade") or not await click("alpha_ack_exit","OPEN_IDLE"): return false
 	var bought: Dictionary = host.session.snapshot()
 	if not check(bought.items[target].owner_id=="player" and bought.items[target].inventory=="player_stock"
@@ -815,6 +821,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if not await click_navigation(host,"discard_draft"): return false
 	if not check(host.selected==target and host.session.snapshot()==bought,"RX: placement cancellation keeps the selected item and the original grid"): return false
 	if not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0") or not await click("confirm_work","OPEN_IDLE"): return false
+	await capture("rx_audit_display_"+target+"_"+str(size.y),size)
 	var displayed: Dictionary = host.session.snapshot()
 	if not check(displayed.items[target].inventory=="storefront_grid" and target in displayed.alpha_shop.displayed,
 		"RX: only the confirmed placement supplies the sale counter"): return false
