@@ -302,7 +302,7 @@ func _texture(parent: Control, image: Texture2D, height: float) -> TextureRect:
 
 func _draw_article() -> void:
 	var requests: Array = _view.requests
-	var show_request := not requests.is_empty() and (_terms or not _view.get("inspectable",false))
+	var show_request: bool = not requests.is_empty() and (_terms or not bool(_view.get("inspectable",false)))
 	var request: Dictionary = requests[clampi(_request_page,0,requests.size()-1)] if show_request else {}
 	var art: Texture2D = _view.get("article_back") if _back_face else _view.get("article")
 	if show_request:
