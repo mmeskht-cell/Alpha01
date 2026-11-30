@@ -1,12 +1,23 @@
 extends "res://src/presentation/b3_campaign_shop.gd"
-## The RX viewport receives a visit DTO and sends only scoped intents.
-## The compatibility host still supplies the approved room, day and storage
-## scenes, plus the same single-session command and receipt path.
+## RX1.1 and RX2 share the desk presentation. The campaign host still owns
+## commands, saves and receipts for the selected campaign.
 const RXDayReceipt = preload("res://src/presentation/b3_rx_day_receipt.gd")
 const RXGuide = preload("res://src/presentation/b3_rx_model_guide.gd")
 const RXCounter = preload("res://src/presentation/b3_rx_counter.gd")
+const PixelArt = preload("res://src/presentation/b3_rx3_art.gd")
 var rx_counter: RXCounter
 var _rx_mounted := false
+
+func _product_art() -> Dictionary:
+	return PixelArt.SCENES
+
+func _visitor_texture(actor: String) -> Texture2D:
+	var portrait := PixelArt.portrait(actor)
+	return portrait if portrait else super._visitor_texture(actor)
+
+func _article_texture(model: String, role: String, item: String = "", rear: bool = false) -> Texture2D:
+	var next := PixelArt.article(model,item,rear)
+	return next if next else super._article_texture(model,role,item,rear)
 
 func _connect_shop_session() -> void:
 	var selection := ShopConnection.select_seed(save_directory_override,_slot(),launch_intent)
@@ -21,11 +32,16 @@ func _rebuild_stage() -> void:
 	super._rebuild_stage()
 	if is_instance_valid(rx_counter): rx_counter.visible = _rx_mounted
 
+func _store_counter_preferences() -> void:
+	counter_preferences.language = counter_language
+	super._store_counter_preferences()
+
 func _counter(v: Dictionary) -> void:
 	if not is_instance_valid(rx_counter):
 		rx_counter = RXCounter.new()
 		rx_counter.name = "RXCounter"
-		add_child(rx_counter)
+		stage.add_child(rx_counter)
+		stage.move_child(rx_counter,feedback.get_index())
 		rx_counter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		rx_counter.intent.connect(_rx_intent)
 		rx_counter.workspace_requested.connect(open_drawer)
@@ -37,14 +53,7 @@ func _counter(v: Dictionary) -> void:
 	rx_counter.bind(model)
 	if is_instance_valid(rx_counter.article_image): motion_subjects["item"] = rx_counter.article_image
 	if is_instance_valid(rx_counter.sample_image): motion_subjects["observation"] = rx_counter.sample_image
-	for request: Dictionary in model.requests:
-		var terms := rx_counter.find_child(str(request.id),true,false) as Control
-		if terms:
-			motion_subjects["terms"] = terms
-			break
-	for slot: String in model.observations:
-		var card := rx_counter.find_child("rx_evidence_"+slot,true,false) as Control
-		if card: motion_subjects["card_"+slot] = card
+
 
 # A local lens/book/price redraw replaces the actual image without a session
 # refresh. Resolve it live so the next command retains the real transfer art.
@@ -54,6 +63,10 @@ func _motion_subject(key: String) -> Control:
 			return rx_counter.article_image if is_instance_valid(rx_counter.article_image) else null
 		if key=="observation":
 			return rx_counter.sample_image if is_instance_valid(rx_counter.sample_image) else null
+		if key=="terms":
+			return rx_counter.live_terms()
+		if key.begins_with("card_"):
+			return rx_counter.find_child("rx_evidence_"+key.trim_prefix("card_"),true,false) as Control
 	return super._motion_subject(key)
 
 func _day_statement(v: Dictionary) -> void:
@@ -148,7 +161,7 @@ func _rx_view(v: Dictionary) -> Dictionary:
 		"accepted":a.get("accepted",{}),"last_offer":a.offers.back() if can_trade and not a.offers.is_empty() else {},
 		"tools":[],"observations":{},"claims":[],"judgments":a.get("surface_judgments",{}),"hypotheses":[],
 		"reference_models":[],"model_index":_rx_model_index() if can_trade else [],"actions":[],
-		"links":[{"id":"stock","node":"stockroom","caption":_counter_copy("재고","Stock")},{"id":"ledger","node":"ledger","caption":_counter_copy("장부","Ledger")},{"id":"news","node":"news","caption":_counter_copy("신문","News")}],
+		"links":[{"id":"stock","node":"stockroom","icon":PixelArt.CELL,"caption":_counter_copy("재고","Stock")},{"id":"ledger","node":"ledger","icon":PixelArt.GUIDE,"caption":_counter_copy("장부","Ledger")},{"id":"news","node":"news","icon":PixelArt.PAPER,"caption":_counter_copy("신문","News")}],
 	}
 	if can_trade:
 		_rx_appraisal(model,a)
@@ -171,8 +184,8 @@ func _rx_subject(a: Dictionary, requests: Array) -> Dictionary:
 		var model := str(a.def_id)
 		var back: Texture2D = null
 		if id!="R003" and Art.ITEMS.model_art.get(model,{}).has("back"):
-			back = Art.ITEMS.model_texture(model,"inspection",id,true)
-		return {"item":id,"texture":Art.ITEMS.model_texture(model,"inspection",id),"back":back}
+			back = _article_texture(model,"inspection",id,true)
+		return {"item":id,"texture":_article_texture(model,"inspection",id),"back":back}
 	for request: Dictionary in requests:
 		if request.has("item"):
 			return {"item":request.item,"texture":request.get("article"),"label":request.get("name","")}
@@ -191,10 +204,10 @@ func _rx_appraisal(model: Dictionary, a: Dictionary) -> void:
 		var caption := _observation_line(card)
 		if surface:
 			var data := SurfaceVisuals.observed(a.cards,slot,int(a.surface_seed),a.surface_profiles)
-			image = SurfaceVisuals.texture_for(data)
-			caption = _counter_copy("확대 관찰 · 표면","Magnified observation · surface")
+			image = SurfaceVisuals.texture_for(data,PixelArt.ROOT+"surfaces/",96)
+			caption = _counter_copy("표면 관찰","Surface observation")
 			if not card.get("surface_current",true):
-				caption = _counter_copy("이전 표면 관찰","Earlier surface observation")
+				caption = _counter_copy("이전 관찰","Earlier observation")
 			elif image==null:
 				caption = _counter_copy("표면 관찰 이미지가 없습니다.","No image is available for this surface.")
 		var fact := {"caption":caption,"short_caption":title,"texture":image,"selected":card.selected,"public":card.public_active,"reobserve":card.get("reobserve",false)}
@@ -244,7 +257,7 @@ func _rx_public_model(model: String) -> Dictionary:
 	if not published.is_empty():
 		if not description.is_empty(): description += "\n"
 		description += _counter_copy("도감 참고가","Guide prices")+"\n"+"\n".join(published)
-	return {"name":nameplate,"description":description,"texture":Art.ITEMS.model_texture(model,"inspection")}
+	return {"name":nameplate,"description":description,"texture":_article_texture(model,"inspection")}
 
 func _rx_open_model(model: String) -> void:
 	if not _rx_mounted or model not in session.public_model_index(): return
@@ -261,6 +274,10 @@ func _rx_requests(v: Dictionary, state: Dictionary) -> Array:
 		if contract.can_accept:
 			commands.append(_rx_action("alpha_contract_accept",_text("alpha.contract.accept"),{"contract_id":id}))
 			commands.append(_rx_action("alpha_contract_decline",_text("alpha.contract.decline"),{"contract_id":id}))
+		if contract.can_pay:
+			commands.append(_rx_action("alpha_contract_pay",_text("alpha.contract.pay"),{"contract_id":id}))
+		if contract.can_extend:
+			commands.append(_rx_action("alpha_contract_extend",_text("alpha.contract.extend"),{"contract_id":id}))
 		rows.append({"id":"alpha_contract_"+id,"caption":title,"actions":commands})
 	for job: Dictionary in v.services.entries:
 		if job.actor_id==actor and job.status!="unoffered":
@@ -296,7 +313,7 @@ func _rx_service(job: Dictionary) -> Dictionary:
 	if job.can_accept or job.can_deliver or job.can_return:
 		row.item = str(job.item_id)
 		row.name = model
-		row.article = Art.ITEMS.model_texture(str(job.def_id),"counter",row.item)
+		row.article = _article_texture(str(job.def_id),"counter",row.item)
 	return row
 
 func _rx_commission(request: Dictionary,state: Dictionary) -> Dictionary:
@@ -309,13 +326,16 @@ func _rx_commission(request: Dictionary,state: Dictionary) -> Dictionary:
 	for id: String in request.reserve_options:
 		var nameplate := _text("b2.item."+str(state.items[id].def_id))
 		commands.append(_rx_action("alpha_commission_reserve",_counter_copy("예약 · ","Reserve · ")+nameplate,{"request_id":str(request.request_id),"item_id":id},"rx_reserve_"+id))
-	var row := {"id":"rx_commission_terms","caption":title+"\n"+_text("b2.commission.status."+str(request.status)),"actions":commands}
+	var requested := _text(str(request.text_key)) if request.has("text_key") else ""
+	var caption := title+"\n"+_text("b2.commission.status."+str(request.status))
+	if not requested.is_empty() and requested!=str(request.get("text_key")): caption += "\n"+requested
+	var row := {"id":"rx_commission_terms","caption":caption,"actions":commands}
 	if request.can_deliver:
 		commands.append(_rx_action("alpha_commission_deliver",_counter_copy("부탁한 물건 건네기","Hand over goods"),payload,"reply_commission_deliver"))
 		row.item = str(request.item_id)
 		var def_id := str(state.items[row.item].def_id)
 		row.name = _text("b2.item."+def_id)
-		row.article = Art.ITEMS.model_texture(def_id,"counter",row.item)
+		row.article = _article_texture(def_id,"counter",row.item)
 	return row
 
 func _rx_action(kind: String, caption: String, payload: Dictionary={}, id: String="") -> Dictionary:

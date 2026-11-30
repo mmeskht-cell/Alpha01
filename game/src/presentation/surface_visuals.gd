@@ -117,13 +117,13 @@ static func reference_sample(material: String, grade: int,variant_index: int=0) 
 	if not extra.is_empty(): sample["secondary"] = extra
 	return sample
 
-static func texture_for(sample: Dictionary) -> Texture2D:
+static func texture_for(sample: Dictionary, art_root: String = ROOT, art_size: int = SURFACE_SIZE) -> Texture2D:
 	if sample.is_empty():
 		return null
 	var base_key: String = str(sample.get("base",""))
 	if base_key not in MATERIALS+["neutral","parallel","cross"]:
 		return null
-	var path: String = ROOT+base_key+"_base.png"
+	var path: String = art_root+base_key+"_base.png"
 	if not ResourceLoader.exists(path,"Texture2D"):
 		return null
 	var base: Texture2D = ResourceLoader.load(path,"Texture2D") as Texture2D
@@ -137,7 +137,7 @@ static func texture_for(sample: Dictionary) -> Texture2D:
 		allowed.append(base_key+"_wear_"+str(i))
 	if overlay not in allowed:
 		return null
-	path = ROOT+overlay+".png"
+	path = art_root+overlay+".png"
 	if not ResourceLoader.exists(path,"Texture2D"):
 		return null
 	var overlay_texture: Texture2D = ResourceLoader.load(path,"Texture2D") as Texture2D
@@ -145,18 +145,18 @@ static func texture_for(sample: Dictionary) -> Texture2D:
 		return null
 	var turns := posmod(int(sample.get("turns",0)),4)
 	var mirrored := bool(sample.get("mirrored",false))
-	var extent := clampi(roundi(SURFACE_SIZE*float(sample.get("coverage",1.0))),1,SURFACE_SIZE)
-	var available := SURFACE_SIZE-extent
+	var extent := clampi(roundi(art_size*float(sample.get("coverage",1.0))),1,art_size)
+	var available := art_size-extent
 	var offset := Vector2i(roundi(available*clampf(float(sample.get("offset_x",0.5)),0.0,1.0)),
 		roundi(available*clampf(float(sample.get("offset_y",0.5)),0.0,1.0)))
 	var opacity := clampf(float(sample.get("opacity",0.0)),0.0,1.0)
 	var secondary: Dictionary = sample.get("secondary",{})
-	var cache_key := JSON.stringify([base_key,overlay,turns,mirrored,opacity,extent,offset.x,offset.y,secondary])
+	var cache_key := JSON.stringify([art_root,art_size,base_key,overlay,turns,mirrored,opacity,extent,offset.x,offset.y,secondary])
 	if _cache.has(cache_key):
 		return _cache[cache_key] as Texture2D
 	var image: Image = base.get_image()
 	var marks: Image = overlay_texture.get_image()
-	if image==null or marks==null or image.get_size()!=marks.get_size() or image.get_size()!=Vector2i(SURFACE_SIZE,SURFACE_SIZE):
+	if image==null or marks==null or image.get_size()!=marks.get_size() or image.get_size()!=Vector2i(art_size,art_size):
 		return null
 	if image.is_compressed() and image.decompress()!=OK:
 		return null
@@ -168,16 +168,16 @@ static func texture_for(sample: Dictionary) -> Texture2D:
 	if not secondary.is_empty():
 		var other := str(secondary.get("overlay",""))
 		if base_key not in MATERIALS or other not in allowed or other==overlay: return null
-		var other_path := ROOT+other+".png"
+		var other_path := art_root+other+".png"
 		if not ResourceLoader.exists(other_path,"Texture2D"): return null
 		var other_texture := ResourceLoader.load(other_path,"Texture2D") as Texture2D
 		if other_texture==null: return null
 		var other_marks := other_texture.get_image()
-		if other_marks==null or other_marks.get_size()!=Vector2i(SURFACE_SIZE,SURFACE_SIZE): return null
+		if other_marks==null or other_marks.get_size()!=Vector2i(art_size,art_size): return null
 		if other_marks.is_compressed() and other_marks.decompress()!=OK: return null
 		other_marks.convert(Image.FORMAT_RGBA8)
-		var other_extent := clampi(roundi(SURFACE_SIZE*float(secondary.get("coverage",1.0))),1,SURFACE_SIZE)
-		var room := SURFACE_SIZE-other_extent
+		var other_extent := clampi(roundi(art_size*float(secondary.get("coverage",1.0))),1,art_size)
+		var room := art_size-other_extent
 		var other_offset := Vector2i(roundi(room*clampf(float(secondary.get("offset_x",0.5)),0.0,1.0)),roundi(room*clampf(float(secondary.get("offset_y",0.5)),0.0,1.0)))
 		_blend_marks(image,other_marks,posmod(int(secondary.get("turns",0)),4),bool(secondary.get("mirrored",false)),other_extent,other_offset,clampf(float(secondary.get("opacity",0.0)),0.0,1.0),true)
 	var texture: Texture2D = ImageTexture.create_from_image(image)

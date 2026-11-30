@@ -1,6 +1,7 @@
 extends "res://src/presentation/alpha_b1_host.gd"
 ## Inherit only the B3 session/save transport and contextual document actions.
 const CounterView = preload("res://src/presentation/b3_counter_view.gd")
+const RX3Layout = preload("res://src/presentation/b3_rx3_layout.gd")
 const PaperProp = preload("res://src/presentation/b3_paper_prop.gd")
 const COUNTER_WOOD := "res://assets/art/shop_r2_candidate/counter.png"
 const APPRAISAL_MAT := Rect2(313,120,477,451)
@@ -99,6 +100,7 @@ var reverse := false
 var chosen_tool := ""
 var selected := ""
 var storage := "player_stock"
+var rx3_choose_cell := false
 var rotated := false
 var hand_page := 0
 var tool_page := 0
@@ -166,13 +168,29 @@ func _slot() -> String:
 func _week_source(seed_value: int) -> Dictionary:
 	return preload("res://src/content/b3_spatial_week_seed.gd").content(seed_value)
 
+func _product_art() -> Dictionary:
+	return {}
+
+func _article_texture(model: String, role: String, item: String = "", rear: bool = false) -> Texture2D:
+	return Art.ITEMS.model_texture(model,role,item,rear)
+
+func _visitor_texture(actor: String) -> Texture2D:
+	return counter_portraits.get(actor) as Texture2D
+
 func _ready() -> void:
 	if r2_review_mode:
-		r2_layers = R2Art.load_layers()
-		var phone_path := "res://assets/art/shop_r2_candidate/phone.png"
-		if not r2_layers.is_empty() and ResourceLoader.exists(phone_path,"Texture2D"):
-			var prop := load(phone_path) as Texture2D
-			if prop: r2_phone_art = prop
+		var pixel_art := _product_art()
+		if not pixel_art.is_empty():
+			r2_layers = {
+				"rear":pixel_art.REAR,"counter":pixel_art.COUNTER,
+				"book_closed":pixel_art.GUIDE,"lens":pixel_art.LENS,
+			}
+			r2_phone_art = pixel_art.PHONE
+		else:
+			r2_layers = R2Art.load_layers()
+			var phone_path := "res://assets/art/shop_r2_candidate/phone.png"
+			if not r2_layers.is_empty() and ResourceLoader.exists(phone_path,"Texture2D"):
+				r2_phone_art = load(phone_path) as Texture2D
 	desk_copy = JSON.parse_string(FileAccess.get_file_as_string(COPY_PATH))
 	if save_directory_override.is_empty():
 		save_directory_override = "user://zt_rebuild/r2_art_review" if r2_review_mode else "user://zt_rebuild/spatial_week"
@@ -235,9 +253,11 @@ func _notification(what: int) -> void:
 
 func _scale_stage() -> void:
 	if is_instance_valid(stage):
-		var factor := minf(size.x / 1280.0,size.y / 720.0)
-		stage.scale = Vector2.ONE * factor
-		stage.position = (size - Vector2(1280,720)*factor)*0.5
+		var available := Rect2(Vector2.ZERO,size) if _product_art().is_empty() else RX3Layout.safe_content(self)
+		var design := RX3Layout.STAGE
+		var factor := minf(available.size.x/design.x,available.size.y/design.y)
+		stage.scale = Vector2.ONE*factor
+		stage.position = available.get_center()-design*factor*0.5
 
 func place(node: Control, x: float,y: float,w: float,h: float) -> void:
 	mounting.add_child(node)
@@ -289,6 +309,7 @@ func open_drawer(which: String) -> void:
 	var previous_drawer := drawer
 	if drawer=="stock":
 		_clear_hover()
+		rx3_choose_cell = false
 		stock_pending = draft
 	if which=="settings":
 		settings_return = drawer if drawer in ["stock","item_history","ledger","news","phone"] else ""
@@ -322,7 +343,8 @@ func _clear_layer(layer: Control) -> void:
 
 func _room(index: int,npc: bool) -> void:
 	var actor: String = str(session.alpha_view().active.get("actor_id","")) if npc else ""
-	var use_r2: bool = r2_review_mode and not r2_layers.is_empty() and not _intro and index in [1,5]
+	var pixel_art := _product_art()
+	var use_r2: bool = r2_review_mode and not r2_layers.is_empty() and (not _intro or not pixel_art.is_empty()) and index in [1,5]
 	var phase := "" if _intro else str(session.alpha_view().phase)
 	var light_phase := phase if phase in ["DAY_PREP","CLOSE_SETTLE","EVENING_WORK","NEXT_DAY","COMPLETE"] else "open"
 	var key := str([_intro,index,last_visit,npc,reduce_motion,use_r2,light_phase])
@@ -337,7 +359,8 @@ func _room(index: int,npc: bool) -> void:
 	if use_r2:
 		var rear := pic(r2_layers.rear,0,0,1280,720,true)
 		rear.name = "r2_rear"
-		if index==5: rear.modulate = Color("#8e9ab3")
+		if not pixel_art.is_empty(): rear.name = "rx3_shop_rear"
+		if index==5: rear.modulate = Color("#a6a7ad") if not pixel_art.is_empty() else Color("#8e9ab3")
 	else:
 		pic(Art.WINDOWS[index],0,0,1280,720,true)
 		pic(Art.ROOM,0,0,1280,720,true)
@@ -347,10 +370,14 @@ func _room(index: int,npc: bool) -> void:
 		quiet_light.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if npc:
 		var portrait: TextureRect
-		var portrait_art := counter_portraits.get(actor) as Texture2D
-		if use_r2 and actor=="G01": portrait_art = r2_layers.visitor
+		var portrait_art := _visitor_texture(actor)
+		if use_r2 and pixel_art.is_empty() and actor=="G01": portrait_art = r2_layers.visitor
 		if portrait_art==null: portrait_art = Art.customer_texture(actor)
-		if use_r2:
+		if not pixel_art.is_empty():
+			var bounds: Rect2 = pixel_art.PORTRAIT_BOX
+			portrait = pic(portrait_art,bounds.position.x,bounds.position.y,bounds.size.x,bounds.size.y)
+			portrait.name = "rx3_visitor"
+		elif use_r2:
 			portrait = pic(portrait_art,470,112,340,314,true)
 			portrait.name = "r2_visitor"
 		else:
@@ -365,6 +392,7 @@ func _room(index: int,npc: bool) -> void:
 	if use_r2:
 		var counter := pic(r2_layers.counter,0,0,1280,720,true)
 		counter.name = "r2_counter"
+		if not pixel_art.is_empty(): counter.name = "rx3_shop_counter"
 		if index==5: counter.modulate = Color("#d2bb9d")
 	else:
 		pic(Art.COUNTER,0,0,1280,720,true)
@@ -429,17 +457,16 @@ func intro_next() -> void:
 	refresh()
 
 func _intro_scene() -> void:
-	match _intro_page:
-		0:
-			var street := preload("res://src/presentation/menu_street.gd").new()
-			street.animated = not reduce_motion
-			place(street,0,0,1280,720)
-		1: pic(Art.OFFICE_ROOM,0,0,1280,720,true)
-		2:
-			pic(Art.OFFICE_ROOM,0,0,1280,720,true)
-			pic(Art.OFFICE_FOREGROUND,0,0,1280,720,true)
-			pic(Art.OFFICE_LAMP,0,0,1280,720,true)
-		_: _room(0,false)
+	var pixel_art := _product_art()
+	if not pixel_art.is_empty() and _intro_page<3:
+		var beats: Array[Texture2D] = [pixel_art.HARBOR,pixel_art.WORK_ROOM,pixel_art.CLINIC]
+		pic(beats[_intro_page],0,0,1280,720,true).name = "rx3_intro_plate"
+	elif not pixel_art.is_empty():
+		_room(1,false)
+		if _intro_page==4:
+			pic(pixel_art.PAPER,515,185,250,145).name = "rx3_intro_counter_receipt"
+	else:
+		_legacy_intro_plate()
 	if _intro_page==3 and not intro_shutter_seen:
 		intro_shutter_seen = true
 		if not reduce_motion:
@@ -454,7 +481,7 @@ func _intro_scene() -> void:
 	if _intro_page in [1,2]: _intro_insert(_intro_page==1)
 	if staged:
 		# Only actual adopted portraits can be used; never substitute a different actor.
-		var portrait := counter_portraits.get(str(line.speaker)) as Texture2D
+		var portrait := _visitor_texture(str(line.speaker)) if pixel_art.is_empty() or str(line.speaker)=="ian" else null
 		if portrait!=null:
 			pic(portrait,946,45,310,280).name = "intro_actor"
 		if _intro_page==3 and intro_step_index>0:
@@ -463,8 +490,8 @@ func _intro_scene() -> void:
 			else:
 				_prop(interaction,"phone",Rect2(504,155,272,168)).name = "intro_phone"
 	var beat: Array = captions[BEATS[_intro_page]]
-	var panel_top := 337
-	var frame := paper(56,panel_top,1168,697-panel_top,Color("#1c1b18f2"))
+	var panel_top := 392 if not pixel_art.is_empty() else 337
+	var frame := paper(56,panel_top,1168,697-panel_top,Color("#202725f1") if not pixel_art.is_empty() else Color("#1c1b18f2"))
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rule := paper(82,panel_top+14,1116,2,Color("#a38660"))
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -503,6 +530,19 @@ func _intro_scene() -> void:
 		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var next := _counter_copy("개점 준비","Prepare to open") if _intro_page==BEATS.size()-1 and intro_step_index+1>=sequence.size() else _counter_copy("다음","Next")
 	_intro_action("intro_next",next,Rect2(974,626,211,48),intro_next,true)
+
+func _legacy_intro_plate() -> void:
+	match _intro_page:
+		0:
+			var street := preload("res://src/presentation/menu_street.gd").new()
+			street.animated = not reduce_motion
+			place(street,0,0,1280,720)
+		1: pic(Art.OFFICE_ROOM,0,0,1280,720,true)
+		2:
+			pic(Art.OFFICE_ROOM,0,0,1280,720,true)
+			pic(Art.OFFICE_FOREGROUND,0,0,1280,720,true)
+			pic(Art.OFFICE_LAMP,0,0,1280,720,true)
+		_: _room(0,false)
 
 func _intro_insert(ledger: bool) -> void:
 	# Paper inscriptions are short authored lines, not the scrolling narration.
@@ -688,7 +728,8 @@ func _rebuild_stage() -> void:
 		if overhead:
 			_surface_caption_label(_visible_notice(),Rect2(505,574,283,59),"appraisal_notice")
 		elif v.phase=="CUSTOMER_ACTIVE" and not v.appraisal.is_empty():
-			words(_visible_notice(),461,606,314,45,14).max_lines_visible = 2
+			if _product_art().is_empty():
+				words(_visible_notice(),461,606,314,45,14).max_lines_visible = 2
 		else:
 			words(_visible_notice(),28,660,940,48)
 	match v.phase:
@@ -866,7 +907,7 @@ func _counter(v: Dictionary) -> void:
 	elif purposes.has("service_intake") or purposes.has("service_return"):
 		for job: Dictionary in v.services.entries:
 			if job.actor_id!=actor or not (job.can_accept or job.can_deliver or job.can_return): continue
-			var sample: Texture2D = Art.ITEMS.model_texture(str(job.def_id),"counter",str(job.item_id))
+			var sample: Texture2D = _article_texture(str(job.def_id),"counter",str(job.item_id))
 			if sample!=null: pic(sample,476,356,300,163)
 			break
 	elif _human_playtest_ux() and purposes.has("commission_return"):
@@ -874,7 +915,7 @@ func _counter(v: Dictionary) -> void:
 			if request.actor_id!=actor or not request.can_deliver: continue
 			var item: Dictionary = session.snapshot().items.get(str(request.item_id),{})
 			if item.is_empty(): continue
-			var goods := Art.ITEMS.model_texture(str(item.def_id),"counter",str(request.item_id))
+			var goods := _article_texture(str(item.def_id),"counter",str(request.item_id))
 			if goods!=null:
 				var delivered_article := pic(goods,476,356,300,163)
 				delivered_article.name = "request_handover_article"
@@ -1299,7 +1340,12 @@ func _desk_action(id: String, caption: String, rect: Rect2, callback: Callable) 
 func _r2_object_image(key: String) -> TextureRect:
 	var image := TextureRect.new()
 	image.name = "r2_"+key
-	image.texture = r2_phone_art if key=="phone" else r2_layers[key]
+	var pixel_art := _product_art()
+	match key:
+		"phone": image.texture = r2_phone_art
+		"news": image.texture = pixel_art.PAPER
+		"stockroom": image.texture = pixel_art.CELL
+		_: image.texture = r2_layers.get(key) as Texture2D
 	image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1327,6 +1373,7 @@ func _desk_object(id: String,kind: String,caption: String,rect: Rect2,callback: 
 	var art_key := ""
 	if r2_room_active and id in ["notes","ledger","phone_ledger","address_book"]: art_key = "book_closed"
 	elif r2_room_active and id=="phone" and r2_phone_art!=null: art_key = "phone"
+	elif not _product_art().is_empty() and id in ["news","stockroom"]: art_key = id
 	elif r2_room_active and id.begins_with("tool_") and kind=="wear_detail": art_key = "lens"
 	var prop := button.get_node_or_null("DeskVisual") as Control
 	var label := button.get_node_or_null("ObjectName") as Label
@@ -1394,8 +1441,8 @@ func _desk_object(id: String,kind: String,caption: String,rect: Rect2,callback: 
 
 func _specimen(v: Dictionary,a: Dictionary) -> void:
 	var id: String = a.item_id
-	var texture: Texture2D = Art.ITEMS.model_texture(str(a.def_id),"inspection",id,reverse and zoom)
-	var angle: Texture2D = Art.ITEMS.model_texture(str(a.def_id),"overhead",id,reverse) if zoom else null
+	var texture: Texture2D = _article_texture(str(a.def_id),"inspection",id,reverse and zoom)
+	var angle: Texture2D = _article_texture(str(a.def_id),"overhead",id,reverse) if zoom else null
 
 	if not is_instance_valid(counter_item):
 		counter_item = SpecimenSurface.new()
@@ -2081,6 +2128,7 @@ func _tool_drop_allowed(relative:Vector2,data:Variant,v:Dictionary,a:Dictionary)
 	return Rect2(0,0,1,1).has_point(relative)
 
 func _drawer(v: Dictionary) -> void:
+	var pixel_art := _product_art()
 	var current: Dictionary = session.snapshot()
 	if drawer=="notes":
 		_specimen(v,v.appraisal)
@@ -2100,11 +2148,15 @@ func _drawer(v: Dictionary) -> void:
 		else:
 			_prop(interaction,"phone",Rect2(520,350,225,185))
 		_desk_object("phone_ledger","book",_counter_copy("영업 장부","Shop ledger"),Rect2(382,571,134,103) if r2_room_active else Rect2(555,540,168,100),func()->void:open_drawer("ledger"))
+	elif not pixel_art.is_empty() and drawer in ["stock","settings"]:
+		var workroom := pic(pixel_art.WORK_ROOM,0,0,1280,720,true)
+		workroom.name = "rx3_workspace"
+		interaction.move_child(workroom,0)
 	elif not r2_room_active or drawer=="settings":
 		pic(Art.STOCK_ROOM if drawer=="stock" else Art.OFFICE_ROOM,0,0,1280,720,true)
 	if drawer not in ["notes","phone"]:
 		if r2_room_active and drawer!="settings":
-			var scrim := paper(45,115 if drawer!="stock" else 63,1190,560 if drawer!="stock" else 623,Color("#241f1dde"))
+			var scrim := paper(45,115 if drawer!="stock" else 63,1190,560 if drawer!="stock" else 623,Color("#242c29d9") if not pixel_art.is_empty() else Color("#241f1dde"))
 			scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		else:
 			paper(44,50,1192,625,Color("#241f1deb"))
@@ -2143,6 +2195,8 @@ func _drawer(v: Dictionary) -> void:
 				_board_line(pages,str(notice.id),_text("alpha.news."+str(notice.text_key)))
 			if v.news.is_empty(): _board_line(pages,"empty",_text("spatial.quiet"))
 		"settings":
+			if not pixel_art.is_empty():
+				_button(pages,"rx3_counter_language",_counter_copy("언어 · 한국어","Language · English"),_change_counter_language)
 			for percent: int in [100,125,150]:
 				var option := _button(pages,"font_"+str(percent),_counter_copy("글자 크기 · %d%%","Reading size · %d%%")%percent,func()->void:
 					reading_scale = percent
@@ -2438,7 +2492,7 @@ func _pawn_folio(page: VBoxContainer,v: Dictionary,state: Dictionary) -> void:
 			"forfeited": caption=_counter_copy("미상환 귀속 · 추가 현금 변동 없음","Forfeiture · no additional cash movement")
 		if not caption.is_empty(): _board_line(page,"pledge_event_"+str(event.action),stamp+" · "+caption)
 	var pledge_item: Dictionary = state.items.get("WAT02",state.tombstones.get("WAT02",{}))
-	var image := Art.ITEMS.model_texture(str(pledge_item.get("def_id","")),"inspection")
+	var image := _article_texture(str(pledge_item.get("def_id","")),"inspection")
 	if image:
 		var specimen := TextureRect.new()
 		specimen.name = "pledge_specimen"
@@ -2626,7 +2680,7 @@ func _model_page(pages: VBoxContainer) -> void:
 		tile.name = "guide_"+model
 		tile.custom_minimum_size = Vector2(0,78)
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tile.icon = Art.ITEMS.model_texture(model,"inspection")
+		tile.icon = _article_texture(model,"inspection")
 		if _human_playtest_ux() and tile.icon==null:
 			tile.text = _counter_copy("그림 없음","No image")
 		tile.expand_icon = true
@@ -2649,7 +2703,7 @@ func _model_page(pages: VBoxContainer) -> void:
 			_refresh_book(pages))
 	if not reference_model.is_empty():
 		var plate := TextureRect.new()
-		plate.texture = Art.ITEMS.model_texture(reference_model,"inspection")
+		plate.texture = _article_texture(reference_model,"inspection")
 		plate.custom_minimum_size = Vector2(0,112)
 		plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -3079,17 +3133,36 @@ func _detachment_at(candidate: Dictionary,target: Vector2i) -> Dictionary:
 	payload.y = target.y
 	return payload
 
+func _inventory_origin() -> Vector2:
+	return Vector2(47,153) if not _product_art().is_empty() else Vector2(76,160)
+
+func _inventory_cell(spec: Dictionary) -> float:
+	if not _product_art().is_empty():
+		return minf(70.0,minf(690.0/float(spec.width),405.0/float(spec.height)))
+	return minf(64.0,630.0/float(spec.width))
+
 func _inventory_grid_art(s: Dictionary) -> void:
 	if not r2_review_mode: return
 	var grid: Dictionary = s.inventories.get(storage,{})
 	if grid.is_empty(): return
-	var cell := minf(64,630.0/float(grid.width))
-	var rim := paper(66,149,grid.width*cell+20,grid.height*cell+20,Color("#68513d"))
+	var origin := _inventory_origin()
+	var cell := _inventory_cell(grid)
+	var rim := paper(origin.x-10,origin.y-11,grid.width*cell+20,grid.height*cell+20,Color("#68513d"))
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bed := paper(70,153,grid.width*cell+12,grid.height*cell+12,Color("#282721"))
+	var bed := paper(origin.x-6,origin.y-7,grid.width*cell+12,grid.height*cell+12,Color("#282721"))
 	bed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var detail := paper(730,143,507,534,Color("#393026ec"))
 	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _pixel_grid_button(button: Button, texture: Texture2D) -> void:
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var inset := StyleBoxTexture.new()
+	inset.texture = texture
+	button.add_theme_stylebox_override("normal",inset)
+	var highlighted := inset.duplicate() as StyleBoxTexture
+	highlighted.modulate_color = Color(1.22,1.20,1.13)
+	button.add_theme_stylebox_override("hover",highlighted)
+	button.add_theme_stylebox_override("pressed",highlighted)
 
 func _stock_crop(texture: Texture2D) -> Texture2D:
 	if texture==null or texture is AtlasTexture: return texture
@@ -3111,7 +3184,8 @@ func _mark_cells(area: Rect2i,cell_size: float,kind: int,id: String) -> Control:
 	mark.name = id
 	mark.kind = kind
 	mark.cell_size = cell_size
-	place(mark,76+area.position.x*cell_size,160+area.position.y*cell_size,area.size.x*cell_size,area.size.y*cell_size)
+	var origin := _inventory_origin()
+	place(mark,origin.x+area.position.x*cell_size,origin.y+area.position.y*cell_size,area.size.x*cell_size,area.size.y*cell_size)
 	return mark
 
 func _inventory_sprite(parent: Control,texture: Texture2D,bounds: Vector2,turned: bool) -> void:
@@ -3131,6 +3205,7 @@ func _inventory_sprite(parent: Control,texture: Texture2D,bounds: Vector2,turned
 	sprite.rotation = PI*0.5 if turned else 0.0
 
 func _inventory(v: Dictionary,s: Dictionary) -> void:
+	var pixel_art := _product_art()
 	_inventory_grid_art(s)
 	placement_hint = words("",76,121,640,28,14)
 	var grids := ["player_stock","storefront_grid","service_grid","pawn_grid"]
@@ -3152,11 +3227,14 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 					draft.clear()
 					refresh())
 	var spec: Dictionary = s.inventories[storage]
-	var cell := minf(64,630.0/float(spec.width))
+	var cell := _inventory_cell(spec)
+	var origin := _inventory_origin()
+	var cell_texture: Texture2D = pixel_art.TRAY_CELL as Texture2D if not pixel_art.is_empty() and v.phase=="EVENING_WORK" else (pixel_art.CELL as Texture2D if not pixel_art.is_empty() else null)
 	for y: int in range(int(spec.height)):
 		for x: int in range(int(spec.width)):
 			var target := Vector2i(x,y)
-			var button := _workspace_action("cell_%d_%d"%[x,y],"",Rect2(76+x*cell,160+y*cell,cell-2,cell-2),func()->void: _place_selection(target))
+			var button := _workspace_action("cell_%d_%d"%[x,y],"",Rect2(origin.x+x*cell,origin.y+y*cell,cell-2,cell-2),func()->void: _place_selection(target))
+			if cell_texture: _pixel_grid_button(button,cell_texture)
 			if not button.has_meta("inventory_hover"):
 				button.set_meta("inventory_hover",true)
 				button.mouse_entered.connect(func()->void: _hover_inventory_cell(target))
@@ -3173,23 +3251,36 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 		var dims: Array = session.spatial_dimensions(id)
 		var w := int(dims[1] if item.rotated else dims[0])
 		var h := int(dims[0] if item.rotated else dims[1])
-		var token := _workspace_action("stock_"+id,"",Rect2(76+item.x*cell,160+item.y*cell,cell*w-2,cell*h-2),func()->void:
+		var token := _workspace_action("stock_"+id,"",Rect2(origin.x+item.x*cell,origin.y+item.y*cell,cell*w-2,cell*h-2),func()->void:
+			if rx3_choose_cell and not selected.is_empty() and selected!=id:
+				_place_selection(Vector2i(item.x,item.y))
+				return
+			rx3_choose_cell = false
 			draft.clear()
 			selected = id
 			rotated = item.rotated
 			refresh())
 		if r2_review_mode or id==selected: _paper_face(token,id==selected)
-		var texture: Texture2D = Art.ITEMS.model_texture(str(item.def_id),"stock",id)
+		var texture: Texture2D = _article_texture(str(item.def_id),"stock",id)
 		token.icon = null if r2_review_mode else texture
 		if r2_review_mode: _inventory_sprite(token,texture,token.size,item.rotated)
 		motion_subjects["stock_"+id] = token
 		token.expand_icon = true
 		token.tooltip_text = _text("b2.item."+str(item.def_id))
+		if not pixel_art.is_empty():
+			token.tooltip_text += " · %d×%d"%[w,h]
+			if not item.reservation_id.is_empty():
+				token.tooltip_text += " · "+_text("spatial.locked")
+			elif item.protected:
+				token.tooltip_text += " · "+_counter_copy("보호품","Protected")
+			elif item.owner_id!="player" or item.custodian_id!="player":
+				token.tooltip_text += " · "+_counter_copy("고객 소유품","Customer property")
 		if texture == null: token.text = token.tooltip_text
 		token.set_drag_forwarding(func(_at:Vector2)->Variant:
 			if not draft.is_empty(): return null
 			inventory_drag_selection = selected
 			inventory_drag_turn = rotated
+			rx3_choose_cell = false
 			selected = id
 			rotated = item.rotated
 			drag_origin = token
@@ -3231,15 +3322,19 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 			if footprint.size()==2:
 				var cell_count := Vector2i(footprint[1],footprint[0]) if original.rotated else Vector2i(footprint[0],footprint[1])
 				_mark_cells(Rect2i(Vector2i(original.x,original.y),cell_count),cell,PlacementMark.Kind.ORIGIN,"inventory_origin")
-		words(_counter_copy("%d×%d 보관 격자","%d×%d storage grid")%[spec.width,spec.height],76,557,642,34,16)
 		var occupied := 0
 		for id: String in s.items:
 			var row: Dictionary = s.items[id]
 			if row.inventory!=storage or not str(row.parent_id).is_empty(): continue
 			var footprint: Array = session.spatial_dimensions(id)
 			if footprint.size()==2: occupied += int(footprint[0])*int(footprint[1])
-		var capacity := words(_counter_copy("사용 %d / %d칸","Occupied %d / %d cells")%[occupied,int(spec.width)*int(spec.height)],76,596,642,34,16)
-		capacity.name="inventory_capacity"
+		var grid_caption := _counter_copy("%d×%d 보관 격자","%d×%d storage grid")%[spec.width,spec.height]
+		var occupancy := _counter_copy("사용 %d / %d칸","Occupied %d / %d cells")%[occupied,int(spec.width)*int(spec.height)]
+		if not pixel_art.is_empty():
+			words(grid_caption+"  ·  "+occupancy,47,568,681,34,15).name = "inventory_capacity"
+		else:
+			words(grid_caption,76,557,642,34,16)
+			words(occupancy,76,596,642,34,16).name = "inventory_capacity"
 	if not s.items.has(selected) or s.items[selected].inventory not in grids or not str(s.items[selected].parent_id).is_empty():
 		selected = ""
 		draft.clear()
@@ -3259,7 +3354,16 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 				known = true
 				break
 		if known: break
-	if r2_review_mode:
+	if not pixel_art.is_empty():
+		words(condition,47,595,681,31,14).name = "rx3_stock_observation"
+		if draft.is_empty():
+			var choose_cell := _workspace_action("rx3_place_on_grid",_counter_copy("배치 취소","Cancel placement") if rx3_choose_cell else _counter_copy("배치할 칸 선택","Choose destination"),Rect2(47,626,303,44),func()->void:
+				rx3_choose_cell = not rx3_choose_cell
+				refresh())
+			_paper_face(choose_cell,rx3_choose_cell)
+			if rx3_choose_cell:
+				words(_counter_copy("이동할 칸을 누르세요.","Tap the destination cell."),361,630,348,42,15).name = "rx3_tap_destination"
+	elif r2_review_mode:
 		words(condition+" · "+_counter_copy("거래 이력 %d건","%d trade records")%(history.records.size()+int(history.omitted)),76,634,642,35,16)
 	else:
 		words(condition+"   /   거래 이력 %d건"%(history.records.size()+int(history.omitted)),76,560,642,42,16)
@@ -3267,9 +3371,14 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 	var title := words(article,746,146,448,43)
 	title.name = "inventory_selected_name"
 	title.max_lines_visible = 2
-	var work_texture: Texture2D = Art.ITEMS.model_texture(str(item.def_id),"inspection",selected)
+	var work_texture: Texture2D = _article_texture(str(item.def_id),"inspection",selected)
 	var bench := paper(746,189,448,102,Color("#292d26"))
 	bench.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not pixel_art.is_empty():
+		var backdrop := pixel_art.TRAY_CELL as Texture2D if v.phase=="EVENING_WORK" else pixel_art.CELL as Texture2D
+		var bed := pic(backdrop,746,189,448,102,true)
+		bed.name = "rx3_article_bed"
+		bed.modulate = Color("#b7b6a5")
 	if work_texture!=null and r2_review_mode and not draft.is_empty() and draft.result.get("ok",false) and draft.kind in ["spatial_attach","spatial_detach"] and s.items.has(str(draft.payload.get("child_id",""))):
 		_component_visual_preview(s,work_texture)
 	elif work_texture!=null:
@@ -3372,22 +3481,27 @@ func _inventory(v: Dictionary,s: Dictionary) -> void:
 		_inventory_work(s,selected,item)
 	if draft.is_empty() and v.phase=="EVENING_WORK" and item.status=="custody_service" and storage==item.inventory:
 		for job: Dictionary in v.services.entries:
-			if job.get("item_id")==selected and job.can_repair:
-				action("b2_service_repair",_text("b2.service.repair"),746,459,420,52,func()->void:
+			if job.get("item_id")!=selected: continue
+			if not pixel_art.is_empty():
+				var job_state := words(_text("b2.service.status."+str(job.status)),748,450,438,64,15)
+				job_state.name = "rx3_custody_status"
+			if job.can_repair:
+				var repair_y := 525 if not pixel_art.is_empty() else 459
+				action("b2_service_repair",_text("b2.service.repair"),746,repair_y,420,52,func()->void:
 					_preview("alpha_service_repair",{"job_id":job.job_id,"item_id":selected}))
 	_workspace_action("item_history",_counter_copy("물품 이력","Item history"),Rect2(746,630 if r2_review_mode else 611,212,44),func()->void:open_drawer("item_history")).visible = not r2_review_mode or draft.is_empty()
 	if draft.is_empty() and v.phase=="EVENING_WORK" and item.inventory=="player_stock" and s.alpha_shop.profile.has("f3_composite_trial"):
 		var disposal:Dictionary=session.alpha_discard_preview(selected)
 		if not disposal.is_empty():
 			_workspace_action("f3_discard",_counter_copy("물품 폐기","Discard item"),Rect2(966,630 if r2_review_mode else 611,212,44),func()->void:_preview("spatial_discard",disposal.payload))
-	if not _message.is_empty(): words(_visible_notice(),74,645 if r2_review_mode else 608,650,55,16)
+	if not _message.is_empty(): words(_visible_notice(),47 if not pixel_art.is_empty() else 74,673 if not pixel_art.is_empty() else (645 if r2_review_mode else 608),680 if not pixel_art.is_empty() else 650,43 if not pixel_art.is_empty() else 55,14 if not pixel_art.is_empty() else 16)
 
 ## Show only the real selected component and its validated planned slot change.
 ## Never draw a fabricated repaired texture or expose condition from a preview.
 func _component_visual_preview(state: Dictionary,body: Texture2D) -> void:
 	var child_id := str(draft.payload.child_id)
 	var part: Dictionary = state.items[child_id]
-	var texture: Texture2D = Art.ITEMS.model_texture(str(part.def_id),"inspection",child_id)
+	var texture: Texture2D = _article_texture(str(part.def_id),"inspection",child_id)
 	var base_image := pic(_stock_crop(body),756,198,112,84)
 	base_image.name = "inventory_specimen"
 	motion_subjects["work"] = base_image
@@ -3397,7 +3511,11 @@ func _component_visual_preview(state: Dictionary,body: Texture2D) -> void:
 		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		heading.name = "component_preview_before" if index==0 else "component_preview_after"
 		var occupied: bool = (draft.kind=="spatial_detach" and index==0) or (draft.kind=="spatial_attach" and index==1)
-		var tray := paper(x,222,145,62,Color("#364139") if occupied else Color("#22241f"))
+		var tray: Control = paper(x,222,145,62,Color("#364139") if occupied else Color("#22241f"))
+		var pixel_art := _product_art()
+		if not pixel_art.is_empty():
+			tray = pic(pixel_art.TRAY_CELL,x,222,145,62,true)
+			tray.modulate = Color("#dbcfac") if occupied else Color("#9a9486")
 		tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tray.name = "component_preview_occupied" if occupied else "component_preview_empty"
 		if occupied and texture!=null:
@@ -3440,6 +3558,7 @@ func _inventory_work(state: Dictionary,root_id: String,item: Dictionary) -> void
 	else:
 		tray = WorkTray.new()
 		place(tray,746,449,448,169)
+	if not _product_art().is_empty(): tray.part_texture = _article_texture
 	tray.populate(root_id,composition,state.items,Art.ITEMS,desk_copy,_text,func(kind:String,payload:Dictionary)->void:
 		selected = root_id
 		_preview(kind,payload),restore,func(payload:Dictionary,data:Variant)->void:
@@ -3541,7 +3660,7 @@ func _hover_inventory_cell(target: Vector2i,detach: Dictionary={}) -> void:
 	if drawer!="stock": return
 	var spec: Dictionary = session.snapshot().inventories.get(storage,{})
 	if spec.is_empty(): return
-	_hover_cell(target,spec,minf(64,630.0/float(spec.width)),detach)
+	_hover_cell(target,spec,_inventory_cell(spec),detach)
 
 func _placement(target: Vector2i) -> Dictionary:
 	var items: Dictionary = session.snapshot().items
@@ -3595,6 +3714,7 @@ func _hover_cell(target: Vector2i,spec: Dictionary,cell: float,detach: Dictionar
 func _place_selection(target: Vector2i) -> void:
 	var plan := _placement(target)
 	if plan.is_empty(): return
+	rx3_choose_cell = false
 	draft = plan
 	refresh()
 
@@ -3624,6 +3744,7 @@ func _mobile_back() -> void:
 
 func _cancel_local() -> bool:
 	if not draft.is_empty(): _discard_preview()
+	elif drawer=="stock" and rx3_choose_cell: rx3_choose_cell = false
 	elif drawer=="phone" and is_instance_valid(phone_view) and phone_view.is_inside_tree() and not phone_view.preview.is_empty():
 		phone_view.cancel_preview()
 		return true
@@ -3708,6 +3829,12 @@ func _toggle_counter_motion() -> void:
 	reduce_motion = not reduce_motion
 	if reduce_motion: _settle_visuals()
 	sound.set_motion(not reduce_motion)
+	_store_counter_preferences()
+	refresh()
+
+func _change_counter_language() -> void:
+	counter_language = "ko" if counter_language=="en" else "en"
+	captions = _intro_captions()
 	_store_counter_preferences()
 	refresh()
 
@@ -3814,20 +3941,23 @@ func _request_transfer_texture(kind: String,payload: Dictionary,view: Dictionary
 				break
 	var article: Dictionary = state.items.get(item_id,{})
 	if article.is_empty(): return null
-	return Art.ITEMS.model_texture(str(article.def_id),"counter",item_id)
+	return _article_texture(str(article.def_id),"counter",item_id)
 
 func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2D,previous_item: Texture2D) -> void:
 	if reduce_motion: return
+	var pixel_art := _product_art()
+	var transfer_area := Rect2(492,350,290,124) if pixel_art.is_empty() else Rect2(485,421,321,136)
 	match kind:
 		"alpha_next_customer": _slide(_motion_subject("actor"),Vector2(-42,0),0.42)
 		"alpha_ack_entry","alpha_rx2_select_item": _slide(_motion_subject("item"),Vector2(0,-19),0.19)
 		"alpha_inspect": _slide(_motion_subject("observation"),Vector2(12,5),0.17)
 		"alpha_service_accept","alpha_service_deliver","alpha_service_return_unpaid","alpha_commission_deliver":
 			if _human_playtest_ux() and previous_item:
-				var handed := pic(previous_item,492,350,290,124)
+				var handed := pic(previous_item,transfer_area.position.x,transfer_area.position.y,transfer_area.size.x,transfer_area.size.y)
 				handed.name = "confirmed_request_transfer"
 				var transfer := handed.create_tween().set_parallel(true)
-				transfer.tween_property(handed,"position:y",435.0 if kind=="alpha_service_accept" else 295.0,0.28)
+				var destination := transfer_area.position.y+(85 if kind=="alpha_service_accept" else -55)
+				transfer.tween_property(handed,"position:y",destination,0.28)
 				transfer.tween_property(handed,"modulate:a",0.0,0.28)
 				transfer.chain().tween_callback(handed.queue_free)
 			_accent_commit(_motion_subject("terms"))
@@ -3837,10 +3967,12 @@ func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2
 		"alpha_price_offer","alpha_claim_challenge": _slide(_motion_subject("actor"),Vector2(4,0),0.18)
 		"alpha_ack_exit":
 			if previous_actor:
-				var original_pose: bool = r2_room_active
-				var departing := pic(previous_actor,470 if original_pose else 525,112 if original_pose else 70,340 if original_pose else 260,314 if original_pose else 395,original_pose)
+				var original_pose: bool = r2_room_active and pixel_art.is_empty()
+				var portrait_area := Rect2(470,112,340,314) if original_pose else Rect2(525,70,260,395)
+				if not pixel_art.is_empty(): portrait_area = pixel_art.PORTRAIT_BOX
+				var departing := pic(previous_actor,portrait_area.position.x,portrait_area.position.y,portrait_area.size.x,portrait_area.size.y,original_pose)
 				departing.reparent(scenery,false)
-				var foreground := scenery.get_node_or_null("r2_counter")
+				var foreground := scenery.get_node_or_null("r2_counter" if pixel_art.is_empty() else "rx3_shop_counter")
 				scenery.move_child(departing,foreground.get_index() if foreground else mini(2,scenery.get_child_count()-1))
 				var leave := departing.create_tween().set_parallel(true)
 				leave.tween_property(departing,"position:x",departing.position.x-53,0.38)
@@ -3848,11 +3980,11 @@ func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2
 				leave.chain().tween_callback(departing.queue_free)
 		"alpha_trade":
 			if previous_item:
-				var handed := pic(previous_item,492,350,290,124)
+				var handed := pic(previous_item,transfer_area.position.x,transfer_area.position.y,transfer_area.size.x,transfer_area.size.y)
+				handed.name = "confirmed_trade_transfer"
 				var transfer := handed.create_tween().set_parallel(true)
-				# Presentation follows the confirmed buyer; the tween cannot commit a trade.
-				var destination_y: float = 396.0
-				if r2_room_active: destination_y = 435.0 if payload.get("buyer")=="player" else 295.0
+				var destination_y := transfer_area.position.y+46.0
+				if r2_room_active: destination_y = transfer_area.position.y+(85.0 if payload.get("buyer")=="player" else -55.0)
 				transfer.tween_property(handed,"position:y",destination_y,0.28)
 				transfer.tween_property(handed,"modulate:a",0.0,0.28)
 				transfer.chain().tween_callback(handed.queue_free)

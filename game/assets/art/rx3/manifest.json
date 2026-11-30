@@ -1,0 +1,1498 @@
+{
+  "source": "game/tools/paint_rx3_pixel_art.py",
+  "provenance": "Original pixel-coordinate layers authored for EXIT NOT INCLUDED. No external art sources.",
+  "screen_grid": [
+    640,
+    360
+  ],
+  "palette": {
+    "ink": "#171c20",
+    "deep": "#242b2d",
+    "coal": "#343b3a",
+    "wall": "#4c5048",
+    "wall_light": "#636458",
+    "wall_edge": "#777363",
+    "sky": "#8b9d9f",
+    "mist": "#71878e",
+    "water": "#536b74",
+    "steel": "#546369",
+    "steel_lit": "#8e9e9c",
+    "frost": "#b2c1b8",
+    "beam": "#372f2a",
+    "oak": "#594737",
+    "grain": "#705842",
+    "oak_lit": "#8f6d4b",
+    "amber": "#ba8a56",
+    "lamp": "#e3bd7f",
+    "linen": "#d4c5a2",
+    "paper": "#b09b77",
+    "red": "#8b554e",
+    "red_lit": "#b67462",
+    "olive": "#656b51",
+    "olive_lit": "#91906a",
+    "canvas": "#767360",
+    "teal": "#547470",
+    "blue": "#587381",
+    "skin_dark": "#765143",
+    "skin": "#b18063",
+    "skin_lit": "#d2a884"
+  },
+  "assets": {
+    "intro_port": {
+      "path": "intro_port.png",
+      "sha256": "452041088ecd221b3828474d7c746f93d764949a1edc28a329df239d66d9391a",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "intro harbor"
+    },
+    "title_shop": {
+      "path": "title_shop.png",
+      "sha256": "25fb8b984bb32abd11153b24aa846a681ef7c60a9759677f4cfeade602fbd6c9",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "title"
+    },
+    "shop_rear": {
+      "path": "shop_rear.png",
+      "sha256": "5d952d2cb6af23cbd1d00dd35fdb63ddb9ad7bac0b30523732080dc22c921e50",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "shop rear"
+    },
+    "shop_counter": {
+      "path": "shop_counter.png",
+      "sha256": "10f628ce108ee0d36bd124766b7225f16db0ff2787074e28a0f6eacfeb310457",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "shop foreground"
+    },
+    "work_room": {
+      "path": "work_room.png",
+      "sha256": "9a993c6967ff2aa9b62673bccc873510c3ee60704aa825e891344eca84eebcaa",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "office, inventory, evening"
+    },
+    "intro_clinic": {
+      "path": "intro_clinic.png",
+      "sha256": "b082eb80b5b7e474f4bb94fdda1a0472c11a417a7c5ce8d692055af9dfd1fee8",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "medical desk"
+    },
+    "actors/G01": {
+      "path": "actors/G01.png",
+      "sha256": "4877fd72c3e403948a348e0ffcf52e3d29820e50d30ef2ce9b54d0a98517f1db",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G02": {
+      "path": "actors/G02.png",
+      "sha256": "882426bb481b0ec976d9c617cb8e1ad18300ad7673ac40dc5482c3d3fcb1c7c5",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G03": {
+      "path": "actors/G03.png",
+      "sha256": "2108dec2ee97d106d786202399f6baed371291623d1f9fbc2b28b949121b0e1f",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G04": {
+      "path": "actors/G04.png",
+      "sha256": "700c3e00fc7cdfe733157f854175893ad84082b9ef148d600c1040517e070789",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G05": {
+      "path": "actors/G05.png",
+      "sha256": "fa85c15cbe3148c250153d03d92c887d488e4956c42c643c92969a1304dfdc85",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G06": {
+      "path": "actors/G06.png",
+      "sha256": "90e18b40d8f31bd9148dde08e37b81bb9b223c272d0b91e523c18b36061c9334",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G07": {
+      "path": "actors/G07.png",
+      "sha256": "f58d19a7f199433ff0ad904837cba47d4143cd40ae31499114a425c03673a4c7",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G08": {
+      "path": "actors/G08.png",
+      "sha256": "e2dcfd094f81ee6da52050c361e90f08f86c08a5321cd1d42c3097bf354c45b9",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G09": {
+      "path": "actors/G09.png",
+      "sha256": "ec2b3757b9e2d8906d4249753d34e4332f13964bac129b4db972d230ba1cf26e",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G10": {
+      "path": "actors/G10.png",
+      "sha256": "93744c4b1dad33f859cd86765387730c8031cdb34120434bc637bde97fd0b317",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G11": {
+      "path": "actors/G11.png",
+      "sha256": "e10fc389032b095a0f77cf23fc018247fae182cc3aeff977b15b6f637e9c4869",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/G12": {
+      "path": "actors/G12.png",
+      "sha256": "33c590bf3aae8d9b62b7d6478217f71867d4023fe343b95d1669c2c723634af8",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/marcus": {
+      "path": "actors/marcus.png",
+      "sha256": "d0d16c92e63d930eb9e449878b9c712a6434f9bf434415a1d3d11e07d563bde4",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/ian": {
+      "path": "actors/ian.png",
+      "sha256": "6f95c5fdf2e4b255ff885686b8118715e03b9b3a0b1040a065d605f2971dffcc",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/alpha_broker": {
+      "path": "actors/alpha_broker.png",
+      "sha256": "88028512788b4cf06f6da267ed77bdd5124231025395b933847eeef44c2d154a",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/jack": {
+      "path": "actors/jack.png",
+      "sha256": "c54143ea5d3ffa683ca2b44a021de1baed70e8aea1c09fb0381b849393967a8f",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/viktor": {
+      "path": "actors/viktor.png",
+      "sha256": "ed07416020dc7f667eb6fb7bc529d5c7e7e76ae2047cae205c67fcd6c5a8da22",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/sora": {
+      "path": "actors/sora.png",
+      "sha256": "c488034442f61cc43a2bc5c899f3da048aa00767c09695f7f84ae9d1cedb7c8e",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/tan": {
+      "path": "actors/tan.png",
+      "sha256": "9383d6b8cc0e6bec45eb55ad725ad11f2aa0ec6eff19407575d3facf4bbf1da8",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "actors/alexei": {
+      "path": "actors/alexei.png",
+      "sha256": "d45b4872449eb1a852e378bac66213688ca7d01c90837c3f8bab0730587a6051",
+      "size": [
+        132,
+        163
+      ],
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "visitor portrait"
+    },
+    "items/portable_radio": {
+      "path": "items/portable_radio.png",
+      "sha256": "aedc2f130845bba57c26ed5d06b297da4670bdc07a6963a4638677b1562b540f",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/radio_r003": {
+      "path": "items/radio_r003.png",
+      "sha256": "712b6e8bf93da238f5d649590d114059d575268a0ab5b7807386d73546b97da8",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/portable_radio_back": {
+      "path": "items/portable_radio_back.png",
+      "sha256": "48e5db1b10d78aac541fab4450194571a8905abc21529de9f4e95272beed7e8b",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/fictional_watch_p2": {
+      "path": "items/fictional_watch_p2.png",
+      "sha256": "22b6a02bbc513dfbb7d95308b7756d744848d858528354be25919b17c69f0807",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/fictional_watch_p2_back": {
+      "path": "items/fictional_watch_p2_back.png",
+      "sha256": "2b9f26afe303c63cd57d64c9f5aef2a9fb0533f838351125deb2e4bdcf0b8f06",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_01_field_radio": {
+      "path": "items/utility_01_field_radio.png",
+      "sha256": "b16a4d2b62ccdc92e1aae454a8574766402b429c848e35bcde6276574cfb2337",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_10_control_module": {
+      "path": "items/utility_10_control_module.png",
+      "sha256": "c526a9e769305c7ced27f53ce90ff1cfd9bdd0ca8f9c60665f0742e43ab9dd65",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/abstract_module_a": {
+      "path": "items/abstract_module_a.png",
+      "sha256": "68617a89b7d036d8b4837886b424fae6687e18d11af09a3e8631cabe78132b7a",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/abstract_module_b": {
+      "path": "items/abstract_module_b.png",
+      "sha256": "9ea770964b02a84737ede48dbb621a29de3a7115c032524121540cfce1cda8df",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/canned_food": {
+      "path": "items/canned_food.png",
+      "sha256": "555118b78017d78f0b2064b262408eefc3918fcaa944bd82a38a07d4a4f102c6",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/watch": {
+      "path": "items/watch.png",
+      "sha256": "16dd604f3682865a3a9d4600a5b32d83971d259459405f22ebc00a6b009353be",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/rad1": {
+      "path": "items/rad1.png",
+      "sha256": "fce3093686d53a159370f8aa22a874ac6032ea0e4e1cf7bf38899c6573dba2e4",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/demo_tool": {
+      "path": "items/demo_tool.png",
+      "sha256": "3efbaa4d2fd8ff3afd3bdd8509b22cb5ee1d621406b42ec64de1d07df7058f9f",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/demo_electronics": {
+      "path": "items/demo_electronics.png",
+      "sha256": "e03c796286aacf0d61474d6d7b7e0f4b4781157ca3922fa88b58e5b9998e19d6",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/fictional_gear": {
+      "path": "items/fictional_gear.png",
+      "sha256": "7855f7db3c536e8319f69b1b9ff39729ade3b395ebcaab03929a152e93ed9230",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/demo_service_10": {
+      "path": "items/demo_service_10.png",
+      "sha256": "852bf035c474d3afa1fd2461c43ba4c9c825d3a22db56454c4bfe289055d7b1f",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/demo_service_5": {
+      "path": "items/demo_service_5.png",
+      "sha256": "20507eb9bc7cb4ad76054634f5b428fcf08a09d3554c7d3093f189f629547ad5",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/f3_module_a": {
+      "path": "items/f3_module_a.png",
+      "sha256": "1741200b6c5d70ab8219d67ed96d94c34a331b845e9511f5baa06b18752e7153",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/battery": {
+      "path": "items/battery.png",
+      "sha256": "ccf4dcb07537b9c0c2c66f03cb64d89f5dc5fbe0511e099462e7032f4db3e972",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/demo_hygiene": {
+      "path": "items/demo_hygiene.png",
+      "sha256": "7c90d53d8cc5a581830c839f7217eda17ca173a0494f42b64a5b0588639272bd",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_01_sardines": {
+      "path": "items/food_01_sardines.png",
+      "sha256": "f72c745696f3019ee393c363ac7ff1a5f96c3d95fda3b95680c1e3e590114b72",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_02_canned_meat": {
+      "path": "items/food_02_canned_meat.png",
+      "sha256": "f5d70e11cb1c756ad2d026d4732db87c0bc8b20e74d3c603a298551269186db3",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_03_hardtack": {
+      "path": "items/food_03_hardtack.png",
+      "sha256": "de1b2c1987054226ca8df164d59762cc472f9429fbfc3413da0d2b17effc3666",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_04_canned_beans": {
+      "path": "items/food_04_canned_beans.png",
+      "sha256": "75848449340f7baae4ee7a48b8f1550ffb5524704e8e785014f535d7f617ada0",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_05_oats": {
+      "path": "items/food_05_oats.png",
+      "sha256": "0f67d22031660b97d26595b3d01aa3fcd855b6cbe25998e073b38d4526650e4a",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_06_pasta": {
+      "path": "items/food_06_pasta.png",
+      "sha256": "1fe3ea42af837443d78ec003c410192eedf5b4f526293adaf4cc297fa1505604",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_07_instant_soup": {
+      "path": "items/food_07_instant_soup.png",
+      "sha256": "a879d51f9fba052c37080f4f6884fdc2a23f6a205f3ecb6317ecea24a948e8a7",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_08_pickled_vegetables": {
+      "path": "items/food_08_pickled_vegetables.png",
+      "sha256": "d5161bc7ed184d7fbf08cc47ab99abd9888297cac7df5fe482653b90f54da85b",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_09_milk_powder": {
+      "path": "items/food_09_milk_powder.png",
+      "sha256": "b4e53f47e50cecb50db2a2441ddb3ea81e9631c3c98809cffebef67bfb47801b",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/food_10_instant_coffee": {
+      "path": "items/food_10_instant_coffee.png",
+      "sha256": "e982cd3ec282e5d175b376db71ee3dc1b8cbc33592d36686c5a4e58cfa9af7a2",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_01_field_bandage": {
+      "path": "items/medical_01_field_bandage.png",
+      "sha256": "ba5e327a2041d1c4c556074bc2bf2f705431c16d3e85f98a73ad5dfe1dbae56e",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_02_first_aid_kit": {
+      "path": "items/medical_02_first_aid_kit.png",
+      "sha256": "45ab32ac4dd21969fff930bd9ce99a1e996bbfdd2ebf3687b87901034520f162",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_03_painkillers": {
+      "path": "items/medical_03_painkillers.png",
+      "sha256": "fa4f76cbfc5fb38db33b34d03a178dd8c0d15e5c91581db5484c8ee1b4535414",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_04_antiseptic": {
+      "path": "items/medical_04_antiseptic.png",
+      "sha256": "9e5799c250eb7a169fb8a1bce7399be4539e04780dcc9c2e3fc4d1e86fd9ddd3",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_05_syringe_kit": {
+      "path": "items/medical_05_syringe_kit.png",
+      "sha256": "ac53b0abc377c25564ccbcba0a792bf3fecae3df436844a4db1c5b616a416004",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_06_soap": {
+      "path": "items/medical_06_soap.png",
+      "sha256": "1d8dd5f2e5a2a3bcf30a3c079f5faabfe8fd7e0f9c9148ae79b5dec4839183ca",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_07_matches": {
+      "path": "items/medical_07_matches.png",
+      "sha256": "cba4370cb9f3fc3b46db599f2471afe3d81d1575fb01016bac991cf6b1083bbb",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_08_candles": {
+      "path": "items/medical_08_candles.png",
+      "sha256": "de1b2c1987054226ca8df164d59762cc472f9429fbfc3413da0d2b17effc3666",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_09_tooth_powder": {
+      "path": "items/medical_09_tooth_powder.png",
+      "sha256": "f72c745696f3019ee393c363ac7ff1a5f96c3d95fda3b95680c1e3e590114b72",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/medical_10_water_tablets": {
+      "path": "items/medical_10_water_tablets.png",
+      "sha256": "462732a78bef49c9081f29591d1e51b1a28c9211931681a659991447c2bf66aa",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_02_flashlight": {
+      "path": "items/utility_02_flashlight.png",
+      "sha256": "3a148060225f7426fca59f0d394b18fe05b1921e912dc37ed31ed289bc7da29c",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_03_aa_batteries": {
+      "path": "items/utility_03_aa_batteries.png",
+      "sha256": "a9684696d9dbdcff5bbe75dda6765b3ee4a179817db4d9608fa477546521034a",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_04_power_bank": {
+      "path": "items/utility_04_power_bank.png",
+      "sha256": "81078e9c2d033040761a6880e9e661114386e2ba0fba9abe4e6cdb735be822f3",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_05_wrench": {
+      "path": "items/utility_05_wrench.png",
+      "sha256": "3efbaa4d2fd8ff3afd3bdd8509b22cb5ee1d621406b42ec64de1d07df7058f9f",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_06_pliers": {
+      "path": "items/utility_06_pliers.png",
+      "sha256": "b2289aaa1bab8dcc4321c32fa3c900479e92ffe11a08e8bc424a01750d36915b",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_07_electrical_tape": {
+      "path": "items/utility_07_electrical_tape.png",
+      "sha256": "b9bee2daabfab6b8216bd470f1bc04dab6438a9f925e886bdf7eb0cc015ee214",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_08_multimeter": {
+      "path": "items/utility_08_multimeter.png",
+      "sha256": "e03c796286aacf0d61474d6d7b7e0f4b4781157ca3922fa88b58e5b9998e19d6",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "items/utility_09_recorder": {
+      "path": "items/utility_09_recorder.png",
+      "sha256": "ee45c6b2ee41d8e6565197ad0bc75264c30afd345e75ae63396cbc65e372d743",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model art"
+    },
+    "lens": {
+      "path": "lens.png",
+      "sha256": "1a33d1c749a53d41601610e232ab9a8c4dccb16ff84493a142ee5bbdc361614b",
+      "size": [
+        65,
+        58
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "inspection tool"
+    },
+    "guide": {
+      "path": "guide.png",
+      "sha256": "de6578cae3e815ab77c6404284effbd652ccbca9fa0a5b70604ca6775ddc72f7",
+      "size": [
+        70,
+        54
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "open reference"
+    },
+    "paper_slip": {
+      "path": "paper_slip.png",
+      "sha256": "2d56acb84e4b15a54bf7ed3912784086c60f25a1d9c3cad1761b05274eb00028",
+      "size": [
+        71,
+        88
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "unlettered receipt"
+    },
+    "phone": {
+      "path": "phone.png",
+      "sha256": "d847e5dfe69472b8a3abf68ba27badd52b14a6627d7a55bc9968faa677030b70",
+      "size": [
+        70,
+        48
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "contact terminal"
+    },
+    "stock_cell": {
+      "path": "stock_cell.png",
+      "sha256": "5e01551b5e72aa20e10ccf18fbf6512a2ba63649d53538aa08ec6eeb635e3bfd",
+      "size": [
+        32,
+        32
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "grid cell"
+    },
+    "tray_cell": {
+      "path": "tray_cell.png",
+      "sha256": "8b5c5e55988e43ebe223cb5b196c94cf33feecc0a3bdeb885449f26558d1795a",
+      "size": [
+        32,
+        32
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "grid cell"
+    },
+    "surfaces/metal_base": {
+      "path": "surfaces/metal_base.png",
+      "sha256": "5f60cf85b5f1927d25487544d0839169393ca254cc375ff7eb90924c7be2e2a0",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "observation and guide base"
+    },
+    "surfaces/metal_wear_1": {
+      "path": "surfaces/metal_wear_1.png",
+      "sha256": "bdf4adfb914caca94c9b7430d0aca70dc968829c8bc889c13aba72629acb33c4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/metal_wear_2": {
+      "path": "surfaces/metal_wear_2.png",
+      "sha256": "dbdb4496ca315a184a73839bff5f6fdb48c56271b1c3bd9033fcf003081cddca",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/metal_wear_3": {
+      "path": "surfaces/metal_wear_3.png",
+      "sha256": "2f353728a677ffb8e29115e038a605ede1078a7a88d416e6d947ecf48e9d1d83",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/metal_wear_4": {
+      "path": "surfaces/metal_wear_4.png",
+      "sha256": "0bf65759d32b4dc1d1a1735676d331f7f3f2bf577dac85dc2492b0c21492b502",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/plastic_base": {
+      "path": "surfaces/plastic_base.png",
+      "sha256": "792d249b4b02262c2a11980685c41b28f5fcac5f0f9a0dd54127200cf1876a5d",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "observation and guide base"
+    },
+    "surfaces/plastic_wear_1": {
+      "path": "surfaces/plastic_wear_1.png",
+      "sha256": "fcdd8616611cefb3bfc886f6a9b68720a26bc4a25412e3fa822dfcec438727e6",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/plastic_wear_2": {
+      "path": "surfaces/plastic_wear_2.png",
+      "sha256": "ecb57a7bfc6511a7c82268942935e3e359a162a3d3b50d05dd43aec2e0e37c53",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/plastic_wear_3": {
+      "path": "surfaces/plastic_wear_3.png",
+      "sha256": "d670462095bbaa8c6644c40481abced2d7bec5600b6acdf6020dbfe2e1b52d33",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/plastic_wear_4": {
+      "path": "surfaces/plastic_wear_4.png",
+      "sha256": "7c3f9a37f5b51d0f9eab53e87fc15acb00b2b2ddd77ae2c20c347457fe089fba",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/paper_base": {
+      "path": "surfaces/paper_base.png",
+      "sha256": "57556706aed4528d583b835f56fb07466987fb1170bb00207a2e74a0d09a9c52",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "observation and guide base"
+    },
+    "surfaces/paper_wear_1": {
+      "path": "surfaces/paper_wear_1.png",
+      "sha256": "1dd06789467ea14cbaf64be828f5676ad8441567595110c9d21afe885b64932e",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/paper_wear_2": {
+      "path": "surfaces/paper_wear_2.png",
+      "sha256": "29a083cc42030c7f579e8da7a6b5e37710423b5a1c5673bdb9bf70a4001b73fd",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/paper_wear_3": {
+      "path": "surfaces/paper_wear_3.png",
+      "sha256": "16cf5cf2abe78418098e042599d8ae129d8256077693029ef67034d61f4864c9",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/paper_wear_4": {
+      "path": "surfaces/paper_wear_4.png",
+      "sha256": "3b2d3c070e753eecde0402608283b37cab8834ea1b1db75dd33f6db8831e8c63",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/fabric_base": {
+      "path": "surfaces/fabric_base.png",
+      "sha256": "57663824c4e0dcfc8db63f71d3db9d8aa066458f2126a32baa5d41ab77b8fde4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "observation and guide base"
+    },
+    "surfaces/fabric_wear_1": {
+      "path": "surfaces/fabric_wear_1.png",
+      "sha256": "5da7db2a42ebabaaea3c9f3280489292b4b6b7b8b543acefd0789a52d530f9de",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/fabric_wear_2": {
+      "path": "surfaces/fabric_wear_2.png",
+      "sha256": "4193cd2c03db738864dee2e4fea31aa9d836a7133860f297cbc042c0b7c6c4fa",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/fabric_wear_3": {
+      "path": "surfaces/fabric_wear_3.png",
+      "sha256": "df6f3a349dd420e54c3856c1ffd84981044c8ca99b8d6a553e5234185701fcd4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/fabric_wear_4": {
+      "path": "surfaces/fabric_wear_4.png",
+      "sha256": "326f292a5092e0ba69cd9758283ec2d12eaa98e3965742972a8571057dea0b4b",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/glass_base": {
+      "path": "surfaces/glass_base.png",
+      "sha256": "591c0897c713d4bfe5faaeab4758c8463d34a042161233838f6b4ca0f48e2c36",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "observation and guide base"
+    },
+    "surfaces/glass_wear_1": {
+      "path": "surfaces/glass_wear_1.png",
+      "sha256": "fc2332adc6f30177620deaf5dba9e87653e7f21981a9295303af2c1bc070be40",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/glass_wear_2": {
+      "path": "surfaces/glass_wear_2.png",
+      "sha256": "a5f7df28c1d0c609c689a3263a3cde96f327d100c59121475030767c85009e54",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/glass_wear_3": {
+      "path": "surfaces/glass_wear_3.png",
+      "sha256": "7a38f0acd0b1eba818434832a8723ed4491056ad1bbaf840cc82e36121f58921",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/glass_wear_4": {
+      "path": "surfaces/glass_wear_4.png",
+      "sha256": "de1dcc64d7d5fabbad65b81c0a346f6fa972983c1b4db95683a756233abcdf9a",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/neutral_base": {
+      "path": "surfaces/neutral_base.png",
+      "sha256": "63744e7ca58277ba5690d6148848b63a092600178c68730982757f115c21f351",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "observation and guide base"
+    },
+    "surfaces/neutral_wear_1": {
+      "path": "surfaces/neutral_wear_1.png",
+      "sha256": "7b8a8696313db6e054881d2dad431d4c5574fd2cf8f676caf21a3a31ee3dd55e",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/neutral_wear_2": {
+      "path": "surfaces/neutral_wear_2.png",
+      "sha256": "3613db971fe60a278e4700e587a08588e0e93ed58828eba3c0573e39082f6d3f",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/neutral_wear_3": {
+      "path": "surfaces/neutral_wear_3.png",
+      "sha256": "5193e21526a891a01bdcfd90e0a008f07cc03ff1dd3d8a3fcea7627bdfa61659",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/neutral_wear_4": {
+      "path": "surfaces/neutral_wear_4.png",
+      "sha256": "f7ba62b55d251cb302adfc267b93b408f148c24b6e7c7805753ff02ac6a0be3a",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "deterministic observed marks and comparison"
+    },
+    "surfaces/parallel_base": {
+      "path": "surfaces/parallel_base.png",
+      "sha256": "e2a79a37a8f1da35bc9e046703f11d8586136b760ffd0030e4ed9898f6a6af00",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "observation and guide base"
+    },
+    "surfaces/cross_base": {
+      "path": "surfaces/cross_base.png",
+      "sha256": "5125362696d2f9b58b01712be1790d33481b17518d350493c0cd67574febc508",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "observation and guide base"
+    }
+  }
+}

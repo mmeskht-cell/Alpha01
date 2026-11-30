@@ -6,6 +6,7 @@ var last_root := ""
 var view_key := ""
 var language := "ko"
 var reading_scale := 100
+var part_texture: Callable
 
 func _copy(ko: String,en: String) -> String:
 	return en if language=="en" else ko
@@ -68,6 +69,7 @@ func _socket_face(socket: Button,occupied: bool) -> void:
 
 func _button_style(button: Button) -> void:
 	button.custom_minimum_size = Vector2(44,44)
+	if part_texture.is_valid(): button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	button.add_theme_font_size_override("font_size",roundi(15.0*reading_scale/100.0))
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -235,7 +237,8 @@ func populate(root_id: String,composition: Dictionary,items: Dictionary,catalog:
 		if replacement and not replacement.disabled: replacement.grab_focus.call_deferred()
 
 func _part_image(catalog: Resource,item: Dictionary,id: String,crop: Callable) -> Texture2D:
-	var texture: Texture2D = catalog.call("model_texture",str(item.def_id),"stock",id)
+	var model := str(item.def_id)
+	var texture: Texture2D = part_texture.call(model,"stock",id) if part_texture.is_valid() else catalog.call("model_texture",model,"stock",id)
 	return crop.call(texture) as Texture2D if crop.is_valid() else texture
 
 static func repair_caption(title: String,cost: Dictionary) -> String:

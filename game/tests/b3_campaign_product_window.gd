@@ -221,8 +221,8 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	var pre_radio: Dictionary = host.session.snapshot()
 	if not await rx_press("rx_specimen"): return false
 	if not check(host.session.alpha_view().appraisal.item_id=="R001" and host.session.snapshot()==pre_radio
-		and visible_action("rx_tool_function_detail"),"RX: the real opening radio is the directly inspectable object"): return false
-	if not await rx_press("rx_tool_function_detail"): return false
+		and visible_action("rx_tool_choose"),"RX: the real opening radio is the directly inspectable object"): return false
+	if not await rx_choose_tool("function_detail") or not await rx_press("rx_tool_function_detail"): return false
 	var radio_fact: Dictionary = host.session.snapshot()
 	if not await rx_press("rx_tool_function_detail"): return false
 	if not check(radio_fact.revision==pre_radio.revision+1 and radio_fact.wallets==pre_radio.wallets and host.session.snapshot()==radio_fact,
@@ -340,8 +340,7 @@ func integrated_pledge_route(size: Vector2i,location: String,prefs: Dictionary) 
 	title.set("save_directory_override",location)
 	if not await click_navigation(title,"menu_load") or not await wait_for_shop("menu_slot_1"): return false
 	if not check(host.session.snapshot()==before and host.session.alpha_view().active.id=="watch_a","actual title loads pledge witness"): return false
-	await reveal_action("week_pledge")
-	if not await click("week_pledge","CUSTOMER_EXIT"): return false
+	if not await rx_reveal_terms("week_pledge") or not await click("week_pledge","CUSTOMER_EXIT"): return false
 	if not check(host.sound.diagnostic_view().last_cue=="settlement" and visible_action("committed_feedback"),
 		"pledge principal triggers settlement only after the actual transfer"): return false
 	if not verify_feedback_geometry("Pledge accepted" if prefs.language=="en" else "담보 인수"): return false
@@ -391,7 +390,8 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	title.set("save_directory_override",location)
 	if not await click_navigation(title,"menu_load") or not await wait_for_shop("menu_slot_1"): return false
 	if not check(host.session.snapshot()==before,"actual product service witness loads"): return false
-	if not check(visible_action("reply_service_accept") and visible_action("reply_service_decline"),"actual service request supports direct spoken replies"): return false
+	if not await rx_reveal_terms("reply_service_accept"): return false
+	if not check(visible_action("reply_service_decline"),"actual service request supports direct spoken replies"): return false
 	await reveal_action("reply_service_accept")
 	if not await click("reply_service_accept","CUSTOMER_ACTIVE"): return false
 	var accepted: Dictionary = host.session.snapshot()
@@ -441,7 +441,7 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not await actions([["alpha_next_day","NEXT_DAY"],["alpha_prepare_day","DAY_PREP"],["alpha_open","OPEN_IDLE"]]): return false
 	if not await serve_until("alpha_service_g04_return_d3"): return false
 	var before_return: Dictionary = host.session.snapshot()
-	if not check(visible_action("reply_service_deliver"),"actual return supports direct handover"): return false
+	if not await rx_reveal_terms("reply_service_deliver"): return false
 	if not await click("reply_service_deliver","CUSTOMER_EXIT"): return false
 	var delivered: Dictionary = host.session.snapshot()
 	if not check(host.sound.diagnostic_view().last_cue=="settlement" and visible_action("committed_feedback"),
@@ -753,7 +753,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	var price := host.find_child("rx_price_input",true,false) as LineEdit
 	var draft: String = price.text
 	if not await rx_press("rx_specimen"): return false
-	await reveal_action("rx_tool_"+observation)
+	if not await rx_choose_tool(observation): return false
 	if size.y==1080:
 		if not await drag_between(host.find_child("rx_tool_"+observation,true,false),host.find_child("rx_specimen",true,false)): return false
 	elif not await rx_press("rx_tool_"+observation): return false
@@ -761,8 +761,10 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if not check(inspected.revision==opening.revision+1 and inspected.wallets==opening.wallets
 		and inspected.ledger==opening.ledger and inspected.items==opening.items,"RX: one inspection command, no charge, movement or trade"): return false
 	if not await rx_press("rx_tool_"+observation) or not await rx_press("rx_compare"): return false
-	if not check(host.session.snapshot()==inspected and visible_action("rx_reference_0")
-		and visible_action("rx_reference_1") and visible_action("rx_reference_2") and visible_action("rx_reference_sample"),"RX: reopening an acquired fact and browsing guide are read-only"): return false
+	var grades := host.find_child("rx_grade_picker",true,false) as OptionButton
+	if not check(host.session.snapshot()==inspected and grades!=null and grades.item_count==3
+		and visible_action("rx_reference_family") and visible_action("rx_reference_sample"),"RX3: reopening an acquired fact and browsing three guide grades are read-only"): return false
+	await capture("rx3_main_reference_"+target+"_"+str(size.y)+"_"+host.counter_language,size)
 	if observation=="wear_detail":
 		if not check(visible_action("rx_observed_sample") and host.standing_actor.is_visible_in_tree()
 			and (host.find_child("rx_observed_sample",true,false) as Control).get_global_rect().end.x <
@@ -778,7 +780,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	var retained := host.find_child("rx_price_input",true,false) as LineEdit
 	if not check(retained!=null and retained.text==draft and visible_action("rx_specimen"),"RX: guide and price preserve the same draft and physical article"): return false
 	await counter_key(KEY_ESCAPE)
-	if not check(not visible_action("rx_reference_1") and visible_action("rx_evidence_"+observation)
+	if not check(not visible_action("rx_grade_picker") and visible_action("rx_evidence_"+observation)
 		and host.session.snapshot()==inspected,"RX: Escape folds the guide without changing the shared observation"): return false
 	if not await rx_press("rx_evidence_"+observation): return false
 	var attached: Dictionary = host.session.snapshot()
@@ -804,6 +806,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if not await rx_press("rx_use_quote") or not await rx_press("rx_make_offer"): return false
 	if not check(visible_action("rx_agreed_price") and host.session.snapshot().ledger==unaffordable.ledger,
 		"RX: agreement needs an explicit settlement"): return false
+	await capture("rx3_main_agreement_"+target+"_"+str(size.y),size)
 	if not await rx_press("rx_settle_trade") or not await click("alpha_ack_exit","OPEN_IDLE"): return false
 	var bought: Dictionary = host.session.snapshot()
 	if not check(bought.items[target].owner_id=="player" and bought.items[target].inventory=="player_stock"
@@ -812,6 +815,7 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if (not await click_navigation(host,"stockroom") or not await click_navigation(host,"stock_"+target)
 		or not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0")): return false
 	if not check(host.draft.result.ok and host.session.snapshot()==bought,"RX: stock placement preview has no game side effect"): return false
+	await capture("rx3_main_display_preview_"+target+"_"+str(size.y),size)
 	if not await click_navigation(host,"discard_draft"): return false
 	if not check(host.selected==target and host.session.snapshot()==bought,"RX: placement cancellation keeps the selected item and the original grid"): return false
 	if not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0") or not await click("confirm_work","OPEN_IDLE"): return false
@@ -833,6 +837,26 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 		and accounts.margin.VKC==int(payout.amounts.VKC)-int(payout.basis.VKC),
 		"RX: sale margin is separate from cash flow and uses the transferred basis"): return false
 	return await click("alpha_ack_exit","OPEN_IDLE")
+
+func rx_choose_tool(slot: String) -> bool:
+	var picker := host.find_child("rx_tool_choose",true,false) as OptionButton
+	if not check(picker!=null and picker.is_visible_in_tree(),"RX3 tool selector is usable"): return false
+	var ids: Array = picker.get_meta("slot_ids")
+	var index := ids.find(slot)
+	if not check(index>=0,"RX3 tool is authorized for the current face: "+slot): return false
+	if picker.selected!=index:
+		picker.select(index)
+		picker.item_selected.emit(index)
+		await frames()
+	return check(visible_action("rx_tool_"+slot),"RX3 displays the selected physical tool")
+
+func rx_reveal_terms(id: String) -> bool:
+	if visible_action(id): return true
+	if visible_action("rx_terms_tab") and not await rx_press("rx_terms_tab"): return false
+	for page: int in range(6):
+		if visible_action(id): return true
+		if not visible_action("rx_request_page") or not await rx_press("rx_request_page"): break
+	return check(false,"RX3 actual request action is reachable: "+id)
 
 func rx_press(id: String) -> bool:
 	await reveal_action(id)

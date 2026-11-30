@@ -7,6 +7,8 @@ const Street = preload("res://src/presentation/menu_street.gd")
 const Feedback = preload("res://src/presentation/commit_feedback.gd")
 const Locale = preload("res://src/presentation/localization_service.gd")
 const Shop = preload("res://scenes/app/b3_rx_shop.tscn")
+const PixelArt = preload("res://src/presentation/b3_rx3_art.gd")
+const RX3Layout = preload("res://src/presentation/b3_rx3_layout.gd")
 # A separately mounted compatibility title can keep the historical counter.
 @export var campaign_scene_override: PackedScene
 var save_directory_override := ""
@@ -39,11 +41,7 @@ func _ready() -> void:
 	_sound = Feedback.new()
 	_sound.configure_preferences(_prefs)
 	add_child(_sound)
-	_street = Street.new()
-	_street.name = "street_background"
-	add_child(_street)
-	_street.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_street.animated = _prefs.motion
+	_mount_backdrop()
 	_backing = ColorRect.new()
 	_backing.color = Color("#1b2022e3")
 	_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -89,6 +87,25 @@ func _ready() -> void:
 	print("ZT_MAIN_MENU_READY")
 	print("ZT_B3_CAMPAIGN_TITLE_READY")
 
+func _mount_backdrop() -> void:
+	if campaign_scene_override and campaign_scene_override.resource_path not in [
+		Shop.resource_path,"res://scenes/app/b3_rx2_shop.tscn"]:
+		_street = Street.new()
+		_street.name = "street_background"
+		add_child(_street)
+		_street.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_street.animated = _prefs.motion
+		return
+	var facade := TextureRect.new()
+	facade.name = "rx3_title_shop"
+	facade.texture = PixelArt.TITLE
+	facade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	facade.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	facade.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	facade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(facade)
+	facade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
 func _save_root() -> String:
 	return Slots.ROOT if save_directory_override.is_empty() else save_directory_override
 
@@ -96,11 +113,12 @@ func _exit_tree() -> void:
 	if _localized: _locale.shutdown()
 
 func _layout_title() -> void:
-	var left := maxf(24.0,size.x*0.075)
-	var top := maxf(24.0,size.y*0.070)
-	var width := maxf(1.0,minf(clampf(size.x*0.39,390.0,590.0),size.x-left-24.0))
-	var height := maxf(1.0,size.y-2.0*top)
-	_reading.position = Vector2(left,top)
+	var available := RX3Layout.safe_content(self)
+	var left := maxf(24.0,available.size.x*0.075)
+	var top := maxf(24.0,available.size.y*0.070)
+	var width := maxf(1.0,minf(clampf(available.size.x*0.39,390.0,590.0),available.size.x-left-24.0))
+	var height := maxf(1.0,available.size.y-2.0*top)
+	_reading.position = available.position+Vector2(left,top)
 	_reading.size = Vector2(width,height)
 	_backing.position = _reading.position-Vector2(18,12)
 	_backing.size = _reading.size+Vector2(36,24)
@@ -222,7 +240,7 @@ func _change_preference(key: String,value: Variant) -> void:
 	AudioServer.set_bus_mute(0,not _prefs.sound)
 	_sound.set_sound(_prefs.sound)
 	_sound.set_motion(_prefs.motion)
-	_street.animated = _prefs.motion
+	if is_instance_valid(_street): _street.animated = _prefs.motion
 	_build("settings")
 
 func _choose_slot(status: String) -> void:
