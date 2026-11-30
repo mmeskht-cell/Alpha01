@@ -809,8 +809,8 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if not check(bought.items[target].owner_id=="player" and bought.items[target].inventory=="player_stock"
 		and bought.ledger.size()==opening.ledger.size()+1,"RX: actual purchase of the inspected physical item"): return false
 
-	if not await click_navigation(host,"stockroom") or not await click_navigation(host,"stock_"+target)
-		or not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0"): return false
+	if (not await click_navigation(host,"stockroom") or not await click_navigation(host,"stock_"+target)
+		or not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0")): return false
 	if not check(host.draft.result.ok and host.session.snapshot()==bought,"RX: stock placement preview has no game side effect"): return false
 	if not await click_navigation(host,"discard_draft"): return false
 	if not check(host.selected==target and host.session.snapshot()==bought,"RX: placement cancellation keeps the selected item and the original grid"): return false
