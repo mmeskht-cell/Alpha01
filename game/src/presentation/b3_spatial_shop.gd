@@ -306,7 +306,7 @@ func open_drawer(which: String) -> void:
 	refresh()
 	if which!=previous_drawer and which in ["notes","ledger","item_history","news"]:
 		sound.local_page()
-		if which=="notes": _slide(motion_subjects.get("book"),Vector2(8,0),0.18)
+		if which=="notes": _slide(_motion_subject("book"),Vector2(8,0),0.18)
 
 func _layer(parent: Control) -> Control:
 	var layer := Control.new()
@@ -1069,7 +1069,7 @@ func _counter_papers(v: Dictionary,purposes: Array[String]) -> void:
 		papers_open = not papers_open
 		terms_page = 0
 		refresh()
-		if papers_open: _slide(motion_subjects.get("terms"),Vector2(0,8),0.16))
+		if papers_open: _slide(_motion_subject("terms"),Vector2(0,8),0.16))
 	PaperProp.ink_action(envelope,papers_open)
 	if not papers_open:
 		if _human_playtest_ux() and counter_step==CounterStep.PRESENTED:
@@ -1584,7 +1584,7 @@ func _appraisal_surface(a: Dictionary) -> void:
 		var toggle := _desk_action("lens",_counter_copy("표본 접기","Fold") if lens_open else _counter_copy("표본 보기","Show"),Rect2(36,394,119,44),func()->void:
 			lens_open = not lens_open
 			refresh()
-			_slide(motion_subjects.get("sample"),Vector2(0,5),0.14))
+			_slide(_motion_subject("sample"),Vector2(0,5),0.14))
 		toggle.flat = true
 		toggle.autowrap_mode = TextServer.AUTOWRAP_OFF
 		toggle.size = Vector2(119,44)
@@ -3731,6 +3731,12 @@ func _return_to_title() -> void:
 	if is_inside_tree():
 		get_tree().change_scene_to_node(_title_destination())
 
+# The RX counter can redraw local controls between committed commands.
+# Never cast or pass a freed Object from the cached presentation dictionary.
+func _motion_subject(key: String) -> Control:
+	var node: Variant = motion_subjects.get(key)
+	return node as Control if is_instance_valid(node) and node is Control else null
+
 func _slide(node: Control, offset: Vector2, duration: float) -> void:
 	if reduce_motion or not is_instance_valid(node): return
 	var previous: Tween
@@ -3813,9 +3819,9 @@ func _request_transfer_texture(kind: String,payload: Dictionary,view: Dictionary
 func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2D,previous_item: Texture2D) -> void:
 	if reduce_motion: return
 	match kind:
-		"alpha_next_customer": _slide(motion_subjects.get("actor"),Vector2(-42,0),0.42)
-		"alpha_ack_entry": _slide(motion_subjects.get("item"),Vector2(0,-19),0.19)
-		"alpha_inspect": _slide(motion_subjects.get("observation"),Vector2(12,5),0.17)
+		"alpha_next_customer": _slide(_motion_subject("actor"),Vector2(-42,0),0.42)
+		"alpha_ack_entry": _slide(_motion_subject("item"),Vector2(0,-19),0.19)
+		"alpha_inspect": _slide(_motion_subject("observation"),Vector2(12,5),0.17)
 		"alpha_service_accept","alpha_service_deliver","alpha_service_return_unpaid","alpha_commission_deliver":
 			if _human_playtest_ux() and previous_item:
 				var handed := pic(previous_item,492,350,290,124)
@@ -3824,11 +3830,11 @@ func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2
 				transfer.tween_property(handed,"position:y",435.0 if kind=="alpha_service_accept" else 295.0,0.28)
 				transfer.tween_property(handed,"modulate:a",0.0,0.28)
 				transfer.chain().tween_callback(handed.queue_free)
-			_accent_commit(motion_subjects.get("terms"))
+			_accent_commit(_motion_subject("terms"))
 		"alpha_contract_accept","alpha_contract_pay","alpha_contract_extend","alpha_commission_accept","alpha_commission_reserve","alpha_fx_trade","week_pledge","week_redeem","week_extend":
-			_accent_commit(motion_subjects.get("terms"))
-		"alpha_card_toggle": _accent_commit(motion_subjects.get("card_"+str(payload.get("slot",""))))
-		"alpha_price_offer","alpha_claim_challenge": _slide(motion_subjects.get("actor"),Vector2(4,0),0.18)
+			_accent_commit(_motion_subject("terms"))
+		"alpha_card_toggle": _accent_commit(_motion_subject("card_"+str(payload.get("slot",""))))
+		"alpha_price_offer","alpha_claim_challenge": _slide(_motion_subject("actor"),Vector2(4,0),0.18)
 		"alpha_ack_exit":
 			if previous_actor:
 				var original_pose: bool = r2_room_active
@@ -3850,11 +3856,11 @@ func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2
 				transfer.tween_property(handed,"position:y",destination_y,0.28)
 				transfer.tween_property(handed,"modulate:a",0.0,0.28)
 				transfer.chain().tween_callback(handed.queue_free)
-			_slide(motion_subjects.get("receipt"),Vector2(17,7),0.22)
+			_slide(_motion_subject("receipt"),Vector2(17,7),0.22)
 		"spatial_attach","spatial_detach","alpha_service_repair","spatial_restore_item":
-			_slide(motion_subjects.get("work"),Vector2(8,0),0.30)
-			if kind=="spatial_detach": _accent_commit(motion_subjects.get("stock_"+str(payload.get("child_id",""))))
-		"spatial_move","alpha_display","alpha_withdraw_display": _accent_commit(motion_subjects.get("stock_"+str(payload.get("item_id",selected))))
+			_slide(_motion_subject("work"),Vector2(8,0),0.30)
+			if kind=="spatial_detach": _accent_commit(_motion_subject("stock_"+str(payload.get("child_id",""))))
+		"spatial_move","alpha_display","alpha_withdraw_display": _accent_commit(_motion_subject("stock_"+str(payload.get("item_id",selected))))
 		"alpha_open","alpha_close","alpha_settle","alpha_next_day","alpha_prepare_day":
 			var shade := paper(0,0,1280,720,Color("#26211e3c"))
 			shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3886,8 +3892,8 @@ func _committed_caption(kind: String,cash_moved: bool) -> String:
 
 func _submit(kind: String,payload: Dictionary={}) -> void:
 	if _blocked or _leaving_title or session == null: return
-	var portrait := motion_subjects.get("actor") as TextureRect
-	var item := motion_subjects.get("item") as TextureRect
+	var portrait := _motion_subject("actor") as TextureRect
+	var item := _motion_subject("item") as TextureRect
 	var previous_actor := portrait.texture if portrait else null
 	var previous_item := item.texture if item else null
 	var prior: Dictionary = session.snapshot()
@@ -3928,7 +3934,7 @@ func _submit(kind: String,payload: Dictionary={}) -> void:
 	mounting = feedback
 	_committed_motion(kind,payload,previous_actor,previous_item)
 	mounting = interaction
-	if not reduce_motion: _accent_commit(motion_subjects.get("result"))
+	if not reduce_motion: _accent_commit(_motion_subject("result"))
 
 func _sync_feedback_phase() -> void:
 	sound.set_phase("workshop" if session.alpha_view().phase=="EVENING_WORK" else "shop")

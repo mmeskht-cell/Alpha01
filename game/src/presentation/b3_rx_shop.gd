@@ -46,6 +46,16 @@ func _counter(v: Dictionary) -> void:
 		var card := rx_counter.find_child("rx_evidence_"+slot,true,false) as Control
 		if card: motion_subjects["card_"+slot] = card
 
+# A local lens/book/price redraw replaces the actual image without a session
+# refresh. Resolve it live so the next command retains the real transfer art.
+func _motion_subject(key: String) -> Control:
+	if _rx_mounted and is_instance_valid(rx_counter):
+		if key=="item":
+			return rx_counter.article_image if is_instance_valid(rx_counter.article_image) else null
+		if key=="observation":
+			return rx_counter.sample_image if is_instance_valid(rx_counter.sample_image) else null
+	return super._motion_subject(key)
+
 func _day_statement(v: Dictionary) -> void:
 	var receipt := RXDayReceipt.project(session.snapshot(),int(v.day))
 	var heading := _counter_copy("오늘의 영업 전표","Today's shop receipt")
