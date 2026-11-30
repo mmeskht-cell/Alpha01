@@ -1,5 +1,6 @@
 extends RefCounted
 ## Opt-in B1 date/phase authority. Does not mint funds, items, time or contracts.
+const RX2 = preload("res://src/domain/b3_rx2_policy.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
 const Contract = preload("res://src/domain/alpha_dated_contract.gd")
 const Cards = preload("res://src/domain/alpha_card_trade.gd")
@@ -17,7 +18,7 @@ const BatteryMarket = preload("res://src/domain/b3_f2_market.gd")
 const F3Trial = preload("res://src/domain/b3_f3_composite_trial.gd")
 const CivilianSupply = preload("res://src/domain/b3_civilian_supply.gd")
 const IntegratedCatalog = preload("res://src/domain/b3_integrated_catalog.gd")
-const ACTIONS: Array = ["alpha_reprice_display", "alpha_open", "alpha_next_customer", "alpha_ack_entry", "alpha_finish_customer", "alpha_ack_exit", "alpha_close", "alpha_settle", "alpha_next_day", "alpha_prepare_day", "alpha_exchange_contact", "alpha_display", "alpha_withdraw_display", "alpha_trade", "alpha_contract_accept", "alpha_contract_decline", "alpha_contract_pay", "alpha_contract_extend", "alpha_inspect", "alpha_card_toggle", "alpha_price_offer", "alpha_hypothesis", "alpha_statement_retract", "alpha_statement_reaffirm", "alpha_claim_challenge", "alpha_commission_accept", "alpha_commission_decline", "alpha_commission_reserve", "alpha_commission_cancel", "alpha_commission_deliver", "alpha_service_accept", "alpha_service_decline", "alpha_service_repair", "alpha_service_deliver", "alpha_service_return_unpaid", "alpha_fx_trade", "alpha_salvage_dispatch", "alpha_salvage_cancel","week_pledge","week_redeem","week_extend","spatial_move","spatial_restore_item","spatial_attach","spatial_detach","spatial_discard","alpha_composite_consent"]
+const ACTIONS: Array = ["alpha_reprice_display", "alpha_open", "alpha_next_customer", "alpha_ack_entry", "alpha_finish_customer", "alpha_ack_exit", "alpha_close", "alpha_settle", "alpha_next_day", "alpha_prepare_day", "alpha_exchange_contact", "alpha_display", "alpha_withdraw_display", "alpha_trade", "alpha_contract_accept", "alpha_contract_decline", "alpha_contract_pay", "alpha_contract_extend", "alpha_inspect", "alpha_card_toggle", "alpha_price_offer", "alpha_hypothesis", "alpha_statement_retract", "alpha_statement_reaffirm", "alpha_claim_challenge", "alpha_commission_accept", "alpha_commission_decline", "alpha_commission_reserve", "alpha_commission_cancel", "alpha_commission_deliver", "alpha_service_accept", "alpha_service_decline", "alpha_service_repair", "alpha_service_deliver", "alpha_service_return_unpaid", "alpha_fx_trade", "alpha_salvage_dispatch", "alpha_salvage_cancel","week_pledge","week_redeem","week_extend","spatial_move","spatial_restore_item","spatial_attach","spatial_detach","spatial_discard","alpha_composite_consent","alpha_rx2_accept_counter","alpha_rx2_select_item"]
 const PHASES: Array = ["DAY_PREP", "OPEN_IDLE", "CUSTOMER_ENTER", "CUSTOMER_ACTIVE", "CUSTOMER_EXIT", "CLOSE_SETTLE", "EVENING_WORK", "NEXT_DAY", "COMPLETE"]
 
 static func profile_valid(profile: Variant, state: Dictionary) -> bool:
@@ -45,6 +46,9 @@ static func profile_valid(profile: Variant, state: Dictionary) -> bool:
 	if profile is Dictionary and profile.has("integrated_catalog"):
 		if not IntegratedCatalog.seed_valid(state,profile): return false
 		keys.append("integrated_catalog")
+	if profile is Dictionary and profile.has("rx_policy"):
+		if not RX2.source_valid(profile): return false
+		keys.append("rx_policy")
 	if profile is Dictionary and profile.has("visit_plan_policy"):
 		if not Rules.integer(profile.visit_plan_policy,2,3) or not IntegratedCatalog.enabled(profile) or not profile.has("visit_random"):
 			return false
@@ -161,6 +165,7 @@ static func seed(state: Dictionary, profile: Dictionary) -> Dictionary:
 		next.alpha_shop["contracts"] = Contract.seed(profile)
 	if profile.has("appraisal_id"):
 		next.alpha_shop["appraisal"] = Cards.seed()
+		if RX2.enabled(profile): next.alpha_shop.appraisal["rx2_shelf_adjustments"] = {}
 	if profile.has("commission_profile_id"):
 		next.alpha_shop["commissions"] = Commission.seed(str(profile.commission_profile_id))
 	if profile.has("service_profile_id"):
@@ -183,7 +188,14 @@ static func admission_reason(state: Dictionary, visit_id: String, allow_same_day
 	var a: Dictionary = state.alpha_shop
 	if visit_id == "tool_buy" and a.get("outbound", {}).get("tool_search", {}).get("status") == "empty":
 		return "outbound_empty"
-	if a.has("week_pawn") and state.visits.has(visit_id) and visit_id not in a.profile.visit_random.locked_ids:
+	var buyer_need := RX2.shelf_visit(state,visit_id)
+	if buyer_need:
+		var selectable := RX2.shelf_options(state,visit_id,_rx2_market(state,visit_id))
+		if selectable.is_empty():
+			var wanted := IntegratedCatalog.visit_item(a.profile,visit_id)
+			if not allow_same_day_supply or a.phase!="DAY_PREP" or not _same_day_supply(state,wanted):
+				return "market_unavailable"
+	if not buyer_need and a.has("week_pawn") and state.visits.has(visit_id) and visit_id not in a.profile.visit_random.locked_ids:
 		var visit: Dictionary = state.visits[visit_id]
 		# Appointments/service visits may trade an encumbered object under their
 		# own authority. Ordinary merchandise has to have a real free root.
@@ -210,7 +222,7 @@ static func admission_reason(state: Dictionary, visit_id: String, allow_same_day
 	if a.has("commissions") and not Commission.scheduled(state,visit_id): return "commission_unavailable"
 	if a.has("services") and not ServiceCustody.scheduled(state,visit_id): return "service_unavailable"
 	if not B3Interest.eligible(state,visit_id): return "buyer_interest_unavailable"
-	if not BatteryMarket.eligible(state,visit_id): return "market_unavailable"
+	if not buyer_need and not BatteryMarket.eligible(state,visit_id): return "market_unavailable"
 	return ""
 
 static func _same_day_supply(state: Dictionary, item_id: String) -> bool:
@@ -476,7 +488,23 @@ static func trade_gate(state: Dictionary, p: Dictionary) -> String:
 			return "alpha_trade_not_displayed"
 	elif visit.seller != row.actor_id or visit.buyer != "player" or item.inventory == "storefront_grid" or p.inventory != "player_stock":
 		return "alpha_trade_purchase_terms"
+	var trade := {"visit_id":p.visit_id,"item_id":p.item_id,"visit":visit,"item":item}
+	if RX2.eligible(state,trade) and p.currency in ["VKC","USD"] and Rules.integer(p.amount,1):
+		if int(p.amount)>RX2.spendable(state,visit,_rx2_market(state,p.visit_id),p.currency):
+			return "insufficient_funds"
 	return ""
+
+static func _rx2_market(state: Dictionary,visit_id: String) -> Dictionary:
+	var shop: Dictionary = state.alpha_shop
+	if not RX2.enabled(shop.profile): return {}
+	var visit: Dictionary = state.visits.get(visit_id,{})
+	var family := IntegratedCatalog.visit_item(shop.profile,visit_id)
+	if visit.is_empty() or family.is_empty(): return {}
+	var actor := str(visit.seller if visit.buyer=="player" else visit.buyer)
+	var prior := BatteryMarket.prior_terms(shop,actor)
+	var market := IntegratedCatalog.market_key(shop.profile,family)
+	return {"prior":prior,"shortage":BatteryMarket.market_shortage(shop.profile,market,int(shop.day)),
+		"reserve":IntegratedCatalog.BUYER_RESERVE+(5 if prior<0 else 0)}
 
 static func after_trade(state: Dictionary, p: Dictionary) -> void:
 	var a: Dictionary = state.alpha_shop
@@ -512,10 +540,16 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 		if terms.is_empty() or not can_contact(a, terms.actor_id):
 			return "salvage_no_agreement"
 		return Salvage.apply(state, str(p.request_id), terms, command)
+	if kind=="alpha_rx2_select_item":
+		if a.phase!="CUSTOMER_ACTIVE" or not RX2.shelf_visit(state,str(a.active)) or a.appraisal.visits.has(a.active):
+			return "alpha_rx2_shelf_locked"
+		if not Rules.keys(p,["item_id"]) or not Rules.identifier(p.item_id): return "alpha_rx2_shelf_shape"
+		if state.visits[a.active].prices.has(p.item_id): return "alpha_rx2_shelf_unchanged"
+		return RX2.choose_shelf(state,str(a.active),_rx2_market(state,str(a.active)),p.item_id)
 	if kind in Contract.ACTIONS:
 		return Contract.apply(state, command) if a.has("contracts") else "alpha_contract_unavailable"
 	if kind in Cards.ACTIONS:
-		return Cards.apply(state, command) if a.has("appraisal") else "alpha_appraisal_unavailable"
+		return Cards.apply(state,command,_rx2_market(state,str(a.active))) if a.has("appraisal") else "alpha_appraisal_unavailable"
 	if kind in Commission.ACTIONS:
 		return Commission.apply(state, command) if a.has("commissions") else "alpha_commission_unavailable"
 	if kind in ServiceCustody.ACTIONS:
@@ -549,6 +583,9 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 		"alpha_ack_entry":
 			if a.phase != "CUSTOMER_ENTER":
 				return "alpha_phase"
+			if RX2.shelf_visit(state,str(a.active)):
+				var choice := RX2.open_shelf(state,str(a.active),_rx2_market(state,str(a.active)))
+				if not choice.is_empty(): return choice
 			a.phase = "CUSTOMER_ACTIVE"
 			if a.has("contracts"):
 				Contract.on_entry(state, command.action_id)
@@ -688,6 +725,12 @@ static func view(state: Dictionary) -> Dictionary:
 		if F3Trial.enabled(a.profile) and a.phase=="CUSTOMER_ACTIVE" and a.active==F3Trial.SELL and not result.appraisal.is_empty():
 			result["customer_bid_vkc"]=int(state.visits[a.active].prices[F3Trial.ROOT].VKC)
 		result["currency_terms"] = B3Currency.view(state)
+	var experimental: Dictionary = result.appraisal.get("rx2_quote",{})
+	if not experimental.is_empty():
+		result["customer_ask_vkc" if result.appraisal.we_buy else "customer_bid_vkc"] = int(experimental.amount)
+		if RX2.shelf_visit(state,str(a.active)) and not a.appraisal.visits.has(a.active):
+			result["rx2_shelf_items"] = RX2.shelf_options(state,str(a.active),_rx2_market(state,str(a.active)))
+			result["rx2_need"] = IntegratedCatalog.market_key(a.profile,IntegratedCatalog.visit_item(a.profile,a.active))
 	if a.has("random_visits"):
 		# Daily target is internal planning metadata, not guaranteed attendance.
 		result["random_visits"] = {"planned": a.random_visits.plan.size() if int(a.random_visits.day) == int(a.day) else 0,

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "edition": "port-bulletin-early-nov",
+  "currency": "VKC",
+  "rows": {
+    "food_01_sardines": [[5, 12], [8, 17], "intact_packaging"],
+    "food_02_canned_meat": [[8, 18], [12, 25], "intact_packaging"],
+    "food_03_hardtack": [[3, 9], [6, 15], "intact_packaging"],
+    "food_04_canned_beans": [[5, 13], [8, 19], "intact_packaging"],
+    "food_05_oats": [[4, 11], [7, 18], "intact_packaging"],
+    "food_06_pasta": [[5, 13], [8, 19], "intact_packaging"],
+    "food_07_instant_soup": [[4, 10], [6, 17], "intact_packaging"],
+    "food_08_pickled_vegetables": [[6, 16], [10, 24], "intact_packaging"],
+    "food_09_milk_powder": [[11, 29], [17, 39], "intact_packaging"],
+    "food_10_instant_coffee": [[12, 32], [19, 46], "intact_packaging"],
+    "medical_01_field_bandage": [[4, 11], [8, 17], "intact_packaging"],
+    "medical_02_first_aid_kit": [[13, 35], [21, 48], "intact_packaging"],
+    "medical_03_painkillers": [[6, 19], [10, 28], "intact_packaging"],
+    "medical_04_antiseptic": [[5, 17], [9, 24], "intact_packaging"],
+    "medical_05_syringe_kit": [[8, 24], [12, 32], "intact_packaging"],
+    "medical_07_matches": [[3, 9], [5, 14], "intact_packaging"],
+    "medical_08_candles": [[4, 13], [7, 19], "intact_packaging"],
+    "medical_09_tooth_powder": [[3, 10], [5, 16], "intact_packaging"],
+    "medical_10_water_tablets": [[7, 22], [11, 31], "intact_packaging"],
+    "utility_02_flashlight": [[13, 33], [22, 48], "observed_working"],
+    "utility_04_power_bank": [[16, 36], [26, 55], "observed_working"],
+    "utility_06_pliers": [[8, 22], [13, 31], "usable"],
+    "utility_07_electrical_tape": [[3, 11], [6, 18], "intact_packaging"],
+    "utility_09_recorder": [[16, 44], [29, 68], "observed_working"],
+    "portable_radio": [[68, 156], [105, 215], "observed_working"],
+    "fictional_watch_p2": [[49, 112], [72, 159], "observed_working"]
+  }
+}

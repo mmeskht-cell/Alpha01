@@ -197,13 +197,14 @@ func _rx_appraisal(model: Dictionary, a: Dictionary) -> void:
 				caption = _counter_copy("이전 표면 관찰","Earlier surface observation")
 			elif image==null:
 				caption = _counter_copy("표면 관찰 이미지가 없습니다.","No image is available for this surface.")
-		var fact := {"caption":caption,"short_caption":title,"texture":image,"selected":card.selected,"public":card.public_active}
+		var fact := {"caption":caption,"short_caption":title,"texture":image,"selected":card.selected,"public":card.public_active,"reobserve":card.get("reobserve",false)}
 		if card.public_active:
 			fact.retract = _rx_action("alpha_statement_retract",_counter_copy("공개한 근거 철회","Withdraw statement"),{"slot":slot},"rx_retract_"+slot)
 		elif card.ever_disclosed:
 			fact.reaffirm = _rx_action("alpha_statement_reaffirm",_counter_copy("이 근거 다시 제시","Reaffirm statement"),{"slot":slot},"rx_reaffirm_"+slot)
 		model.observations[slot] = fact
-		rows.append({"slot":slot,"caption":title,"back":card.get("surface_side","front")=="back","acquired":true})
+		if not rows.any(func(tool:Dictionary)->bool:return tool.slot==slot):
+			rows.append({"slot":slot,"caption":title,"back":card.get("surface_side","front")=="back","acquired":true})
 		# Reference follows independently acquired identity, never the hidden model.
 		if slot=="identity":
 			model.reference_models.append(_rx_public_model(str(card.value)))

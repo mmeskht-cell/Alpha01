@@ -141,10 +141,13 @@ func _button(id: String,label: String,action: Callable,disabled: bool=false,prim
 	button.add_theme_color_override("font_disabled_color",Color("#b9afa0"))
 	return button
 
+func _inspect_slot(index: int) -> Dictionary:
+	return Slots.inspect(_save_root(),index)
+
 func _read_slots() -> void:
 	_slots.clear()
 	for i: int in range(Slots.COUNT):
-		_slots.append(Slots.inspect(_save_root(),i))
+		_slots.append(_inspect_slot(i))
 
 func _slot_with(status: String) -> int:
 	var result := -1
@@ -234,7 +237,7 @@ func _choose_slot(status: String) -> void:
 func _launch(index: int,new_game: bool) -> void:
 	if _leaving: return
 	var expected := "empty" if new_game else "valid"
-	if Slots.inspect(_save_root(),index).status!=expected:
+	if _inspect_slot(index).status!=expected:
 		_read_slots()
 		_build(_page)
 		_status.text = _label("blocked")

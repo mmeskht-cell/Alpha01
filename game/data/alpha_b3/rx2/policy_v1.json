@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "default_flex_pct": 5,
+  "max_flex_pct": 15,
+  "urgency_pct": 5,
+  "relationship_pct": 5,
+  "evidence_pct": 5,
+  "band_min_pct": 75,
+  "band_max_pct": 125,
+  "reply_distance_pct": 25,
+  "max_offers": 3
+}

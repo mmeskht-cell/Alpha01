@@ -1,17 +1,29 @@
 extends RefCounted
 ## Authored visual surface profiles are additive presentation facts.
 ## Never derive material from a legacy pattern, model, hypothesis or seed.
+const RX2 = preload("res://src/domain/b3_rx2_surfaces.gd")
+const Policy = preload("res://src/domain/b3_rx2_policy.gd")
 const Catalog = preload("res://src/domain/b3_integrated_catalog.gd")
 const PATH := "res://data/alpha_b3/surface_profiles_v1.json"
 const FAMILIES := ["metal","plastic","paper","fabric","glass"]
 const SLOTS := ["material_detail","wear_detail","display_damage_detail"]
 
-static func current_fact(slot: String, fact: Dictionary, item: Dictionary) -> bool:
+static func current_fact(slot: String, fact: Dictionary, item: Dictionary,profile: Dictionary={}) -> bool:
+	if Policy.enabled(profile):
+		return slot in SLOTS and RX2.current(slot,fact,item)
 	return slot in SLOTS and fact.get("slot")==slot and fact.get("kind")=="fact" \
 		and fact.has("version") and fact.get("version")==item.get("field_versions")
 
 static func project(item_id: String,item: Dictionary,observed: Dictionary,profile: Dictionary={}) -> Dictionary:
 	if observed.is_empty(): return {}
+	var experimental := RX2.surface(profile,item_id,item)
+	if not experimental.is_empty():
+		var result := {}
+		for slot: String in RX2.readings(experimental):
+			var fact: Dictionary = observed.get(slot,{})
+			if current_fact(slot,fact,item,profile):
+				result[slot] = {"family":experimental.family,"target":experimental.target}
+		return result
 	var row := Catalog.specimen(profile,item_id,item)
 	if not row.is_empty():
 		var fact: Dictionary = observed.get("wear_detail",{})
@@ -21,9 +33,9 @@ static func project(item_id: String,item: Dictionary,observed: Dictionary,profil
 	var document: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if not document is Dictionary or document.get("version")!=1:
 		return {}
-	return from_document(document,item_id,item,observed)
+	return from_document(document,item_id,item,observed,profile)
 
-static func from_document(document: Dictionary,item_id: String,item: Dictionary,observed: Dictionary) -> Dictionary:
+static func from_document(document: Dictionary,item_id: String,item: Dictionary,observed: Dictionary,policy: Dictionary={}) -> Dictionary:
 	var specimen: Dictionary = document.get("specimens",{}).get(item_id,{})
 	if specimen.is_empty() or specimen.get("def_id")!=item.get("def_id") or specimen.get("provenance")!=item.get("provenance_id"):
 		return {}
@@ -31,7 +43,7 @@ static func from_document(document: Dictionary,item_id: String,item: Dictionary,
 	for slot: String in SLOTS:
 		var fact: Dictionary = observed.get(slot,{})
 		var profile: Dictionary = specimen.get("surfaces",{}).get(slot,{})
-		if profile.is_empty() or not current_fact(slot,fact,item):
+		if profile.is_empty() or not current_fact(slot,fact,item,policy):
 			continue
 		var expected: Variant = profile.get("expected")
 		var value: Variant = fact.get("value")
@@ -49,6 +61,8 @@ static func from_document(document: Dictionary,item_id: String,item: Dictionary,
 static func authored_readings(profile: Dictionary,item_id: String,item: Dictionary) -> Dictionary:
 	if not profile.has("spatial_opening") or profile.get("week_proposal")!="first_week_proposal_1":
 		return {}
+	var experimental := RX2.surface(profile,item_id,item)
+	if not experimental.is_empty(): return RX2.readings(experimental)
 	var catalog_row := Catalog.specimen(profile,item_id,item)
 	if not catalog_row.is_empty():
 		if catalog_row.family not in FAMILIES: return {}

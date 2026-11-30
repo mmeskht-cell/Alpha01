@@ -14,25 +14,25 @@ static func directory(root: String,index: int) -> String:
 static func preferences_path(root: String) -> String:
 	return root.path_join("ui_preferences.json")
 
-static func inspect(root: String,index: int) -> Dictionary:
+static func inspect(root: String,index: int,key: String=KEY, factory: Callable=Callable()) -> Dictionary:
 	var location := directory(root,index)
 	var stamp := 0
-	var occupied := FileAccess.file_exists(location.path_join(KEY+".registry.active"))
+	var occupied := FileAccess.file_exists(location.path_join(key+".registry.active"))
 	for generation: String in ["a","b"]:
-		var path := location.path_join(KEY+"."+generation+".json")
+		var path := location.path_join(key+"."+generation+".json")
 		if FileAccess.file_exists(path):
 			occupied = true
 			stamp = maxi(stamp,int(FileAccess.get_modified_time(path)))
 	if not occupied:
 		return {"status":"empty","stamp":0}
-	var selected := Seeds.select_seed(location,KEY)
+	var selected := Seeds.select_seed(location,key)
 	if not selected.get("ok",false) or selected.new:
 		return {"status":"damaged","stamp":stamp}
-	var source := Campaign.content(int(selected.seed),int(selected.get("campaign_version",1)))
+	var source: Dictionary = factory.call(int(selected.seed)) if factory.is_valid() else Campaign.content(int(selected.seed),int(selected.get("campaign_version",1)))
 	var session := Session.new()
 	if source.is_empty() or not session.initialize(source.defs,source.state,false,false,{},source.alpha_profile):
 		return {"status":"damaged","stamp":stamp}
-	var loaded: Dictionary = Repo.new(location).load_session(session,KEY,true)
+	var loaded: Dictionary = Repo.new(location).load_session(session,key,true)
 	if not loaded.get("ok",false):
 		return {"status":"damaged","stamp":stamp}
 	var snapshot: Dictionary = session.snapshot()

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "specimens": {
+    "EL06": [
+      "demo_electronics",
+      "plastic",
+      "outer_case",
+      41,
+      "demo_EL06"
+    ],
+    "W001": [
+      "demo_service_10",
+      "plastic",
+      "outer_case",
+      38,
+      "demo_W001"
+    ],
+    "W002S": [
+      "demo_service_10",
+      "plastic",
+      "outer_case",
+      29,
+      "demo_W002S"
+    ],
+    "W003S": [
+      "demo_service_10",
+      "plastic",
+      "outer_case",
+      57,
+      "demo_W003S"
+    ],
+    "W004S": [
+      "demo_service_5",
+      "plastic",
+      "outer_case",
+      21,
+      "demo_W004S"
+    ],
+    "W005S": [
+      "demo_service_5",
+      "plastic",
+      "outer_case",
+      45,
+      "demo_W005S"
+    ],
+    "W006S": [
+      "demo_service_5",
+      "plastic",
+      "outer_case",
+      52,
+      "demo_W006S"
+    ],
+    "W007S": [
+      "demo_service_5",
+      "plastic",
+      "outer_case",
+      32,
+      "demo_W007S"
+    ],
+    "F3R01_A": [
+      "f3_module_a",
+      "plastic",
+      "component_shell",
+      24,
+      "f3_origin_F3R01_A"
+    ],
+    "F3R01_B": [
+      "f3_module_b",
+      "metal",
+      "component_shell",
+      47,
+      "f3_origin_F3R01_B"
+    ],
+    "F3S01": [
+      "f3_module_b",
+      "metal",
+      "component_shell",
+      19,
+      "f3_spare_01"
+    ],
+    "F3R01": [
+      "f3_receiver_v1",
+      "plastic",
+      "outer_housing",
+      53,
+      "f3_receiver_01"
+    ],
+    "GE03": [
+      "fictional_gear",
+      "plastic",
+      "outer_case",
+      31,
+      "demo_GE03"
+    ]
+  }
+}

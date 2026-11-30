@@ -19,6 +19,8 @@ var _back_face := false
 var _material := "metal"
 var _model_id := ""
 var _model_sheet: Dictionary
+var _estimates: Dictionary = {}
+var _history_filter := ""
 var _variant := 0
 var _reference_grade := 1
 var _detail := ""
@@ -73,6 +75,7 @@ func bind(view: Dictionary) -> void:
 		_price = str(quote.amount) if not quote.is_empty() and quote.currency==view.currency else ""
 		_model_id = ""
 		_model_sheet = {}
+		_estimates.clear()
 		_opening_scroll = true
 	_view = view
 	_draw()
@@ -296,7 +299,7 @@ func _draw_observation(parent: Control, observed: Dictionary, extent: float=225)
 		sample_image = _texture(parent,observed.texture,extent)
 		sample_image.name = "rx_observed_sample"
 	_label(parent,"rx_observation",str(observed.caption),15,true)
-	if _view.accepted.is_empty():
+	if _view.accepted.is_empty() and not observed.get("reobserve",false):
 		var label := _copy("근거로 제시","Use as evidence")
 		if observed.get("selected",false): label = _copy("제안에 첨부됨 · 빼기","Attached · Remove")
 		if observed.get("public",false): label = _copy("공개한 근거","Shared evidence")
@@ -390,9 +393,30 @@ func _draw_model_index() -> void:
 	else:
 		_label(_inspection,"rx_model_image_missing",_copy("참고 그림이 없습니다.","No reference image."))
 	if not str(_model_sheet.description).is_empty(): _label(_inspection,"rx_model_description",str(_model_sheet.description))
+	if _model_sheet.has("historical"):
+		var conditions := ["","serviceable","inoperable","exterior_minimal","exterior_moderate","exterior_severe"]
+		var filters := [_copy("전체 체결","All trades"),_copy("작동 확인","Observed working"),_copy("작동 이상","Observed fault"),
+			_copy("외관 경미 판단","Judged light wear"),_copy("외관 보통 판단","Judged medium wear"),_copy("외관 심함 판단","Judged heavy wear")]
+		_picker(_inspection,"rx_history_filter",conditions,filters,_history_filter,func(value:String)->void:
+			_history_filter = value
+			_draw())
+		_label(_inspection,"rx_actual_samples",str(_model_sheet.historical.get(_history_filter,"")))
+	if _view.get("rx2_estimate",false):
+		var estimate := LineEdit.new()
+		estimate.name = "rx_estimate_input"
+		estimate.text = str(_estimates.get(_model_id,""))
+		estimate.placeholder_text = _copy("내 추정가 · ","My estimate · ")+str(_view.currency)
+		estimate.max_length = MAX_PRICE_DIGITS
+		estimate.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		estimate.custom_minimum_size.y = 48
+		estimate.add_theme_font_size_override("font_size",_points(15))
+		var model := _model_id
+		estimate.text_changed.connect(func(value:String)->void: _estimates[model] = value)
+		_inspection.add_child(estimate)
 
 func _choose_model(value: String) -> void:
 	_model_id = value
+	_history_filter = ""
 	if _model_id.is_empty():
 		show_model({})
 	else:
@@ -421,6 +445,15 @@ func _draw_slip() -> void:
 	_dialogue_desk.anchor_bottom = 0.43 if has_trade else 0.945
 	_label(_dialogue,"rx_speaker",str(_view.speaker),19,true)
 	_label(_dialogue,"rx_dialogue",str(_view.dialogue),16)
+	var shelf: Array = _view.get("rx2_shelf",[])
+	if shelf.size()>1:
+		var ids: Array = []
+		var names: Array = []
+		for option: Dictionary in shelf:
+			ids.append(option.id)
+			names.append(option.name)
+		_picker(_dialogue,"rx_shelf_choice",ids,names,str(_view.item),func(id:String)->void:
+			if id!=_view.item: _emit("alpha_rx2_select_item",{"item_id":id}))
 	if not str(_view.notice).is_empty():
 		_label(_offer if has_trade else _dialogue,"rx_notice",str(_view.notice),15,true)
 	for request: Dictionary in _view.requests:
@@ -449,7 +482,11 @@ func _draw_offer() -> void:
 		_button(_offer,"rx_settle_trade",_copy("이 값에 거래하기","Settle this trade"),_emit.bind("settle",{}))
 		return
 	var last: Dictionary = _view.last_offer
-	if not last.is_empty():
+	if last.get("response")=="countered":
+		_label(_offer,"rx_offer_status",_copy("손님의 역제안 · %d %s","Customer counter · %d %s")%[last.counter_amount,last.currency],15,true)
+		_button(_offer,"rx_accept_counter",_copy("이 역제안 받기","Accept counteroffer"),
+			_emit.bind("alpha_rx2_accept_counter",{"offer_action_id":last.offer_action_id}))
+	elif not last.is_empty():
 		var response := _copy("거절","Declined") if last.response=="declined" else _copy("제안","Offered")
 		_label(_offer,"rx_offer_status","%d %s  ·  %s"%[last.amount,last.currency,response],15,true)
 	var entry := _row(_offer)
@@ -514,14 +551,14 @@ func _inspect(slot: String) -> void:
 	if not _tool_on_face(slot): return
 	_slot = slot
 	_inspecting = true
-	if _view.observations.has(slot):
+	if _view.observations.has(slot) and (not _view.observations[slot].get("reobserve",false) or not _view.accepted.is_empty()):
 		_draw()
 	elif _view.accepted.is_empty():
 		_emit("alpha_inspect",{"slot":slot})
 
 func _toggle_evidence(slot: String) -> void:
 	var fact: Dictionary = _view.observations.get(slot,{})
-	if _view.accepted.is_empty() and not fact.is_empty() and not fact.get("public",false):
+	if _view.accepted.is_empty() and not fact.is_empty() and not fact.get("public",false) and not fact.get("reobserve",false):
 		_emit("alpha_card_toggle",{"slot":slot,"selected":not fact.selected})
 
 func _drag_payload(_at: Vector2, type: String, slot: String, source: Button) -> Variant:
@@ -537,7 +574,7 @@ func _can_drop(_at: Vector2,data: Variant,type: String) -> bool:
 		return false
 	if type=="tool": return _tool_on_face(str(data.slot))
 	var fact: Dictionary = _view.observations.get(str(data.slot),{})
-	return not fact.is_empty() and not fact.selected and not fact.public
+	return not fact.is_empty() and not fact.selected and not fact.public and not fact.get("reobserve",false)
 
 func _receive_drop(at: Vector2,data: Variant,type: String) -> void:
 	if _can_drop(at,data,type): _apply_drop.call_deferred(data,type)

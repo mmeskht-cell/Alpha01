@@ -124,7 +124,7 @@ const COMMITTED_CUES := {
 	"week_redeem":"paper", "week_extend":"paper", "spatial_discard":"paper",
 	"alpha_composite_consent":"paper", "alpha_card_toggle":"paper", "alpha_price_offer":"paper",
 	"alpha_hypothesis":"paper", "alpha_statement_retract":"paper", "alpha_statement_reaffirm":"paper",
-	"alpha_claim_challenge":"paper",
+	"alpha_claim_challenge":"paper", "alpha_rx2_accept_counter":"paper", "alpha_rx2_select_item":"paper",
 }
 const CASH_COMMANDS := ["alpha_trade","alpha_service_deliver","alpha_commission_deliver","alpha_contract_pay",
 	"alpha_fx_trade","week_pledge","week_redeem","alpha_salvage_dispatch","alpha_salvage_cancel"]
@@ -3820,7 +3820,7 @@ func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2
 	if reduce_motion: return
 	match kind:
 		"alpha_next_customer": _slide(_motion_subject("actor"),Vector2(-42,0),0.42)
-		"alpha_ack_entry": _slide(_motion_subject("item"),Vector2(0,-19),0.19)
+		"alpha_ack_entry","alpha_rx2_select_item": _slide(_motion_subject("item"),Vector2(0,-19),0.19)
 		"alpha_inspect": _slide(_motion_subject("observation"),Vector2(12,5),0.17)
 		"alpha_service_accept","alpha_service_deliver","alpha_service_return_unpaid","alpha_commission_deliver":
 			if _human_playtest_ux() and previous_item:
@@ -3871,6 +3871,7 @@ func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2
 func _committed_caption(kind: String,cash_moved: bool) -> String:
 	match kind:
 		"alpha_trade": return _counter_copy("거래 확정","Trade settled")
+		"alpha_rx2_accept_counter": return _counter_copy("역제안 수락","Counteroffer accepted")
 		"alpha_fx_trade": return _counter_copy("환전 정산","Exchange settled") if cash_moved else ""
 		"alpha_service_repair","spatial_restore_item": return _counter_copy("수리 완료","Repair complete")
 		"alpha_service_deliver": return _counter_copy("공임 수령","Fee received") if cash_moved else _counter_copy("수리품 반환","Item returned")

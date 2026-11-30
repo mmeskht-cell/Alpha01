@@ -49,6 +49,7 @@ const ComponentMarket = preload("res://src/domain/component_market.gd")
 const Negotiation = preload("res://src/domain/gate1_negotiation.gd")
 const WeekPawn = preload("res://src/domain/alpha_b3_week_pawn.gd")
 const AlphaShop = preload("res://src/domain/alpha_shop_cycle.gd")
+const RX2Values = preload("res://src/domain/b3_rx2_public_value.gd")
 const AlphaCards = preload("res://src/domain/alpha_card_trade.gd")
 const IntegratedCatalog = preload("res://src/domain/b3_integrated_catalog.gd")
 const AlphaCommission = preload("res://src/domain/alpha_commission.gd")
@@ -627,7 +628,10 @@ func alpha_item_history(item_id: String, current_visit: String="") -> Dictionary
 			if cmd.type=="alpha_trade" and cmd.action_id==entry.event_id and p.get("visit_id")==entry.visit_id and p.get("item_id")==item_id and Receipt.matches_receipt(_state,entry.event_id,cmd.type,p,rev):
 				var visit_row: Dictionary = a.get("appraisal",{}).get("visits",{}).get(entry.visit_id,{})
 				var accepted: Dictionary = visit_row.get("accepted",{})
-				if visit_row.get("item_id")==item_id and accepted.get("currency")==p.currency and accepted.get("amount")==p.amount:
+				if a.profile.has("rx_policy"):
+					var settled := RX2Values.settled_offer(_state,entry)
+					if not settled.is_empty(): row["offer_reference"] = settled
+				elif visit_row.get("item_id")==item_id and accepted.get("currency")==p.currency and accepted.get("amount")==p.amount:
 					for offer: Dictionary in visit_row.get("offers",[]):
 						if offer.get("action_id")!=accepted.get("action_id") or offer.get("response")!="accepted" or offer.get("currency")!=p.currency or offer.get("amount")!=p.amount:
 							continue

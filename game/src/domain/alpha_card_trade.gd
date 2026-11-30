@@ -4,6 +4,8 @@ extends RefCounted
 ## inspection data. The UI never receives unread values or NPC thresholds.
 ## Negotiation amounts in alpha_b2/cards_pilot_1.json are demo-only terms,
 ## not a canonical 7-day economy or an automatic per-card price formula.
+const RX2Surface = preload("res://src/domain/b3_rx2_surfaces.gd")
+const RX2 = preload("res://src/domain/b3_rx2_policy.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
 const Objects = preload("res://src/domain/object_schema.gd")
 const Commission = preload("res://src/domain/alpha_commission.gd")
@@ -16,7 +18,7 @@ const IntegratedCatalog = preload("res://src/domain/b3_integrated_catalog.gd")
 const F3Receipt = preload("res://src/domain/receipt_primitives.gd")
 const MAX_OFFERS: int = 3
 const MAX_OBSERVATIONS: int = 8
-const ACTIONS: Array = ["alpha_inspect", "alpha_card_toggle", "alpha_price_offer", "alpha_hypothesis", "alpha_statement_retract", "alpha_statement_reaffirm", "alpha_claim_challenge","alpha_composite_consent"]
+const ACTIONS: Array = ["alpha_inspect", "alpha_card_toggle", "alpha_price_offer", "alpha_hypothesis", "alpha_statement_retract", "alpha_statement_reaffirm", "alpha_claim_challenge","alpha_composite_consent","alpha_rx2_accept_counter"]
 
 static func config() -> Dictionary:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH))
@@ -139,6 +141,8 @@ static func _tool_rows(state: Dictionary, item_id: String) -> Array:
 			if _inspected_value(item, specimen.readings[tool.id]) == null:
 				continue
 			options.append({"id":tool.id,"text_key":"b2.inspect." + str(tool.id),"kind":"fact"})
+	if RX2Surface.function_supported(state.alpha_shop.profile,item_id,item) and not options.any(func(option:Dictionary)->bool:return option.id=="function_detail"):
+		options.append({"id":"function_detail","text_key":"b2.inspect.function_detail","kind":"fact"})
 	var authored := SurfaceProfiles.authored_readings(state.alpha_shop.profile,item_id,item)
 	for slot: String in authored:
 		if not options.any(func(option:Dictionary)->bool:return option.id==slot):
@@ -155,6 +159,11 @@ static func _reading(state: Dictionary, item_id: String, slot: String) -> Dictio
 		return {"slot":slot,"value":F3Trial.signal_value(state,item_id),"kind":"fact","version":item.field_versions.duplicate(true)}
 	if F3Trial.enabled(state.alpha_shop.profile) and item.def_id==F3Trial.MODEL and slot in ["f3_part_a","f3_part_b"]:
 		return {"slot":slot,"value":F3Trial.part_signal(state,item_id,slot),"kind":"fact","version":item.field_versions.duplicate(true)}
+	var trial_readings := RX2Surface.readings(RX2Surface.surface(state.alpha_shop.profile,item_id,item))
+	if trial_readings.has(slot):
+		return {"slot":slot,"value":trial_readings[slot].value,"kind":"fact","version":item.field_versions.duplicate(true)}
+	if slot=="function_detail" and RX2Surface.function_supported(state.alpha_shop.profile,item_id,item):
+		return {"slot":slot,"value":"serviceable" if item.functional else "inoperable","kind":"fact","version":item.field_versions.duplicate(true)}
 	for src: Dictionary in config().get("specimen_sources", []):
 		if src.def_id != item.def_id:
 			continue
@@ -251,7 +260,7 @@ static func _catalog_counteroffer(state: Dictionary,context: Dictionary,row: Dic
 		return basis>offered and basis-offered<=margin and (damaged or (function_current and function_fact.get("value")=="inoperable"))
 	return offered>basis and offered-basis<=margin and function_current and function_fact.get("value")=="serviceable"
 
-static func apply(state: Dictionary, command: Dictionary) -> String:
+static func apply(state: Dictionary, command: Dictionary, market: Dictionary={}) -> String:
 	var context: Dictionary = _visit_context(state)
 	if context.is_empty():
 		return "alpha_appraisal_context"
@@ -260,7 +269,11 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 	var row: Dictionary = _row(state,context)
 	if not row.accepted.is_empty():
 		return "alpha_appraisal_already_accepted"
+	var trial := RX2.eligible(state,context)
 	match command.type:
+		"alpha_rx2_accept_counter":
+			var failure := _accept_trial_counter(state,context,row,command,market) if trial else "alpha_appraisal_action"
+			if not failure.is_empty(): return failure
 		"alpha_composite_consent":
 			if not p.is_empty() or not F3Trial.enabled(a.profile) or context.item.def_id!=F3Trial.MODEL or context.visit.seller=="player" or not context.visit.allow_inspection or row.has("composite_consent"):
 				return "alpha_inspect_permission"
@@ -269,7 +282,10 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 		"alpha_inspect":
 			if not Rules.keys(p,["slot"]) or not Rules.identifier(p.slot):
 				return "alpha_inspect_shape"
-			if row.observed.has(p.slot) or row.observed.size() >= MAX_OBSERVATIONS:
+			if row.observed.has(p.slot):
+				if not _rx2_reobserve(a.profile,str(p.slot),row.observed[p.slot],context.item):
+					return "alpha_inspect_duplicate"
+			elif row.observed.size()>=MAX_OBSERVATIONS:
 				return "alpha_inspect_duplicate"
 			var available: bool = false
 			for option: Dictionary in _tool_rows(state,context.item_id):
@@ -280,10 +296,13 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 			var observed: Dictionary = _reading(state,context.item_id,p.slot)
 			if observed.is_empty():
 				return "alpha_inspect_unknown"
+			if row.observed.has(p.slot): row.selected.erase(p.slot)
 			row.observed[p.slot] = observed
 		"alpha_card_toggle":
 			if not Rules.keys(p,["slot","selected"]) or not Rules.identifier(p.slot) or not p.selected is bool or not row.observed.has(p.slot):
 				return "alpha_card_shape"
+			if RX2.enabled(a.profile) and p.selected and _rx2_reobserve(a.profile,str(p.slot),row.observed[p.slot],context.item):
+				return "alpha_rx2_observation_stale"
 			var included: bool = p.slot in row.selected
 			if included == p.selected:
 				return "alpha_card_unchanged"
@@ -356,7 +375,7 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 				"seller_statement":claim.asserted_value,"verified_reading":checked.value,
 				"evidence_kind":checked.kind}]
 		"alpha_price_offer":
-			if not Rules.keys(p,["amount"]) or not Rules.integer(p.amount,1) or row.offers.size() >= MAX_OFFERS:
+			if not Rules.keys(p,["amount"]) or not Rules.integer(p.amount,1) or row.offers.size() >= (RX2.offer_limit() if trial else MAX_OFFERS):
 				return "alpha_offer_shape_or_limit"
 			for old: Dictionary in row.offers:
 				if old.amount == p.amount and old.selected == row.selected:
@@ -366,26 +385,23 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 			var currency: String = "VKC" if int(base.VKC)>0 and int(base.USD)==0 else ("USD" if int(base.USD)>0 and int(base.VKC)==0 else "")
 			if currency.is_empty():
 				return "alpha_offer_currency"
-			var original: int = int(base[currency])
-			var accepted: bool = p.amount == original
-			var approved: Dictionary = config().negotiation_terms.get(context.visit_id,{})
-			if not approved.is_empty() and p.amount == approved.improved_amount and approved.required_slot in row.selected:
-				accepted = true
-			if _catalog_counteroffer(state,context,row,original,int(p.amount)):
-				accepted = true
-			# An agreement is not valid if its actual buyer cannot afford it.
-			# _transfer separately revalidates the wallet on final settlement.
-			if accepted and state.wallets[visit.buyer][currency] < p.amount:
-				accepted = false
+			var response: Dictionary
+			if trial:
+				response = RX2.evaluate(state,context,row,market,int(p.amount),currency)
+			else:
+				response = _legacy_response(state,context,row,int(p.amount),currency,int(base[currency]))
+			var accepted: bool = response.response=="accepted"
 			var revealed: Array = []
 			for slot: String in row.selected:
-				if row.observed.has(slot):
+				if row.observed.has(slot) and not _rx2_reobserve(a.profile,slot,row.observed[slot],context.item):
 					revealed.append(row.observed[slot].duplicate(true))
 			var outcome: Dictionary = {
 				"action_id": command.action_id, "amount": p.amount, "currency": currency,
 				"selected": row.selected.duplicate(), "revealed": revealed,
-				"response": "accepted" if accepted else "declined"
+				"response":response.response
 			}
+			if trial: outcome.opening_quote = int(base[currency])
+			if response.has("counter_amount"): outcome.counter_amount = response.counter_amount
 			var assessment := {}
 			for slot: String in SURFACE_CHOICES:
 				if row.get("hypotheses",{}).has(slot): assessment[slot] = row.hypotheses[slot]
@@ -404,6 +420,40 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 		_:
 			return "alpha_appraisal_action"
 	a.appraisal.visits[context.visit_id] = row
+	return ""
+
+static func _same_disclosed_fact(row: Dictionary,fact: Dictionary) -> bool:
+	for i: int in range(row.offers.size()-1,-1,-1):
+		for seen: Dictionary in row.offers[i].get("revealed",[]):
+			if seen.slot==fact.slot: return seen==fact
+	return false
+
+static func _rx2_reobserve(profile: Dictionary,slot: String,fact: Dictionary,item: Dictionary) -> bool:
+	return (RX2.enabled(profile) and slot in SurfaceProfiles.SLOTS+["function_detail","condition_detail"]
+		and not RX2Surface.current(slot,fact,item))
+
+
+static func _legacy_response(state: Dictionary,context: Dictionary,row: Dictionary,amount: int,currency: String,original: int) -> Dictionary:
+	var accepted: bool = amount==original
+	var approved: Dictionary = config().negotiation_terms.get(context.visit_id,{})
+	if not approved.is_empty() and amount==approved.improved_amount and approved.required_slot in row.selected:
+		accepted = true
+	if _catalog_counteroffer(state,context,row,original,amount): accepted = true
+	if accepted and state.wallets[context.visit.buyer][currency]<amount: accepted = false
+	return {"response":"accepted" if accepted else "declined"}
+
+static func _accept_trial_counter(state: Dictionary,context: Dictionary,row: Dictionary,command: Dictionary,market: Dictionary) -> String:
+	var payload: Dictionary = command.payload
+	if not Rules.keys(payload,["offer_action_id"]) or not Rules.identifier(payload.offer_action_id) or row.offers.is_empty():
+		return "alpha_rx2_counter_invalid"
+	var offer: Dictionary = row.offers.back()
+	if offer.action_id!=payload.offer_action_id or offer.response!="countered":
+		return "alpha_rx2_counter_changed"
+	var amount: int = int(offer.counter_amount)
+	var currency := str(offer.currency)
+	if amount>RX2.spendable(state,context.visit,market,currency): return "insufficient_funds"
+	row.accepted = {"amount":amount,"currency":currency,"action_id":command.action_id,"offer_action_id":offer.action_id}
+	state.visits[context.visit_id].prices[context.item_id][currency] = amount
 	return ""
 
 ## Only evidence already disclosed in a previous visit is historical testimony.
@@ -439,6 +489,8 @@ static func prior_disclosures(state: Dictionary,item_id: String,current_visit: S
 				var fact:Dictionary={"slot":observation.slot,"value":observation.value}
 				if composite:
 					fact["current"]=F3Trial.observation_current(state,item_id,observation)
+				elif RX2.enabled(state.alpha_shop.profile):
+					fact["current"]=not item.is_empty() and RX2Surface.current(str(observation.slot),observation,item)
 				elif catalog:
 					fact["current"]=not item.is_empty() and _catalog_observation_current(item,observation)
 				facts.append(fact)
@@ -469,14 +521,15 @@ static func view(state: Dictionary) -> Dictionary:
 	var context: Dictionary = _visit_context(state)
 	if context.is_empty():
 		return {}
+	var profile: Dictionary = state.alpha_shop.profile
 	var row: Dictionary = _row(state,context)
 	var tools: Array = _tool_rows(state,context.item_id)
 	var surface_facts: Dictionary = {}
 	var options: Array = []
 	for tool: Dictionary in tools:
-		if not row.observed.has(tool.id):
+		if not row.observed.has(tool.id) or _rx2_reobserve(profile,tool.id,row.observed[tool.id],context.item):
 			options.append(tool)
-		elif row.item_id==context.item_id and SurfaceProfiles.current_fact(tool.id,row.observed[tool.id],context.item):
+		elif row.item_id==context.item_id and SurfaceProfiles.current_fact(tool.id,row.observed[tool.id],context.item,profile):
 			surface_facts[tool.id] = row.observed[tool.id]
 	var cards: Array = []
 	var public: Dictionary = public_history(row)
@@ -490,6 +543,11 @@ static func view(state: Dictionary) -> Dictionary:
 			"value_signal":value_signal,"shop_effect":effect,
 			"ever_disclosed":slot in public.known_slots,
 			"public_active":slot in public.active_slots}
+		if RX2.enabled(profile):
+			card["reobserve"] = _rx2_reobserve(profile,slot,observation,context.item)
+			var same_fact := _same_disclosed_fact(row,observation)
+			card["public_active"] = card.public_active and same_fact and not card.reobserve
+			card["ever_disclosed"] = card.ever_disclosed and same_fact and not card.reobserve
 		if slot in SurfaceProfiles.SLOTS:
 			card["surface_current"] = surface_facts.has(slot)
 			for tool: Dictionary in tools:
@@ -499,8 +557,12 @@ static func view(state: Dictionary) -> Dictionary:
 		cards.append(card)
 	var history: Array = []
 	for offer: Dictionary in row.offers:
-		history.append({"amount":offer.amount,"currency":offer.currency,
-			"response":offer.response,"public_cards":offer.revealed.duplicate(true)})
+		var public_reply := {"amount":offer.amount,"currency":offer.currency,
+			"response":offer.response,"public_cards":offer.revealed.duplicate(true)}
+		if offer.response=="countered":
+			public_reply.counter_amount = offer.counter_amount
+			public_reply.offer_action_id = offer.action_id
+		history.append(public_reply)
 	var hypotheses: Array = []
 	for tool: Dictionary in tools:
 		if str(tool.id) in ["function_detail","condition_detail"]:
@@ -529,6 +591,9 @@ static func view(state: Dictionary) -> Dictionary:
 		"claim_challenges":row.get("claim_challenges",[]).duplicate(true),
 		"commitments":[],"public_standing":public,
 		"accepted":row.accepted.duplicate(true)}
+	if RX2.eligible(state,context):
+		var opening: int = int(terms[currency]) if row.offers.is_empty() else int(row.offers[0].opening_quote)
+		result["rx2_quote"] = {"amount":opening,"currency":currency}
 	if F3Trial.enabled(state.alpha_shop.profile) and context.item.def_id==F3Trial.MODEL and context.visit.seller!="player":
 		result["composite_access"]="not_requested" if not row.has("composite_consent") else ("granted" if row.composite_consent.granted else "denied")
 	return result

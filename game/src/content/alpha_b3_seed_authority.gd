@@ -3,6 +3,7 @@ extends RefCounted
 ## recovered from CHECKSUM-VALID A/B generations before session creation.
 ## The complete save is later validated by GameSession's strict command replay.
 ## This reader never deletes, repairs, or overwrites old save files.
+const RX2 = preload("res://src/domain/b3_rx2_policy.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const PRODUCT_SLOT := "b3_campaign_v1"
@@ -45,6 +46,11 @@ static func _saved_seed(path: String, slot: String) -> Dictionary:
 	var result := {"seed": int(random_policy.seed), "revision": int(raw.revision)}
 	# Product source descriptors are read from the checksum-bound profile.
 	# Legacy callers retain their existing seed-only contract.
+	if slot==RX2.SLOT:
+		if not RX2.source_valid(profile): return {}
+		result["binding"] = snapshot.alpha_shop.binding
+	elif profile.has("rx_policy"):
+		return {}
 	if slot==PRODUCT_SLOT:
 		if not Rules.integer(profile.get("integrated_catalog"),1,1) or profile.has("civilian_supply"):
 			return {}
@@ -75,6 +81,10 @@ static func select_seed(directory: String, slot: String) -> Dictionary:
 			if row.seed != found[0].seed:
 				return {"ok": false, "error": "seed_save_conflict"}
 		var result := {"ok": true, "seed": int(found[0].seed), "new": false}
+		if slot==RX2.SLOT:
+			for row: Dictionary in found:
+				if row.binding!=found[0].binding:
+					return {"ok":false,"error":"campaign_source_conflict"}
 		if slot==PRODUCT_SLOT:
 			for row: Dictionary in found:
 				if row.campaign_version!=found[0].campaign_version or row.binding!=found[0].binding:
