@@ -79,8 +79,8 @@ static func _material_wear(family: String,target: String,seed_value: int,intensi
 	var proportion := intensity/100.0
 	sample.merge({"overlay":family+"_wear_"+str((key & 3)+1),
 		"turns":(key >> 2) & 3,"mirrored":bool(key & 16),
-		"coverage":lerpf(0.48,0.90,proportion)+0.04*float(geometry.substr(2,2).hex_to_int())/255.0,
-		"opacity":lerpf(0.52,1.0,proportion),
+		"coverage":lerpf(0.48,0.90,pow(proportion,0.82))+0.04*float(geometry.substr(2,2).hex_to_int())/255.0,
+		"opacity":lerpf(0.52,1.0,pow(proportion,0.76)),
 		"offset_x":float(geometry.substr(4,2).hex_to_int())/255.0,
 		"offset_y":float(geometry.substr(6,2).hex_to_int())/255.0},true)
 	# Additional overlapping marks are drawn only from the same acquired
@@ -97,8 +97,8 @@ static func _secondary_marks(family: String,primary: int,geometry: String,propor
 	# No grade, truth flag, or condition number is rendered on the specimen.
 	return {"overlay":family+"_wear_"+str((primary+1+key%3)%4+1),
 		"turns":(key >> 2) & 3,"mirrored":bool(key & 16),
-		"coverage":lerpf(0.40,0.84,strength),
-		"opacity":0.76*strength,
+		"coverage":lerpf(0.40,0.90,sqrt(strength)),
+		"opacity":0.90*sqrt(strength),
 		"offset_x":float(geometry.substr(10,2).hex_to_int())/255.0,
 		"offset_y":float(geometry.substr(12,2).hex_to_int())/255.0}
 
@@ -109,7 +109,7 @@ static func reference_sample(material: String, grade: int,variant_index: int=0) 
 	# Each plate shows different representative marks at comparable scales.
 	var overlay_index := (variant_index+grade)%4
 	var sample := {"base":material,"overlay":material+"_wear_"+str(overlay_index+1),
-		"opacity":[0.62,0.83,1.0][grade],"coverage":[0.52,0.73,0.94][grade],
+		"opacity":[0.62,0.84,1.0][grade],"coverage":[0.52,0.77,0.94][grade],
 		"turns":(variant_index+grade*2)%4,"mirrored":grade==1,
 		"caption":["경미 예시","보통 예시","심함 예시"][grade]}
 	var geometry := ("%s/%d/reference"%[material,variant_index]).sha256_text()

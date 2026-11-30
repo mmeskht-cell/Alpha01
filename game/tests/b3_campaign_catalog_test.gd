@@ -61,6 +61,7 @@ func sources() -> void:
 	for row: Dictionary in models.values():
 		traced[row.model] = true
 		var guide := Catalog.model_reference(row.model)
+		check(row.family in ["metal","plastic","paper","fabric","glass"],"every integrated model has an authored exterior "+str(row.id))
 		check(guide=={"model":row.model,"category":row.category,"width":int(row.width),"height":int(row.height),
 			"surface_family":row.family,"function_check":row.functional,"workshop_supported":int(row.repair)>0},
 			"model-only guide excludes specimen state, prices and private owner "+str(row.id))
@@ -423,6 +424,7 @@ func visit_trade(s: RefCounted,id: String,report: Dictionary) -> bool:
 		var unfunded := start.duplicate(true)
 		unfunded.wallets[trade.buyer].VKC = quote-1
 		if not check(not Market.eligible(unfunded,trade.visit_id),"actual buyer reserve depends on cash "+id): return false
+	if not check(appraisal.tools.any(func(tool: Dictionary)->bool: return tool.id=="wear_detail"),"actual catalog specimen offers exterior observation "+id): return false
 	if not Play.go(s,"alpha_inspect",{"slot":"identity"}): return false
 	var slot := "function_detail" if model.functional else ("wear_detail" if not str(model.family).is_empty() else "")
 	if not slot.is_empty():

@@ -256,6 +256,10 @@ func _quit() -> void:
 	await get_tree().create_timer(0.25).timeout
 	if is_inside_tree(): get_tree().quit()
 
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and not _leaving and _page!="main":
+		_build.call_deferred("main","menu_settings" if _page=="settings" else "menu_load")
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _leaving and _page!="main" and event.is_action_pressed("ui_cancel"):
 		_build("main","menu_settings" if _page=="settings" else "menu_load")

@@ -206,6 +206,9 @@ func _viewport_changed() -> void:
 		_scale_stage()
 
 func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and _human_playtest_ux():
+		_mobile_back.call_deferred()
+		return
 	if what==NOTIFICATION_DRAG_END and not inventory_drop.is_empty():
 		_flush_inventory_drop.call_deferred()
 	if what==NOTIFICATION_DRAG_END and drawer=="stock":
@@ -866,6 +869,16 @@ func _counter(v: Dictionary) -> void:
 			var sample: Texture2D = Art.ITEMS.model_texture(str(job.def_id),"counter",str(job.item_id))
 			if sample!=null: pic(sample,476,356,300,163)
 			break
+	elif _human_playtest_ux() and purposes.has("commission_return"):
+		for request: Dictionary in v.commissions.entries:
+			if request.actor_id!=actor or not request.can_deliver: continue
+			var item: Dictionary = session.snapshot().items.get(str(request.item_id),{})
+			if item.is_empty(): continue
+			var goods := Art.ITEMS.model_texture(str(item.def_id),"counter",str(request.item_id))
+			if goods!=null:
+				var delivered_article := pic(goods,476,356,300,163)
+				delivered_article.name = "request_handover_article"
+			break
 
 	if counter_step==CounterStep.APPRAISAL: return
 	if v.active.id!="alpha_marcus_intro" and a.get("accepted",{}).is_empty():
@@ -887,9 +900,19 @@ func _counter(v: Dictionary) -> void:
 func _counter_copy(ko: String,en: String) -> String:
 	return en if counter_language=="en" else ko
 
+func _human_playtest_ux() -> bool:
+	return false
+
+func _preferred_surface_tool(a: Dictionary) -> String:
+	for slot: String in ["wear_detail","material_detail","display_damage_detail"]:
+		if _surface_side_matches(a,slot) and (a.tools.any(func(tool: Dictionary)->bool: return tool.id==slot) or a.cards.any(func(card: Dictionary)->bool: return card.slot==slot)):
+			return slot
+	return ""
+
 func _appraisal_hint() -> void:
 	var entry := _desk_action("enter_appraisal",_counter_copy("물건 살펴보기  ·  Space","Look closer  ·  Space"),Rect2(491,566,297,48),_start_appraisal)
 	entry.flat = true
+	if _human_playtest_ux(): entry.text = _counter_copy("물건 살펴보기","Inspect item")
 	if last_visit=="visit_g01" and session.alpha_view().appraisal.get("offers",[]).is_empty():
 		entry.tooltip_text = _counter_copy("물건을 살펴보고 도감과 비교할 수 있습니다. 조사하지 않고 바로 흥정해도 됩니다.","Inspect the item and compare it with the guide, or bargain without further inspection.")
 
@@ -911,9 +934,13 @@ func _appraisal_controls(v: Dictionary) -> void:
 	_desk_paper("card",Rect2(946,653,295,61))
 	var finish := _desk_action("finish_appraisal",_counter_copy("카운터로 복귀  [F]","Back to counter  [F]"),Rect2(953,659,281,48),_finish_appraisal)
 	PaperProp.ink_action(finish,true)
+	if _human_playtest_ux(): finish.text = _counter_copy("가격 이야기하기","Discuss price")
 	if drawer.is_empty():
 		_desk_object("notes","book",_counter_copy("감정 도감","Appraisal guide"),Rect2(804,573,137,135),func()->void:
 			open_drawer("notes"))
+		if _human_playtest_ux():
+			var back := _desk_action("appraisal_back",_counter_copy("뒤로","Back"),Rect2(314,15,112,44),_mobile_back)
+			back.flat = true
 	if drawer=="notes" and book_tab==1:
 		var judgment := _desk_action("surface_judgment_open",_counter_copy("내 감정 판단","My assessment"),Rect2(513,578,274,44),func()->void:
 			var target := r2_book.pages.find_child("exterior_unknown",true,false) as Button
@@ -923,6 +950,11 @@ func _appraisal_controls(v: Dictionary) -> void:
 		judgment.flat = true
 		judgment.tooltip_text = _counter_copy("표본을 대조한 뒤 재질과 외관에 대한 내 판단을 기록합니다.","Compare the samples and record your material and wear assessment.")
 	var a: Dictionary = v.appraisal
+	if _human_playtest_ux() and drawer.is_empty():
+		var surface := _preferred_surface_tool(a)
+		if not surface.is_empty():
+			var quick := _desk_action("quick_surface",_counter_copy("확대경으로 표면 보기","Examine surface"),Rect2(513,578,274,44),func()->void: _inspect_drop(surface))
+			quick.flat = true
 	if a.get("composite_access","")=="not_requested":
 		var consent := _desk_action("f3_consent",_counter_copy("안쪽도 봐도 될까요?","May I look inside?"),Rect2(504,69,282,44),func()->void:_submit("alpha_composite_consent"))
 		consent.flat = true
@@ -1009,7 +1041,13 @@ func _visit_paper_title(purposes: Array[String]) -> String:
 
 func _counter_papers(v: Dictionary,purposes: Array[String]) -> void:
 	var title := _visit_paper_title(purposes)
-	var label := "서류 접기" if papers_open else title
+	var label := _counter_copy("서류 접기","Fold papers") if papers_open else title
+	if _human_playtest_ux() and not papers_open and not purposes.is_empty():
+		match purposes[0]:
+			"service_intake": label = _counter_copy("수리 부탁 듣기","Discuss repair")
+			"service_return": label = _counter_copy("물건 돌려주기","Return equipment")
+			"commission_intake": label = _counter_copy("부탁 듣기","Hear request")
+			"commission_return": label = _counter_copy("부탁한 물건 건네기","Hand over goods")
 	var envelope_area := Rect2(31,509,210,48)
 	_desk_paper("file",envelope_area)
 	var envelope := _workspace_action("visitor_papers",label,Rect2(36,511,200,44),func()->void:
@@ -1018,7 +1056,10 @@ func _counter_papers(v: Dictionary,purposes: Array[String]) -> void:
 		refresh()
 		if papers_open: _slide(motion_subjects.get("terms"),Vector2(0,8),0.16))
 	PaperProp.ink_action(envelope,papers_open)
-	if not papers_open: return
+	if not papers_open:
+		if _human_playtest_ux() and counter_step==CounterStep.PRESENTED:
+			_request_reply_actions(v,purposes)
+		return
 	var terms := _terms_sheet(title,purposes[0] if not purposes.is_empty() else _completed_document_kind(v))
 	_add_contract_actions(terms,v)
 	_add_b2_commission_actions(terms,v)
@@ -1026,6 +1067,36 @@ func _counter_papers(v: Dictionary,purposes: Array[String]) -> void:
 	_add_b3_fx_actions(terms,v)
 	_finish_terms_sheet(terms,v)
 
+
+func _request_reply_actions(v: Dictionary,purposes: Array[String]) -> void:
+	if purposes.is_empty(): return
+	var actor := str(v.active.actor_id)
+	var primary := purposes[0]
+	for job: Dictionary in v.services.entries:
+		if job.actor_id!=actor: continue
+		var job_id := str(job.job_id)
+		if primary=="service_intake" and job.can_accept:
+			_direct_reply("reply_service_accept",_counter_copy("맡겨 주세요","Leave it with me"),"alpha_service_accept",{"job_id":job_id},0)
+			_direct_reply("reply_service_decline",_counter_copy("어렵겠습니다","I cannot"),"alpha_service_decline",{"job_id":job_id},1)
+			return
+		if primary=="service_return" and (job.can_deliver or job.can_return):
+			if job.can_deliver: _direct_reply("reply_service_deliver",_counter_copy("수리품 건네기","Hand it back"),"alpha_service_deliver",{"job_id":job_id},0)
+			if job.can_return: _direct_reply("reply_service_return",_counter_copy("그대로 돌려주기","Return as is"),"alpha_service_return_unpaid",{"job_id":job_id},1 if job.can_deliver else 0)
+			return
+	for request: Dictionary in v.commissions.entries:
+		if request.actor_id!=actor: continue
+		var request_id := str(request.request_id)
+		if primary=="commission_intake" and request.can_accept:
+			_direct_reply("reply_commission_accept",_counter_copy("구해 보겠습니다","I will look for it"),"alpha_commission_accept",{"request_id":request_id},0)
+			_direct_reply("reply_commission_decline",_counter_copy("어렵겠습니다","I cannot"),"alpha_commission_decline",{"request_id":request_id},1)
+			return
+		if primary=="commission_return" and request.can_deliver:
+			_direct_reply("reply_commission_deliver",_counter_copy("부탁한 물건 건네기","Hand over goods"),"alpha_commission_deliver",{"request_id":request_id},0)
+			return
+
+func _direct_reply(id: String,caption: String,kind: String,payload: Dictionary,column: int) -> void:
+	var reply := _desk_action(id,caption,Rect2(798+column*220,188,214,52),func()->void: _submit(kind,payload))
+	PaperProp.ink_action(reply,true)
 
 func _completed_document_kind(v: Dictionary) -> String:
 	if v.get("fx",{}).get("at_counter",false): return "fx"
@@ -1352,8 +1423,12 @@ func _specimen(v: Dictionary,a: Dictionary) -> void:
 		return
 	if chosen_tool.is_empty():
 		var focus_item := _desk_action("specimen","",Rect2(specimen.position,specimen.size),func()->void:
-			hint = _counter_copy("도구를 골라 물품에 대세요.","Pick up a tool and use it on the item.")
-			refresh())
+			var surface := _preferred_surface_tool(a) if _human_playtest_ux() else ""
+			if not surface.is_empty():
+				_inspect_drop(surface)
+			else:
+				hint = _counter_copy("도구를 골라 물품에 대세요.","Pick up a tool and use it on the item.")
+				refresh())
 		focus_item.set_drag_forwarding(Callable(),func(at:Vector2,data:Variant)->bool:
 			return _tool_drop_allowed(at/focus_item.size,data,v,a),func(at:Vector2,data:Variant)->void:
 			if _tool_drop_allowed(at/focus_item.size,data,v,a): _queue_counter_drop("inspect",str(data.tool),v,a))
@@ -1777,6 +1852,9 @@ func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 	if not counter_reply.is_empty() and (a.is_empty() or counter_step==CounterStep.PRESENTED or papers_open): return counter_reply
 	if a.get("accepted",{}).is_empty() and not purposes.is_empty():
 		if papers_open or (counter_step==CounterStep.PRESENTED and public_context.get("current_offer",{}).is_empty()):
+			if _human_playtest_ux():
+				var request_line := _human_request_line(v,purposes[0])
+				if not request_line.is_empty(): return request_line
 			return CounterDialogue.situation("purpose_"+purposes[0],actor,counter_language,speech_scope,_speech_seed())
 	if a.is_empty():
 		var original := _b2_npc_line(v)
@@ -1806,6 +1884,23 @@ func _counter_speech(v: Dictionary,purposes: Array[String] = []) -> String:
 			return str(captions.g01)
 	return CounterDialogue.line(public_context,bool(a.we_buy),actor,counter_language,speech_scope,_speech_seed())
 
+
+func _human_request_line(v: Dictionary,purpose: String) -> String:
+	var actor := str(v.active.actor_id)
+	for entry: Dictionary in v.services.entries:
+		if entry.actor_id!=actor: continue
+		var model := _text("b2.item."+str(entry.def_id))
+		if purpose=="service_intake" and entry.can_accept:
+			return _counter_copy("%s 좀 봐주시겠어요? %d일차에 찾으러 올게요. 공임은 %s 드리겠습니다.","Could you look at my %s? I will collect it on day %d. I can pay %s.")%[model,entry.due_day,_document_money(entry.fee)]
+		if purpose=="service_return" and (entry.can_deliver or entry.can_return):
+			return _counter_copy("맡겨 둔 %s 찾으러 왔습니다.","I am here for the %s I left with you.")%model
+	for entry: Dictionary in v.commissions.entries:
+		if entry.actor_id!=actor: continue
+		if purpose=="commission_intake" and entry.can_accept:
+			return _text(str(entry.text_key))+" "+_counter_copy("%d일차까지 부탁합니다. %s 드릴게요.","By day %d, please. I can pay %s.")%[entry.due_day,_document_money(entry.price)]
+		if purpose=="commission_return" and entry.can_deliver:
+			return _counter_copy("지난번 부탁한 물건, 준비됐습니까?","Did you find what I asked for last time?")
+	return ""
 
 func _counter_caption(speech: String,actor: String) -> void:
 	if not speech.is_empty():
@@ -2473,19 +2568,28 @@ func _book_body(pages: VBoxContainer,v: Dictionary) -> void:
 func _model_page(pages: VBoxContainer) -> void:
 	var entries: Dictionary = Art.ITEMS.reference_entries()
 	for model: String in Art.ITEMS.model_art: entries[model] = _text("b2.item."+model)
+	if _human_playtest_ux():
+		for row: Dictionary in CampaignCatalog.models().values(): entries[str(row.model)] = _text("b2.item."+str(row.model))
+		for model: String in entries: entries[model] = _text("b2.item."+model)
 	# Include the actual known trial model without duplicating its art key in the general index.
 	for card: Dictionary in session.alpha_view().appraisal.cards:
-		if card.slot=="identity" and str(card.value).begins_with("f3_"):
+		if card.slot=="identity" and (_human_playtest_ux() or str(card.value).begins_with("f3_")):
 			entries[str(card.value)] = _text("b2.item."+str(card.value))
 	var keys := PackedStringArray()
 	if index_group<0:
 		for card: Dictionary in session.alpha_view().appraisal.cards:
 			if card.slot=="identity" and entries.has(str(card.value)): keys.append(str(card.value))
 		if not keys.is_empty(): _board_line(pages,"known_index",desk_copy.known)
+		elif _human_playtest_ux():
+			# Show public reference entries, never the hidden specimen identity.
+			for model: String in entries: keys.append(model)
 	else:
 		for model: String in entries:
 			var group := 1 if model.begins_with("food_") else (2 if model.begins_with("medical_") else (3 if model.begins_with("utility_") else 0))
 			if group==index_group: keys.append(model)
+	if _human_playtest_ux():
+		keys.sort()
+		index_page = clampi(index_page,0,maxi(0,ceili(keys.size()/3.0)-1))
 	var groups := GridContainer.new()
 	groups.columns = 2
 	pages.add_child(groups)
@@ -2548,6 +2652,14 @@ func _model_page(pages: VBoxContainer) -> void:
 			var materials := {"metal":"Metal","plastic":"Plastic","paper":"Paper","fabric":"Fabric","glass":"Glass"} if counter_language=="en" else {"metal":"금속","plastic":"플라스틱","paper":"종이","fabric":"직물","glass":"유리"}
 			var material := str(materials.get(guide.surface_family,_counter_copy("미확정","Not specified")))
 			_board_line(pages,"catalog_guide_surface",_counter_copy("참고 외부 재질 · %s","Reference exterior material · %s")%material)
+			if _human_playtest_ux() and not str(guide.surface_family).is_empty():
+				var family := str(guide.surface_family)
+				_button(pages,"compare_model_surface",_counter_copy("이 재질의 손상 표본 보기","Compare wear for this material"),func()->void:
+					reference_material = family
+					book_tab = 1
+					book_choice = true
+					drawer_scroll = 0
+					refresh())
 			_board_line(pages,"catalog_guide_size",_counter_copy("기본 점유 · %d × %d칸","Base footprint · %d × %d cells")%[guide.width,guide.height])
 			features.append(_text("b2.inspect.identity"))
 			if not guide.surface_family.is_empty():
@@ -2557,7 +2669,7 @@ func _model_page(pages: VBoxContainer) -> void:
 			_board_line(pages,"catalog_guide_work",_counter_copy("가상 작업장 정비 대상 모델","Model supported by fictional workshop") if guide.workshop_supported else _counter_copy("별도 정비 대상 아님","Not a workshop repair model"))
 			_board_line(pages,"catalog_guide_limit",_counter_copy("도감은 개체 상태·진위·내용물 안전성·실제 가격을 보증하지 않습니다.","Reference does not certify condition, authenticity, contents, safety or actual price."))
 		if not features.is_empty(): _board_line(pages,"reference_features",_counter_copy("확인할 항목 · ","Checks · ")+", ".join(features))
-		if Art.ITEMS.model_art.has(reference_model):
+		if Art.ITEMS.model_art.has(reference_model) or (_human_playtest_ux() and not CampaignCatalog.model_reference(reference_model).is_empty()):
 			_button(pages,"record_model",_counter_copy("이 모델로 추정","Select as my model hypothesis"),func()->void:
 				private_model = reference_model
 				_refresh_book(pages))
@@ -3482,6 +3594,14 @@ func _discard_preview() -> void:
 			storage = str(item.inventory)
 			rotated = bool(item.rotated)
 	draft.clear()
+
+func _mobile_back() -> void:
+	if not is_inside_tree() or _intro or _blocked or _leaving_title or session==null: return
+	var was_down := zoom
+	var previous := _counter_item_rect()
+	if not _cancel_local(): return
+	refresh()
+	if was_down and not zoom: _carry_counter_item(previous)
 
 func _cancel_local() -> bool:
 	if not draft.is_empty(): _discard_preview()

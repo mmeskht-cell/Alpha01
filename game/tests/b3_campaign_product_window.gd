@@ -341,7 +341,8 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	title.set("save_directory_override",location)
 	if not await click_navigation(title,"menu_load") or not await wait_for_shop("menu_slot_1"): return false
 	if not check(host.session.snapshot()==before,"actual product service witness loads"): return false
-	if not await click_navigation(host,"visitor_papers") or not await click("b2_service_accept","CUSTOMER_ACTIVE"): return false
+	if not check(visible_action("reply_service_accept") and visible_action("reply_service_decline"),"actual service request supports direct spoken replies"): return false
+	if not await click("reply_service_accept","CUSTOMER_ACTIVE"): return false
 	var accepted: Dictionary = host.session.snapshot()
 	if not check(host.sound.diagnostic_view().last_cue=="paper" and visible_action("committed_feedback"),
 		"actual intake presents the paperwork cue before any service payment"): return false
@@ -384,7 +385,8 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not await actions([["alpha_next_day","NEXT_DAY"],["alpha_prepare_day","DAY_PREP"],["alpha_open","OPEN_IDLE"]]): return false
 	if not await serve_until("alpha_service_g04_return_d3"): return false
 	var before_return: Dictionary = host.session.snapshot()
-	if not await click_navigation(host,"visitor_papers") or not await click("b2_service_deliver","CUSTOMER_EXIT"): return false
+	if not check(visible_action("reply_service_deliver"),"actual return supports direct handover"): return false
+	if not await click("reply_service_deliver","CUSTOMER_EXIT"): return false
 	var delivered: Dictionary = host.session.snapshot()
 	if not check(host.sound.diagnostic_view().last_cue=="settlement" and visible_action("committed_feedback"),
 		"paid service delivery presents actual settlement"): return false
@@ -444,7 +446,7 @@ func appraise_model(target: String,row: Dictionary,model: Texture2D,size: Vector
 		if not check(recorded!=null and recorded.is_visible_in_tree() and not recorded.text.is_empty()
 			and not visible_action("r2_observed_sample") and not visible_action("r2_surface_frame")
 			and fitted_specimen(target+" with function tool"),"function-only item shows its recorded result and no empty surface plate"): return false
-	elif not str(row.family).is_empty():
+	if not str(row.family).is_empty():
 		if not await inspect_product_surface("wear_detail",row.family): return false
 		await frames()
 		var caption := host.find_child("surface_caption",true,false) as Label
@@ -486,7 +488,7 @@ func appraise_model(target: String,row: Dictionary,model: Texture2D,size: Vector
 		if not check(scroll.get_global_rect().encloses(material.get_global_rect()),"campaign material judgment remains reachable"): return false
 		if not await click_navigation(host,"close_drawer"): return false
 		if not check(host.session.snapshot()==before_guide,"closing actual comparison preserves acquired facts"): return false
-	else:
+	elif not row.functional:
 		if not await click_navigation(host,"tool_identity") or not await click("apply_tool","CUSTOMER_ACTIVE"): return false
 		if not check(host.session.alpha_view().appraisal.surface_profiles.is_empty(),"uncertain sealed packaging has no fabricated specimen projection"): return false
 	await capture("campaign_appraised_"+target+"_"+str(size.y),size)
