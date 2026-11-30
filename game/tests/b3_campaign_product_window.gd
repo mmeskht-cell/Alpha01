@@ -466,7 +466,8 @@ func appraise_model(target: String,row: Dictionary,model: Texture2D,size: Vector
 		# The integrated title uses the shared appraisal UI too. Verify the
 		# open guide in the actual campaign, including read-only comparison.
 		var before_guide: Dictionary = host.session.snapshot()
-		if not await click_navigation(host,"notes") or not await click_navigation(host,"book_surface"): return false
+		if not await click_navigation(host,"quick_surface"): return false
+		if not check(host.drawer=="notes" and host.book_tab==1 and host.session.snapshot()==before_guide,"direct comparison opens the surface guide without a new observation"): return false
 		var book := host.find_child("r2_reference_desk",true,false) as Control
 		var sample := host.find_child("r2_observed_sample",true,false) as Control
 		if not check(book!=null and book.is_visible_in_tree() and sample!=null and sample.is_visible_in_tree()
@@ -506,6 +507,11 @@ func product_route(target: String,size: Vector2i,location: String) -> bool:
 	if not check(TitlePreferences.write(Slots.preferences_path(location),prefs) and ProductRepo.new(Slots.directory(location,0)).save_session(session,Slots.KEY).get("ok",false),"isolated profile and preferences ready"): return false
 	if not await boot_title(location) or not await wait_for_shop("menu_continue"): return false
 	if not check(host.session.snapshot()==route.buy and host.reading_scale==150 and host.counter_language==prefs.language,"product cold-load with 150% and chosen language"): return false
+	var public_models: PackedStringArray = host.session.public_model_index()
+	var expected_models := PackedStringArray()
+	for model: String in route.source.defs: expected_models.append(model)
+	expected_models.sort()
+	if not check(public_models==expected_models,"reference index includes every actual source definition, no specimen IDs"): return false
 	var row: Dictionary = Catalog.models()[target]
 	var specimen: Texture2D = CounterArt.ITEMS.model_texture(row.model,"inspection",target)
 	var ask: int = int(host.session.alpha_view().customer_ask_vkc)
@@ -518,6 +524,7 @@ func product_route(target: String,size: Vector2i,location: String) -> bool:
 			and not host.zoom and host.session.snapshot()==before_quick,
 			"a public quote starts an offer draft without requiring an appraisal"): return false
 	if not await appraise_model(target,row,specimen,size): return false
+	if not check(host.offer_basis.get("amount",0)==ask,"appraisal returns to the actual quote without another selection"): return false
 	if target=="CS01":
 		if not await check_quote_reply(size,ask): return false
 	elif not await settle_quote(): return false

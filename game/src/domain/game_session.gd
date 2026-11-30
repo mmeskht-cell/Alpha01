@@ -154,6 +154,13 @@ func initialize(definitions: Dictionary, initial: Dictionary, composite_pilot: b
 func initialization_error() -> String:
 	return _initialization_error
 
+## Public model names only: no specimen, seed, owner, condition, price or visit data.
+func public_model_index() -> PackedStringArray:
+	var keys := PackedStringArray()
+	for model: String in _definitions: keys.append(model)
+	keys.sort()
+	return keys
+
 func snapshot() -> Dictionary:
 	return _state.duplicate(true)
 

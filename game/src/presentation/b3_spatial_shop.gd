@@ -953,7 +953,15 @@ func _appraisal_controls(v: Dictionary) -> void:
 	if _human_playtest_ux() and drawer.is_empty():
 		var surface := _preferred_surface_tool(a)
 		if not surface.is_empty():
-			var quick := _desk_action("quick_surface",_counter_copy("확대경으로 표면 보기","Examine surface"),Rect2(513,578,274,44),func()->void: _inspect_drop(surface))
+			var acquired := SurfaceVisuals.observation_slots(a.cards)
+			var comparison_ready := lens_open and surface_slot in acquired
+			var quick := _desk_action("quick_surface",_counter_copy("도감과 대조하기","Compare with guide") if comparison_ready else _counter_copy("확대경으로 표면 보기","Examine surface"),Rect2(513,578,274,44),func()->void:
+				if comparison_ready:
+					book_choice = true
+					book_tab = 1
+					previous_book_scroll = 0
+					open_drawer("notes")
+				else: _inspect_drop(surface))
 			quick.flat = true
 	if a.get("composite_access","")=="not_requested":
 		var consent := _desk_action("f3_consent",_counter_copy("안쪽도 봐도 될까요?","May I look inside?"),Rect2(504,69,282,44),func()->void:_submit("alpha_composite_consent"))
@@ -993,6 +1001,13 @@ func _finish_appraisal() -> void:
 	chosen_tool = ""
 	zoom = false
 	hint = ""
+	# Same explicit public starting quote as the direct bargaining route.
+	# Never reset a prior draft or manufacture an estimate from hidden truth.
+	if _human_playtest_ux() and offer_basis.is_empty():
+		var quote := _public_offer_basis(session.alpha_view())
+		if not quote.is_empty():
+			offer_basis = quote.duplicate(true)
+			offer_ratio = 1000
 	refresh()
 	_carry_counter_item(old_item)
 
@@ -1969,7 +1984,7 @@ func _offer_docket(v: Dictionary,a: Dictionary,id: String) -> void:
 			quote.flat = true
 			quote.tooltip_text = _counter_copy("제시된 값을 전표에 옮기기","Use this price on the offer slip")
 		_desk_object("notes","book",_counter_copy("도감·손님 말","Book and claims"),Rect2(1033,415,195,104),func()->void: open_drawer("notes"))
-	var reappraise := _desk_action("reappraise",_counter_copy("다시 보기   [Space]","Look again   [Space]"),Rect2(510,565,253,44),_start_appraisal)
+	var reappraise := _desk_action("reappraise",_counter_copy("다시 살펴보기","Inspect again") if _human_playtest_ux() else _counter_copy("다시 보기   [Space]","Look again   [Space]"),Rect2(510,565,253,44),_start_appraisal)
 	reappraise.flat = true
 	reappraise.disabled = drawer=="notes"
 
@@ -2569,7 +2584,7 @@ func _model_page(pages: VBoxContainer) -> void:
 	var entries: Dictionary = Art.ITEMS.reference_entries()
 	for model: String in Art.ITEMS.model_art: entries[model] = _text("b2.item."+model)
 	if _human_playtest_ux():
-		for row: Dictionary in CampaignCatalog.models().values(): entries[str(row.model)] = _text("b2.item."+str(row.model))
+		for model: String in session.public_model_index(): entries[model] = _text("b2.item."+model)
 		for model: String in entries: entries[model] = _text("b2.item."+model)
 	# Include the actual known trial model without duplicating its art key in the general index.
 	for card: Dictionary in session.alpha_view().appraisal.cards:
@@ -2612,6 +2627,8 @@ func _model_page(pages: VBoxContainer) -> void:
 		tile.custom_minimum_size = Vector2(0,78)
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.icon = Art.ITEMS.model_texture(model,"inspection")
+		if _human_playtest_ux() and tile.icon==null:
+			tile.text = _counter_copy("그림 없음","No image")
 		tile.expand_icon = true
 		tile.tooltip_text = str(entries[model])
 		_paper_face(tile,model==reference_model)
@@ -2638,6 +2655,8 @@ func _model_page(pages: VBoxContainer) -> void:
 		plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pages.add_child(plate)
+		if _human_playtest_ux() and plate.texture==null:
+			_board_line(pages,"model_image_unavailable",_counter_copy("이 모델의 참고 그림은 아직 없습니다.","No reference image is available for this model."))
 		var features := PackedStringArray()
 		for source: Dictionary in preload("res://src/domain/alpha_card_trade.gd").config().specimen_sources:
 			if source.def_id != reference_model: continue
@@ -2669,7 +2688,7 @@ func _model_page(pages: VBoxContainer) -> void:
 			_board_line(pages,"catalog_guide_work",_counter_copy("가상 작업장 정비 대상 모델","Model supported by fictional workshop") if guide.workshop_supported else _counter_copy("별도 정비 대상 아님","Not a workshop repair model"))
 			_board_line(pages,"catalog_guide_limit",_counter_copy("도감은 개체 상태·진위·내용물 안전성·실제 가격을 보증하지 않습니다.","Reference does not certify condition, authenticity, contents, safety or actual price."))
 		if not features.is_empty(): _board_line(pages,"reference_features",_counter_copy("확인할 항목 · ","Checks · ")+", ".join(features))
-		if Art.ITEMS.model_art.has(reference_model) or (_human_playtest_ux() and not CampaignCatalog.model_reference(reference_model).is_empty()):
+		if Art.ITEMS.model_art.has(reference_model) or (_human_playtest_ux() and reference_model in session.public_model_index()):
 			_button(pages,"record_model",_counter_copy("이 모델로 추정","Select as my model hypothesis"),func()->void:
 				private_model = reference_model
 				_refresh_book(pages))
@@ -3775,13 +3794,38 @@ func _show_committed_caption() -> void:
 	caption.size = Vector2(179,33)
 	motion_subjects["result"] = receipt
 
+func _request_transfer_texture(kind: String,payload: Dictionary,view: Dictionary,state: Dictionary) -> Texture2D:
+	var item_id := ""
+	if kind in ["alpha_service_accept","alpha_service_deliver","alpha_service_return_unpaid"]:
+		for job: Dictionary in view.services.entries:
+			if job.job_id==payload.get("job_id") and job.actor_id==view.active.get("actor_id"):
+				item_id = str(job.item_id)
+				break
+	elif kind=="alpha_commission_deliver":
+		for request: Dictionary in view.commissions.entries:
+			if request.request_id==payload.get("request_id") and request.actor_id==view.active.get("actor_id"):
+				item_id = str(request.item_id)
+				break
+	var article: Dictionary = state.items.get(item_id,{})
+	if article.is_empty(): return null
+	return Art.ITEMS.model_texture(str(article.def_id),"counter",item_id)
+
 func _committed_motion(kind: String,payload: Dictionary,previous_actor: Texture2D,previous_item: Texture2D) -> void:
 	if reduce_motion: return
 	match kind:
 		"alpha_next_customer": _slide(motion_subjects.get("actor"),Vector2(-42,0),0.42)
 		"alpha_ack_entry": _slide(motion_subjects.get("item"),Vector2(0,-19),0.19)
 		"alpha_inspect": _slide(motion_subjects.get("observation"),Vector2(12,5),0.17)
-		"alpha_contract_accept","alpha_contract_pay","alpha_contract_extend","alpha_service_accept","alpha_commission_accept","alpha_commission_reserve","alpha_commission_deliver","alpha_fx_trade","week_pledge","week_redeem","week_extend":
+		"alpha_service_accept","alpha_service_deliver","alpha_service_return_unpaid","alpha_commission_deliver":
+			if _human_playtest_ux() and previous_item:
+				var handed := pic(previous_item,492,350,290,124)
+				handed.name = "confirmed_request_transfer"
+				var transfer := handed.create_tween().set_parallel(true)
+				transfer.tween_property(handed,"position:y",435.0 if kind=="alpha_service_accept" else 295.0,0.28)
+				transfer.tween_property(handed,"modulate:a",0.0,0.28)
+				transfer.chain().tween_callback(handed.queue_free)
+			_accent_commit(motion_subjects.get("terms"))
+		"alpha_contract_accept","alpha_contract_pay","alpha_contract_extend","alpha_commission_accept","alpha_commission_reserve","alpha_fx_trade","week_pledge","week_redeem","week_extend":
 			_accent_commit(motion_subjects.get("terms"))
 		"alpha_card_toggle": _accent_commit(motion_subjects.get("card_"+str(payload.get("slot",""))))
 		"alpha_price_offer","alpha_claim_challenge": _slide(motion_subjects.get("actor"),Vector2(4,0),0.18)
@@ -3847,6 +3891,8 @@ func _submit(kind: String,payload: Dictionary={}) -> void:
 	var previous_actor := portrait.texture if portrait else null
 	var previous_item := item.texture if item else null
 	var prior: Dictionary = session.snapshot()
+	if _human_playtest_ux() and kind in ["alpha_service_accept","alpha_service_deliver","alpha_service_return_unpaid","alpha_commission_deliver"]:
+		previous_item = _request_transfer_texture(kind,payload,session.alpha_view(),prior)
 	var before: int = prior.revision
 	super._submit(kind,payload)
 	var confirmed: Dictionary = session.snapshot()
