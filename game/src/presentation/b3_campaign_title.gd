@@ -6,7 +6,9 @@ const ThemeSource = preload("res://src/presentation/ui_theme.gd")
 const Street = preload("res://src/presentation/menu_street.gd")
 const Feedback = preload("res://src/presentation/commit_feedback.gd")
 const Locale = preload("res://src/presentation/localization_service.gd")
-const Shop = preload("res://scenes/app/b3_campaign_shop.tscn")
+const Shop = preload("res://scenes/app/b3_rx_shop.tscn")
+# A separately mounted compatibility title can keep the historical counter.
+@export var campaign_scene_override: PackedScene
 var save_directory_override := ""
 var _prefs: Dictionary
 var _locale := Locale.new()
@@ -242,7 +244,8 @@ func _launch(index: int,new_game: bool) -> void:
 	_sound.shutdown_audio()
 	await get_tree().create_timer(0.25).timeout
 	if not is_inside_tree(): return
-	var shop := Shop.instantiate()
+	var shop := (campaign_scene_override if campaign_scene_override!=null else Shop).instantiate()
+	shop.set("campaign_scene_override",campaign_scene_override)
 	shop.set("save_directory_override",Slots.directory(_save_root(),index))
 	shop.set("campaign_save_root",_save_root())
 	shop.set("title_preferences",_prefs.duplicate(true))

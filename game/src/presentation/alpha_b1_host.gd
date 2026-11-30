@@ -14,7 +14,7 @@ const B3FxSeed = preload("res://src/content/alpha_b3_fx_seed.gd")
 const B3RandomSeed = preload("res://src/content/alpha_b3_random_runtime_seed.gd")
 const WeekSeed = preload("res://src/content/alpha_b3_week_candidate.gd")
 const B3M7Seed = preload("res://src/content/alpha_b3_m7_interest_seed.gd")
-const B3SeedAuthority = preload("res://src/content/alpha_b3_seed_authority.gd")
+const ShopConnection = preload("res://src/presentation/shop_session_connection.gd")
 const B2_KO_PATH = "res://data/alpha_b2/ko.json"
 const B3_KO_PATH = "res://data/alpha_b3/ko.json"
 const Session = preload("res://src/domain/game_session.gd")
@@ -80,23 +80,19 @@ func _ready() -> void:
 		_message = "M7 구매 프로필은 저장 시드가 있는 방문 모드에서만 시작할 수 있습니다."
 		refresh()
 		return
-	# Before constructing a strict save-bound session, recover the exact seed
-	# from a checksum-valid existing A/B generation. New campaigns persist
-	# their first snapshot before any interaction or displayed random visitors.
-	var random_seed: int = 101
+	_connect_shop_session()
+	refresh()
+
+func _connect_shop_session() -> void:
+	var random_seed := 101
+	var random_dir := ""
 	var selected_seed: Dictionary = {}
 	if b3_random_mode:
-		var random_dir: String = save_directory_override if not save_directory_override.is_empty() else ("user://zt_rebuild/b3_week_candidate" if week_candidate else "user://zt_rebuild/alpha_b3_m7_interest" if b3_m7_mode else "user://zt_rebuild/alpha_b3_random_m5")
-		selected_seed = B3SeedAuthority.select_seed(random_dir, _slot())
-		if not selected_seed.get("ok", false):
+		random_dir = save_directory_override if not save_directory_override.is_empty() else ("user://zt_rebuild/b3_week_candidate" if week_candidate else "user://zt_rebuild/alpha_b3_m7_interest" if b3_m7_mode else "user://zt_rebuild/alpha_b3_random_m5")
+		selected_seed = ShopConnection.select_seed(random_dir,_slot(),launch_intent)
+		if not selected_seed.get("ok",false):
 			_blocked = true
-			_message = "랜덤 방문 저장 시드를 검증하지 못했습니다: " + str(selected_seed.get("error", "invalid"))
-			refresh()
-			return
-		if (launch_intent=="new" and not selected_seed.new) or (launch_intent=="load" and selected_seed.new):
-			_blocked = true
-			_message = "요청한 저장 슬롯의 상태가 바뀌었습니다."
-			refresh()
+			_message = selected_seed.message
 			return
 		random_seed = int(selected_seed.seed)
 	var source: Dictionary = {}
@@ -104,36 +100,18 @@ func _ready() -> void:
 		source = _week_source_for_selection(random_seed,selected_seed) if week_candidate else B3M7Seed.content(random_seed)
 	else:
 		source = B3RandomSeed.content(random_seed) if b3_random_mode else (B3FxSeed.content() if b3_fx_mode else (B3MarketM2Seed.content() if b3_market_m2_mode else (B3MarketSeed.content() if b3_market_mode else (MultiServiceSeed.content() if b2_multi_service_mode else (RecoverySeed.content() if b2_recovery_mode else (ServiceSeed.content() if b2_service_mode else (NamedCommissionSeed.content() if b2_named_commission_mode else (CommissionSeed.content() if b2_commission_mode else (CardSeed.content() if b2_interactive_mode else (B2Seed.content() if b2_mode else Seed.content()))))))))))
-	if source.is_empty():
-		_blocked = true
-		_message = "B1 콘텐츠를 읽지 못했습니다."
-	else:
-		session = Session.new()
-		if not session.initialize(source.defs, source.state, false, false, {}, source.alpha_profile):
-			_blocked = true
-			_message = "세션 초기화 오류: " + session.initialization_error()
-		else:
-			var location: String = save_directory_override if not save_directory_override.is_empty() else ("user://zt_rebuild/alpha_b3_fx_m3" if b3_fx_mode else ("user://zt_rebuild/alpha_b3_market_m2" if b3_market_m2_mode else ("user://zt_rebuild/alpha_b3_market_m1" if b3_market_mode else ("user://zt_rebuild/alpha_b2_service_multi" if b2_multi_service_mode else ("user://zt_rebuild/alpha_b2_service_recovery" if b2_recovery_mode else ("user://zt_rebuild/alpha_b2_service" if b2_service_mode else ("user://zt_rebuild/alpha_b2_named_commission" if b2_named_commission_mode else ("user://zt_rebuild/alpha_b2_commission" if b2_commission_mode else ("user://zt_rebuild/alpha_b2_cards" if b2_interactive_mode else ("user://zt_rebuild/alpha_b2" if b2_mode else "user://zt_rebuild/alpha_b1"))))))))))
-			if b3_random_mode:
-				location = save_directory_override if not save_directory_override.is_empty() else ("user://zt_rebuild/b3_week_candidate" if week_candidate else "user://zt_rebuild/alpha_b3_m7_interest" if b3_m7_mode else "user://zt_rebuild/alpha_b3_random_m5")
-			_repo = Repo.new(location)
-			var loaded: Dictionary = _repo.load_session(session, _slot())
-			if launch_intent=="new" and loaded.get("ok",false):
-				_blocked = true
-				_message = "새 게임 슬롯에 다른 저장이 생겼습니다."
-			elif loaded.get("ok", false):
-				# M5 persists its seed at revision zero before the intro is shown.
-				_intro = b3_random_mode and int(session.snapshot().revision) == 0
-			elif launch_intent=="load" or FileAccess.file_exists(location.path_join(_slot() + ".a.json")) or FileAccess.file_exists(location.path_join(_slot() + ".b.json")):
-				_blocked = true
-				_message = "기존 저장의 무결성이 확인되지 않아 새 게임으로 덮어쓰지 않습니다."
-			elif b3_random_mode:
-				# The one-time campaign seed must survive even without a move.
-				var first_save: Dictionary = _repo.save_session(session, _slot())
-				if not first_save.get("ok", false):
-					_blocked = true
-					_message = "초기 랜덤 시드 저장에 실패했습니다: " + str(first_save.get("error", "unknown"))
-	refresh()
+	var location: String = save_directory_override if not save_directory_override.is_empty() else ("user://zt_rebuild/alpha_b3_fx_m3" if b3_fx_mode else ("user://zt_rebuild/alpha_b3_market_m2" if b3_market_m2_mode else ("user://zt_rebuild/alpha_b3_market_m1" if b3_market_mode else ("user://zt_rebuild/alpha_b2_service_multi" if b2_multi_service_mode else ("user://zt_rebuild/alpha_b2_service_recovery" if b2_recovery_mode else ("user://zt_rebuild/alpha_b2_service" if b2_service_mode else ("user://zt_rebuild/alpha_b2_named_commission" if b2_named_commission_mode else ("user://zt_rebuild/alpha_b2_commission" if b2_commission_mode else ("user://zt_rebuild/alpha_b2_cards" if b2_interactive_mode else ("user://zt_rebuild/alpha_b2" if b2_mode else "user://zt_rebuild/alpha_b1"))))))))))
+	if b3_random_mode:
+		location = random_dir
+	_mount_shop_session(source,location,b3_random_mode)
+
+func _mount_shop_session(source: Dictionary,location: String,seeded: bool) -> void:
+	var connection := ShopConnection.mount(source,location,_slot(),launch_intent,seeded)
+	session = connection.session
+	_repo = connection.repository
+	_intro = connection.intro
+	_message = connection.message
+	_blocked = not _message.is_empty()
 
 func _week_source_for_selection(seed_value: int,_selection: Dictionary) -> Dictionary:
 	return _week_source(seed_value)
@@ -505,16 +483,9 @@ func _return_to_title() -> void:
 func _submit(kind: String, payload: Dictionary = {}) -> void:
 	if _intro or _blocked:
 		return
-	var c: Dictionary = {"action_id": "alpha_b1_" + str(session.snapshot().revision + 1),
-		"expected_revision": session.snapshot().revision, "type": kind, "payload": payload}
-	var result: Dictionary = session.execute(c)
-	if not result.ok:
-		_message = "입력 거절: " + str(result.error)
-	else:
-		var stored: Dictionary = _repo.save_session(session, _slot())
-		_message = "" if stored.get("ok", false) else "저장에 실패했습니다: " + str(stored.get("error", "unknown"))
-		if not stored.get("ok", false):
-			_blocked = true
+	var receipt := ShopConnection.submit(session,_repo,_slot(),kind,payload)
+	_message = receipt.message
+	_blocked = receipt.blocked
 	refresh()
 
 func _restore_b2_scroll(previous_y: int, epoch: int) -> void:

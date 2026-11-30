@@ -3,6 +3,7 @@ extends "res://src/presentation/b3_civilian_supply_shop.gd"
 const Campaign = preload("res://src/content/b3_integrated_campaign_seed.gd")
 const Slots = preload("res://src/content/b3_campaign_slots.gd")
 var campaign_save_root := Slots.ROOT
+var campaign_scene_override: PackedScene
 
 func _human_playtest_ux() -> bool:
 	return true
@@ -36,6 +37,7 @@ func _title_destination() -> Node:
 	var scene := load("res://scenes/app/main_menu.tscn") as PackedScene
 	var title := scene.instantiate()
 	title.set("save_directory_override",campaign_save_root)
+	title.set("campaign_scene_override",campaign_scene_override)
 	return title
 
 func _text(key: String) -> String:
