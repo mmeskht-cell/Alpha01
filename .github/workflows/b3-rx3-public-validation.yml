@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-review"
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/identity.txt
-          test "$(git rev-parse HEAD:game)" = bf435c271e692378059e43403a3bce886ba6299a
+          test "$(git rev-parse HEAD:game)" = 92aa3e8ed546ce051b3bac9a12996d6644820017
           git rev-parse HEAD:game | tee evidence/game-tree.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-review/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-review/engine.zip" | sha256sum -c -
@@ -124,7 +124,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/zt-window" evidence
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/identity.txt
-          test "$(git rev-parse HEAD:game)" = bf435c271e692378059e43403a3bce886ba6299a
+          test "$(git rev-parse HEAD:game)" = 92aa3e8ed546ce051b3bac9a12996d6644820017
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-window/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-window/engine.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/zt-window/engine.zip" -d "$RUNNER_TEMP/zt-window"
@@ -308,7 +308,7 @@ jobs:
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-campaign"
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/identity.txt
-          test "$(git rev-parse HEAD:game)" = bf435c271e692378059e43403a3bce886ba6299a
+          test "$(git rev-parse HEAD:game)" = 92aa3e8ed546ce051b3bac9a12996d6644820017
           git rev-parse HEAD:game | tee evidence/game-tree.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-campaign/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-campaign/engine.zip" | sha256sum -c -
@@ -353,7 +353,7 @@ jobs:
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-campaign"
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/identity.txt
-          test "$(git rev-parse HEAD:game)" = bf435c271e692378059e43403a3bce886ba6299a
+          test "$(git rev-parse HEAD:game)" = 92aa3e8ed546ce051b3bac9a12996d6644820017
           git rev-parse HEAD:game | tee evidence/game-tree.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-campaign/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-campaign/engine.zip" | sha256sum -c -
@@ -421,7 +421,7 @@ jobs:
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-campaign"
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/identity.txt
-          test "$(git rev-parse HEAD:game)" = bf435c271e692378059e43403a3bce886ba6299a
+          test "$(git rev-parse HEAD:game)" = 92aa3e8ed546ce051b3bac9a12996d6644820017
           git rev-parse HEAD:game | tee evidence/game-tree.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-campaign/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-campaign/engine.zip" | sha256sum -c -
@@ -469,7 +469,7 @@ jobs:
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-campaign"
           printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/identity.txt
-          test "$(git rev-parse HEAD:game)" = bf435c271e692378059e43403a3bce886ba6299a
+          test "$(git rev-parse HEAD:game)" = 92aa3e8ed546ce051b3bac9a12996d6644820017
           git rev-parse HEAD:game | tee evidence/game-tree.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-campaign/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-campaign/engine.zip" | sha256sum -c -

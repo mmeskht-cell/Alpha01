@@ -72,7 +72,8 @@ const SurfaceLeaf = preload("res://src/presentation/b3_surface_leaf.gd")
 const INTRO_FILE = "res://data/alpha_b3/spatial_intro_ko.json"
 const INTRO_EN_FILE = "res://data/alpha_b3/spatial_intro_en.json"
 const BEATS = ["port","ledger","clinic","shutter","counter"]
-var sound = preload("res://src/presentation/commit_feedback.gd").new()
+const CommitFeedback = preload("res://src/presentation/commit_feedback.gd")
+var sound: CommitFeedback
 var stage: Control
 var shop_world: Control
 var scenery: Control
@@ -177,7 +178,14 @@ func _article_texture(model: String, role: String, item: String = "", rear: bool
 func _visitor_texture(actor: String) -> Texture2D:
 	return counter_portraits.get(actor) as Texture2D
 
+# Allocate only for the final ready script, not during inherited scene construction.
+# F5 calls this before applying preferences; legacy hosts call it directly in _ready.
+func _ensure_feedback() -> void:
+	if not is_instance_valid(sound):
+		sound = CommitFeedback.new()
+
 func _ready() -> void:
+	_ensure_feedback()
 	if r2_review_mode:
 		var pixel_art := _product_art()
 		if not pixel_art.is_empty():

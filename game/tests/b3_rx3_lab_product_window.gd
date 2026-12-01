@@ -4,6 +4,7 @@ extends "res://tests/b3_campaign_product_window.gd"
 const Lab = preload("res://src/content/b3_rx2_campaign_seed.gd")
 const LabTitle = preload("res://scenes/app/b3_rx2_title.tscn")
 const LabShop = preload("res://src/presentation/b3_rx2_shop.gd")
+const LabShopScene = preload("res://scenes/app/b3_rx2_shop.tscn")
 const TRADE_ITEM := "CS01"
 const SERVICE_ITEM := "W002S"
 
@@ -23,6 +24,9 @@ func run() -> void:
 	preferences.font_size = roundi(float(args[3])*0.16)
 	preferences.motion = false
 	preferences.sound = false
+	var unopened := LabShopScene.instantiate() as LabShop
+	check(unopened.sound==null,"inherited scene does not allocate unattached feedback before ready")
+	unopened.free()
 	if await configure_native_window(resolution):
 		var passed := await _lab_intro(resolution,location+"_intro",preferences)
 		if passed: passed = await _lab_trade(resolution,location+"_trade",preferences)
@@ -69,7 +73,8 @@ func _open_lab(button: String) -> bool:
 	await frames()
 	host = current_scene as Control
 	return check(host is LabShop and host.session!=null and not host._blocked and host._slot()==Lab.SLOT
-		and host.session.snapshot().alpha_shop.profile.has("rx_policy"),"actual lab title mounts its separate bound campaign")
+		and host.session.snapshot().alpha_shop.profile.has("rx_policy"),"actual lab title mounts its separate bound campaign") \
+		and check(is_instance_valid(host.sound) and host.sound.get_parent()==host and host.sound.is_inside_tree(),"ready lab owns its feedback node")
 
 func _lab_checkout(fixture: RefCounted, location: String, prefs: Dictionary) -> bool:
 	if not check(fixture!=null,"eligible bound lab fixture"): return false
