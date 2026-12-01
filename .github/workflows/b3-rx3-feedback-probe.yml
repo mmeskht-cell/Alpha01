@@ -1,0 +1,79 @@
+name: RX3 isolated feedback lifecycle probe
+on:
+  push:
+    branches: ['diagnostics/b3-rx3-feedback-probe-20261201']
+permissions:
+  contents: read
+concurrency:
+  group: zt-rx3-feedback-probe
+  cancel-in-progress: false
+jobs:
+  rx3-lab-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact campaign source and pinned engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-campaign"
+          printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > evidence/identity.txt
+          test "$(git rev-parse HEAD:game)" = 92aa3e8ed546ce051b3bac9a12996d6644820017
+          git rev-parse HEAD:game | tee evidence/game-tree.txt
+          curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-campaign/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-campaign/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-campaign/engine.zip" -d "$RUNNER_TEMP/zt-campaign"
+          engine="$RUNNER_TEMP/zt-campaign/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          python3 game/tools/prepare_runtime_assets.py
+          python3 game/tools/localization.py
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-campaign-data"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-campaign-config"
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:' evidence/import.log; then exit 1; fi
+      - name: Actual RX2 laboratory RX3 title and product paths
+        shell: bash
+        env:
+          RESOLUTION: ${{ matrix.resolution }}
+        run: |
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$RUNNER_TEMP/zt-campaign/Godot_v4.7.2-stable_linux.x86_64"
+          result=0
+          for locale in ko; do
+            for scale in 100; do
+              export XDG_DATA_HOME="$RUNNER_TEMP/zt-lab-$locale-$scale-data"
+              export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-lab-$locale-$scale-config"
+              dest="$GITHUB_WORKSPACE/evidence/$locale-$scale"
+              mkdir -p "$dest"
+              rc=0
+              timeout 300s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --verbose --script res://tests/b3_rx3_lab_product_window.gd -- "$dest" "$RESOLUTION" "$locale" "$scale" 2>&1 | tee "$dest/window.log" || rc=$?
+              if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX3_LAB_PRODUCT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+                echo "RX3_LAB_FAIL $RESOLUTION/$locale/$scale exit=$rc"
+                result=1
+                continue
+              fi
+              for scene in rx3_lab_title rx3_lab_intro_0 rx3_lab_intro_1 rx3_lab_intro_2 rx3_lab_intro_3 rx3_lab_intro_4 rx3_lab_counter rx3_lab_surface_pair rx3_lab_guide_estimate rx3_lab_counteroffer rx3_lab_agreement rx3_lab_stock_preview rx3_lab_day_receipt rx3_lab_service_terms rx3_lab_service_preview rx3_lab_service_completed; do
+                if ! find "$dest" -maxdepth 1 -type f -name "${scene}_${RESOLUTION}*.png" -size +0c | grep -q .; then
+                  echo "RX3_LAB_CAPTURE_MISSING $RESOLUTION/$locale/$scale/$scene"
+                  result=1
+                fi
+              done
+            done
+          done
+          exit "$result"
+      - name: Preserve laboratory screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rx3-lab-native-${{ matrix.resolution }}-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
