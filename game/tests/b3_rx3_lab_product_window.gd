@@ -35,7 +35,9 @@ func run() -> void:
 		await frames()
 	await release_host()
 	print("B3_RX3_LAB_PRODUCT_WINDOW: ",checks," checks, ",failures," failures")
-	quit(0 if checks>0 and failures==0 else 1)
+	# Unwind awaited continuations before SceneTree teardown, as in the standard witness.
+	Node.print_orphan_nodes()
+	call_deferred("quit",0 if checks>0 and failures==0 else 1)
 
 func _lab_intro(resolution: Vector2i, location: String, prefs: Dictionary) -> bool:
 	if not check(TitlePreferences.write(Slots.preferences_path(location),prefs),"isolated lab title preferences"): return false

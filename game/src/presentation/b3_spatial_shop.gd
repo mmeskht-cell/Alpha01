@@ -490,7 +490,7 @@ func _intro_scene() -> void:
 			else:
 				_prop(interaction,"phone",Rect2(504,155,272,168)).name = "intro_phone"
 	var beat: Array = captions[BEATS[_intro_page]]
-	var panel_top := 392 if not pixel_art.is_empty() else 337
+	var panel_top := 337 # Preserve the validated full-utterance reading area.
 	var frame := paper(56,panel_top,1168,697-panel_top,Color("#202725f1") if not pixel_art.is_empty() else Color("#1c1b18f2"))
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var rule := paper(82,panel_top+14,1116,2,Color("#a38660"))
