@@ -505,7 +505,7 @@ jobs:
                 continue
               fi
               for scene in rx3_lab_title rx3_lab_intro_0 rx3_lab_intro_1 rx3_lab_intro_2 rx3_lab_intro_3 rx3_lab_intro_4 rx3_lab_counter rx3_lab_surface_pair rx3_lab_guide_estimate rx3_lab_counteroffer rx3_lab_agreement rx3_lab_stock_preview rx3_lab_day_receipt rx3_lab_service_terms rx3_lab_service_preview rx3_lab_service_completed; do
-                if ! find "$dest" -maxdepth 1 -type f -name "${scene}_${RESOLUTION}*.png" -size +0c | grep -q .; then
+                if ! find "$dest" -maxdepth 1 -type f -name "${scene}.png" -size +0c | grep -q .; then
                   echo "RX3_LAB_CAPTURE_MISSING $RESOLUTION/$locale/$scale/$scene"
                   result=1
                 fi
