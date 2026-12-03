@@ -19,6 +19,10 @@ runs:
         export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-config"
         echo "XDG_DATA_HOME=$XDG_DATA_HOME" >> "$GITHUB_ENV"
         echo "XDG_CONFIG_HOME=$XDG_CONFIG_HOME" >> "$GITHUB_ENV"
+        if ! command -v ffmpeg >/dev/null || ! command -v xvfb-run >/dev/null; then
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg xvfb xauth
+        fi
         python3 .github/diagnostics/rx372_public_fixtures.py | tee evidence/fixtures.log
         python3 game/tools/localization.py | tee evidence/localization.log
         "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
