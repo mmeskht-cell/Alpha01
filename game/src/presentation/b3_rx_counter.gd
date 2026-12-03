@@ -1413,9 +1413,12 @@ func _deck_cards() -> Array:
 
 func _draw_guide_deck(parent: Control,working: bool) -> void:
 	var heading := _row(parent)
-	_label(heading,"rx371_deck_heading",_copy("개인 감정 덱","Appraisal deck") if working else _copy("감정 덱","Appraisal deck"),17,true)
+	_label(heading,"rx371_deck_heading",_copy("개인 감정 덱","Appraisal deck") if working else _copy("감정 덱","Appraisal deck"),15,true)
 	if not working and not _view.get("public_statements",[]).is_empty():
-		_button(heading,"rx371_spoken_log",_copy("공개 기록","Spoken record"),_toggle_deck_log).size_flags_horizontal = Control.SIZE_SHRINK_END
+		var log_button := _button(heading,"rx371_spoken_log",_copy("기록","Record"),_toggle_deck_log)
+		log_button.autowrap_mode = TextServer.AUTOWRAP_OFF
+		log_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+		log_button.tooltip_text = _copy("공개 발언 기록","Spoken record")
 	if not working and _deck_log:
 		_draw_deck_log(parent)
 		return
@@ -1436,12 +1439,17 @@ func _draw_guide_deck(parent: Control,working: bool) -> void:
 	var pages := ceili(float(cards.size())/per_page)
 	_deck_leaf = clampi(_deck_leaf,0,pages-1)
 	var page := cards.slice(_deck_leaf*per_page,(_deck_leaf+1)*per_page)
+	# Keep page navigation above the cards; long localized labels must not push it off the desk.
+	if pages>1:
+		var pager := _button(heading,"rx371_deck_next","%d/%d ›"%[_deck_leaf+1,pages],func()->void:
+			_deck_leaf = (_deck_leaf+1)%pages
+			_draw())
+		pager.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pager.size_flags_horizontal = Control.SIZE_SHRINK_END
+		pager.custom_minimum_size.x = 76
+		pager.tooltip_text = _copy("덱 다음 페이지","Next deck page")
 	for card: Dictionary in page:
 		_draw_deck_card(parent,card,working)
-	if pages>1:
-		_button(parent,"rx371_deck_next",_copy("덱 넘기기 · %d/%d","Deck · %d/%d")%[_deck_leaf+1,pages],func()->void:
-			_deck_leaf = (_deck_leaf+1)%pages
-			_draw()).size_flags_horizontal = Control.SIZE_SHRINK_END
 	if not working and not exchange_busy() and page.any(func(card: Dictionary)->bool:return not _speech_action(str(card.kind),str(card.slot)).is_empty()):
 		var target := _button(_present_target,"rx371_customer_target",_copy("손님 앞에 놓기","Lay before the customer"),_focus_deck_card.bind(page))
 		target.set_drag_forwarding(Callable(),_accept_present_drop,_queue_present_drop)
@@ -1460,12 +1468,13 @@ func _draw_deck_card(parent: Control,card: Dictionary,working: bool) -> void:
 		card.topic = str(action.caption)+" · "+str(card.topic)
 	var pressed := _place_held_on.bind(slot,kind) if working else _present_deck_card.bind(card)
 	var button := _button(row,id,"",pressed)
-	button.custom_minimum_size.y = 62
+	button.custom_minimum_size.y = maxi(62,_points(53))
 	CardFace.mount(button,card,_points(14),false,false)
 	if working:
 		button.set_drag_forwarding(Callable(),_accept_guide_drop.bind(slot,kind),_queue_guide_drop.bind(slot,kind))
 		if link_available:
 			var link := _button(row,"rx371_evidence_"+slot,_copy("근거 없음","No evidence") if excluded else _copy("근거 포함","Evidence"),_toggle_card_evidence.bind(slot))
+			link.autowrap_mode = TextServer.AUTOWRAP_OFF
 			link.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			link.tooltip_text = _card_topic(str(_view.card_evidence[slot]))
 		var remove := _button(row,"rx371_remove_"+kind+"_"+slot,"×",_remove_deck_card.bind(kind,slot))

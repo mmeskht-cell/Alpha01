@@ -206,7 +206,11 @@ func _deck_to_customer(size: Vector2i,sha: String) -> bool:
 	if not check(withdrawn.amount==original.amount and withdrawn.last.op=="withdraw"
 		and withdrawn.last.delta==withdrawn.amount-corrected.amount,"explicit withdrawal in the record reverts only the public effect"):
 		return false
-	if not await rx_press("rx371_spoken_log") or not await rx_press("rx371_deck_next"): return false
+	if not await rx_press("rx371_spoken_log"): return false
+	var pager := _control("rx371_deck_next")
+	if not check(pager!=null and pager.is_visible_in_tree() and _clip_to_view(pager).encloses(pager.get_global_rect()),
+		"deck paging stays entirely inside the native viewport at the selected reading scale"): return false
+	if not await rx_press("rx371_deck_next"): return false
 	var observation := _control("rx371_deck_fact_wear_detail")
 	if not check(observation!=null and observation.get_meta("card_key")=="fact/wear_detail/surface_observed",
 		"the prepared fact card is still in the same deck after cold load"):
