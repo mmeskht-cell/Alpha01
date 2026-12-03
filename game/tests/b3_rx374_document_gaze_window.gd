@@ -56,13 +56,21 @@ func _screenshot_route(size: Vector2i) -> bool:
 	await capture("01_guide_folder",size)
 	if not await rx_apply_tool("wear_detail"): return false
 	await capture("02_lens_and_item",size)
-	if not await rx_press("rx371_turn_grade"): return false
+	if not await rx_press("rx375_expand_severe"): return false
+	await capture("02a_expanded_wear_print",size)
 	if not await _capture_extract(size): return false
 	if not await rx_press("rx371_turn_material"): return false
 	if not await drag_between(_control("rx371_surface_material"),_control("rx371_deposit")): return false
 	if not await drag_between(_control("rx371_observed_wear_detail"),_control("rx371_deposit")): return false
 	if not await rx_press("rx371_chapter_next"): return false
-	if not await drag_between(_control("rx371_model_plate"),_control("rx371_deposit")): return false
+	if not await rx_apply_tool("casing_detail"): return false
+	await capture("04_mark_read_unidentified",size)
+	if not await _file_acquired_identity(size): return false
+	if not await rx_press("rx371_chapter_next"): return false
+	await capture("04a_text_test_criteria",size)
+	if not await drag_between(_control("rx371_supported_plate"),_control("rx371_deposit")): return false
+	if not await rx_apply_tool("function_detail"): return false
+	await capture("04b_actual_test_reading",size)
 	await _pointer(Vector2(811,625))
 	await create_timer(0.32).timeout
 	await capture("05_folder_fan",size)

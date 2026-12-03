@@ -90,6 +90,7 @@ func _left(at: Vector2, down: bool) -> void:
 func _extract_witness(size: Vector2i) -> bool:
 	if not await rx_press("rx_inspect"): return false
 	await create_timer(0.30).timeout
+	if not await rx_press("rx375_expand_moderate"): return false
 	var source := _control("rx371_surface_exterior")
 	var target := _control("rx371_deposit")
 	if not check(source!=null and target!=null,"F01 guide print and folder mouth"): return false
@@ -107,13 +108,15 @@ func _extract_witness(size: Vector2i) -> bool:
 		"F01 live drag carries the extracted sheet and leaves its original guide print in place"): return false
 	await capture("rx373_02_drag_extract",size)
 	var original_plate: Texture2D = (source.get_meta("plate_control") as TextureRect).texture
+	var original_origin: Dictionary = source.get_meta("guide_origin")
 	var received := _point(target)
 	if not await _pointer(received,MOUSE_BUTTON_MASK_LEFT): return false
 	_left(received,false)
 	await frames()
 	var filed := _control(EXTERIOR)
 	if not check(filed!=null and filed.get_meta("card_key")==key and _control("rx371_surface_exterior").get_meta("card_key")==key
-		and host.rx_counter.get("_reference_faces").get(key)==original_plate
+		and host.rx_counter.get("_reference_faces").get(key,{}).get("texture")==original_plate
+		and host.rx_counter.get("_reference_faces").get(key,{}).get("origin")==original_origin
 		and host.session.snapshot().revision==before.revision+1,"F01 exactly one private document filed, with the same print identity and specimen"):
 		return false
 	await capture("rx373_03_filed",size)

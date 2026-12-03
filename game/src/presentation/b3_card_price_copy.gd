@@ -42,3 +42,26 @@ const LINES := {
 static func text(key: String,language: String) -> String:
 	var pair: Array = LINES.get(key,[])
 	return "" if pair.is_empty() else str(pair[int(language=="en")])
+
+## These notes describe the original prints, not a specimen or grading thresholds.
+const SURFACE_NOTES := {
+	"metal":["바탕의 광택과 긁힘 주변의 색 차이를 살피세요.","Compare sheen near scratches."],
+	"plastic":["알갱이 무늬 위에서 밝은 마모 가장자리를 찾으세요.","Look for pale wear edges."],
+	"paper":["종이 결이 끊기는 곳과 찢어진 가장자리를 보세요.","Look for torn grain and edges."],
+	"fabric":["짜임이 벌어진 곳과 바깥으로 이어진 실을 보세요.","Look for gaps and loose threads."],
+	"glass":["반사 띠와 갈라진 선의 위치를 따로 살피세요.","Compare reflections and cracks."],
+}
+const GUIDE_CRITERIA := {
+	"serviceable":["검사에서 작동이 확인된 경우.","The test shows operation."],
+	"inoperable":["검사에서 작동 이상이 확인된 경우.","The test shows a fault."],
+	"complete":["관찰 범위에서 확인한 구성품이 모두 있는 경우.","Checked parts are present."],
+	"missing":["관찰 범위에서 확인한 구성품이 빠진 경우.","A checked part is missing."],
+}
+
+static func surface_note(material: String,language: String) -> String:
+	var pair: Array = SURFACE_NOTES.get(material,[])
+	return "" if pair.is_empty() else str(pair[int(language=="en")])
+
+static func guide_criterion(value: String,language: String) -> String:
+	var pair: Array = GUIDE_CRITERIA.get(value,[])
+	return "" if pair.is_empty() else str(pair[int(language=="en")])

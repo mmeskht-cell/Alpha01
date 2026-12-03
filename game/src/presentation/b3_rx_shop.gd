@@ -291,10 +291,12 @@ func _rx_view(v: Dictionary) -> Dictionary:
 		"card_price":pricing,"card_slots":a.get("card_slots",{}),"card_evidence":a.get("card_evidence",{}),"card_statement_limit":a.get("card_statement_limit",false),
 		"accepted":a.get("accepted",{}),"last_offer":a.offers.back() if can_trade and not a.offers.is_empty() else {},
 		"tools":[],"observations":{},"claims":[],"judgments":a.get("surface_judgments",{}),"hypotheses":[],
-		"reference_models":[],"model_index":_rx_model_index() if can_trade else [],"actions":[],
+		"reference_models":[],"actions":[],
 		"links":[{"id":"stock","node":"stockroom","icon":PixelArt.CELL,"caption":_counter_copy("재고","Stock")},{"id":"ledger","node":"ledger","icon":PixelArt.GUIDE,"caption":_counter_copy("장부","Ledger")},{"id":"news","node":"news","icon":PixelArt.PAPER,"caption":_counter_copy("신문","News")}],
 	}
 	if can_trade:
+		if not guide_deck:
+			model["model_index"] = _rx_model_index()
 		_rx_appraisal(model,a)
 		if guide_deck:
 			var statements: Array = a.get("public_statements",[])
@@ -306,8 +308,11 @@ func _rx_view(v: Dictionary) -> Dictionary:
 		else:
 			var item_history: Dictionary = session.alpha_item_history(str(a.item_id),str(v.active.id))
 			model["prior_checks"] = []
-			for event: Dictionary in item_history.get("prior_statements",[]):
+			var prior: Array = item_history.get("prior_statements",[])
+			for event: Dictionary in prior:
 				model.prior_checks.append(_history_statement_caption(event))
+			if guide_deck:
+				_rx_guide_identification(model,prior,a.get("public_statements",[]))
 		model.public_statements = []
 		for event: Dictionary in a.get("public_statements",[]):
 			model.public_statements.append({"caption":_history_statement_caption(event),"active":event.active,
@@ -384,7 +389,7 @@ func _rx_appraisal(model: Dictionary, a: Dictionary) -> void:
 		if not rows.any(func(tool:Dictionary)->bool:return tool.slot==slot):
 			rows.append(_rx_instrument(slot,card,true))
 		# Reference follows independently acquired identity, never the hidden model.
-		if slot=="identity":
+		if slot=="identity" and not model.guide_deck:
 			model.reference_models.append(_rx_public_model(str(card.value)))
 	rows.sort_custom(func(left:Dictionary,right:Dictionary)->bool:
 		var a_order := TOOL_ORDER.find(left.slot)
@@ -410,6 +415,46 @@ func _rx_appraisal(model: Dictionary, a: Dictionary) -> void:
 			model.consent_reply = _counter_copy("안쪽도 보세요.","You can look inside.")
 		"denied":
 			model.consent_reply = _counter_copy("겉만 봐 주세요.","Only the outside, please.")
+
+# The live guide receives visit-local, acquired evidence and recorded speech only.
+func _rx_guide_identification(view: Dictionary,prior: Array,spoken: Array) -> void:
+	var observed: Dictionary = view.observations.get("identity",{})
+	var names := {}
+	var candidates: Array[Dictionary] = []
+	var judgment := str(view.judgments.get("identity",""))
+	if observed.get("current",false) and str(observed.get("value","")) not in ["","unknown"]:
+		var value := str(observed.value)
+		var reference := CampaignCatalog.model_reference(value)
+		var note := ""
+		if not reference.is_empty():
+			note = _counter_copy("기본 점유 · %d × %d칸","Base footprint · %d × %d cells")%[reference.width,reference.height]
+		names[value] = _rx_public_value("identity",value)
+		candidates.append({"id":value,"caption":names[value],"source":"current_identity",
+			"note":note,"texture":PixelArt.article(value,"",false)})
+	for history: Dictionary in [{"events":spoken,"prefix":"recorded_"},{"events":prior,"prefix":"prior_"}]:
+		for event: Dictionary in history.events:
+			var value := str(event.get("value",""))
+			if event.get("slot")!="identity" or value in ["","unknown"] or event.get("kind")=="withdraw":
+				continue
+			var source := str(history.prefix)+("fact" if event.get("statement_kind")=="fact" else "hypothesis")
+			if candidates.any(func(row: Dictionary)->bool: return row.id==value and row.source==source):
+				continue
+			names[value] = _rx_public_value("identity",value)
+			candidates.append({"id":value,"caption":names[value],"source":source,"note":"","texture":null})
+	if judgment not in ["","unknown"] and not names.has(judgment):
+		names[judgment] = _rx_public_value("identity",judgment)
+		candidates.append({"id":judgment,"caption":names[judgment],"source":"private_hypothesis","note":"","texture":null})
+	view["identity_candidates"] = candidates
+	view["identity_names"] = names
+
+	# Batch reference candidates in the authority can be model-dependent. The
+	# book can quote an acquired, supported reading without exposing that list.
+	var slots: Dictionary = view.card_slots.duplicate()
+	if slots.has("batch_detail"):
+		var batch: Dictionary = view.observations.get("batch_detail",{})
+		var reading := str(batch.get("value",""))
+		slots["batch_detail"] = [reading] if batch.get("current",false) and reading not in ["","unknown"] and reading in slots.batch_detail else []
+	view.card_slots = slots
 
 func _rx_speech_actions(kind: String,slot: String,available: Dictionary) -> Array:
 	var result: Array = []
@@ -557,7 +602,7 @@ func _rx_public_model(model: String) -> Dictionary:
 	return {"name":nameplate,"description":description,"texture":_article_texture(model,"inspection")}
 
 func _rx_open_model(model: String) -> void:
-	if not _rx_mounted or model not in session.public_model_index(): return
+	if not _rx_mounted or rx_counter.guide_deck_active() or model not in session.public_model_index(): return
 	rx_counter.show_model(_rx_public_model(model))
 
 func _rx_requests(v: Dictionary, state: Dictionary) -> Array:

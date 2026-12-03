@@ -1,0 +1,40 @@
+name: RX3.7.5 screenshot only
+on:
+  push:
+    branches: ['diagnostics/b3-rx375-screenshot-only-20261203']
+permissions:
+  contents: read
+jobs:
+  screenshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Original runtime setup and representative Korean screen capture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = cd8dcf5de6fbc35371ea2908edb98cc197d3d613
+          printf 'checkout=%s\npublic_game_tree=%s\nmode=screenshot-only\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-config" LIBGL_ALWAYS_SOFTWARE=1
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          python3 game/tools/prepare_runtime_assets.py > evidence/runtime-assets.log
+          python3 game/tools/localization.py > evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit > evidence/import.log 2>&1
+          timeout 180s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_rx375_guide_foundation_window.gd -- "$GITHUB_WORKSPACE/evidence" 720 ko 100 "$GITHUB_SHA" "$(git rev-parse HEAD:game)" capture 2>&1 | tee evidence/capture.log
+          find evidence -name '*.png' -print
+          test -n "$(find evidence -name '*.png' -print -quit)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rx375-screenshot-only-ko720
+          path: evidence/
+          retention-days: 3

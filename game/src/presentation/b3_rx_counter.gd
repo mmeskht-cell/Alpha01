@@ -14,6 +14,8 @@ const Surface = preload("res://src/presentation/surface_visuals.gd")
 const SurfaceContext = preload("res://src/presentation/b3_surface_context.gd")
 const LENS_GLASS = preload("res://src/presentation/b3_rx35_lens.gdshader")
 const MAX_PRICE_DIGITS := 8
+const WEAR_GRADES := ["minimal","moderate","severe"]
+const FUNCTION_SLOTS := ["function_detail","condition_detail","basic_function_v1","f3_part_a","f3_part_b"]
 const Art = preload("res://src/presentation/b3_rx3_art.gd")
 const RatioQuote = preload("res://src/presentation/b3_ratio_offer.gd")
 const Paper = preload("res://src/presentation/b3_paper_prop.gd")
@@ -42,8 +44,10 @@ var _outgoing_document: Dictionary = {}
 var _flying_document: Control
 var _paper_slide: Tween
 var _book_chapter := ""
-var _book_leaf := 0
-var _book_query := ""
+var _identity_leaf := 0
+var _prior_leaf := 0
+var _surface_expanded := false
+var _observation_nav: HBoxContainer
 var _deck_log := false
 var _log_leaf := 0
 var _exchange_stage := 0
@@ -151,6 +155,8 @@ func _ready() -> void:
 	_lens_nav = HBoxContainer.new()
 	_fit(_lens_nav,Layout.LENS_NAV)
 	_guide_page = _box(Layout.GUIDE_SAMPLE, 4)
+	_observation_nav = HBoxContainer.new()
+	_fit(_observation_nav,Rect2(474,94,313,49))
 	_observation_backing = _felt_label_backing(Layout.LENS_CAPTION)
 	_plates = _box(Layout.LENS_PLATES,4)
 	_variants = HBoxContainer.new()
@@ -238,8 +244,13 @@ func bind(view: Dictionary) -> void:
 		_held_reference.clear()
 		_reference_faces.clear()
 		_book_chapter = ""
-		_book_query = ""
-		_book_leaf = 0
+		_identity_leaf = 0
+		_prior_leaf = 0
+		_surface_expanded = false
+		if view.get("guide_deck",false):
+			_material = "metal"
+			_reference_grade = 1
+			_variant = 0
 		_deck_log = false
 		_log_leaf = 0
 		_reset_exchange()
@@ -286,14 +297,14 @@ func take_back() -> bool:
 	if exchange_busy():
 		_finish_exchange()
 		return true
-	if _guide_deck_active() and (not _held_reference.is_empty() or not _held_document.is_empty()
+	if guide_deck_active() and (not _held_reference.is_empty() or not _held_document.is_empty()
 			or get_viewport().gui_is_dragging() or (is_instance_valid(_documents) and _documents.preview_open())):
 		_held_reference.clear()
 		_held_document.clear()
 		if get_viewport().gui_is_dragging(): get_viewport().gui_cancel_drag()
 		_draw()
 		return true
-	if _guide_deck_active() and not looking_down() and _deck_log:
+	if guide_deck_active() and not looking_down() and _deck_log:
 		_toggle_deck_log()
 		return true
 	if _terms and not str(_view.direction).is_empty():
@@ -375,7 +386,7 @@ func _draw() -> void:
 	_trade_cards.clear()
 	for box: Control in [_article,_inspection,_dialogue,_offer,_draft_controls,_shelf,_tabs,_casework,_case_actions,
 		_status,_decisions,_lens_nav,_plates,_guide_page,_guide_prop,_look_control,_card_dock,
-		_variants,_evidence,_tools,_tool_label,_shelf_options,_card_mat,_prepared,_present_target]:
+		_variants,_evidence,_tools,_tool_label,_shelf_options,_card_mat,_prepared,_present_target,_observation_nav]:
 		_clear(box)
 	article_image = null
 	sample_image = null
@@ -386,7 +397,7 @@ func _draw() -> void:
 	var working := looking_down()
 	var trade := bool(_view.get("inspectable",false))
 	var priced := card_price_active()
-	var guide_deck := _guide_deck_active()
+	var guide_deck := guide_deck_active()
 	var front_notes := trade and not priced and not _terms and not working and _front_cards
 	var detail_open := (working and not _detail.is_empty()) or front_notes
 	# Ink is readable on paper only; exposed mat controls retain the desk theme.
@@ -400,6 +411,7 @@ func _draw() -> void:
 	_occupy(_plates, Layout.GUIDE_OBSERVATION if guide_deck and working else Layout.LENS_PLATES)
 	_book_spread.visible = working and (guide_deck or _guide) and not detail_open
 	_guide_page.visible = _book_spread.visible
+	_observation_nav.visible = guide_deck and working
 	_variants.visible = _book_spread.visible
 	_lens.visible = (working and (not guide_deck or detail_open)) or front_notes
 	var desk_tools := trade and not _terms
@@ -474,7 +486,7 @@ func move_with_gaze(amount: float) -> void:
 	# The stock/news/management shortcuts occupy the lower tool rack while looking down.
 	# Restore them only on the upright counter, after the moving tools clear the shelf.
 	_shelf.visible = not looking_down() and amount <= 0.001
-	var article_focus := Layout.GUIDE_FOCUSED_ARTICLE if _guide_deck_active() else Layout.FOCUSED_ARTICLE
+	var article_focus := Layout.GUIDE_FOCUSED_ARTICLE if guide_deck_active() else Layout.FOCUSED_ARTICLE
 	_occupy(_article, _interpolate_rect(Layout.ARTICLE_AREA, article_focus, amount))
 	_occupy(_look_control, _interpolate_rect(Layout.LOOK_CONTROL, Layout.LOWERED_LOOK_CONTROL, amount))
 	_occupy(_tools, _interpolate_rect(Layout.TOOL_RACK, Layout.LOWERED_TOOLS, amount))
@@ -602,7 +614,7 @@ func _fit_article_pixels(image: TextureRect, amount: float) -> void:
 	if image.texture == null:
 		return
 	var pixels := image.texture.get_size()
-	var document_view := _guide_deck_active()
+	var document_view := guide_deck_active()
 	var width := lerpf(292.0,264.0 if document_view else 392.0,amount)
 	var baseline := lerpf(158.0,149.0 if document_view else 234.0,amount)
 	var factor := minf(width/pixels.x,(baseline-1.0)/pixels.y)
@@ -637,7 +649,7 @@ func toggle_lens() -> bool:
 	return true
 
 func _toggle_inspection() -> void:
-	if _guide_deck_active():
+	if guide_deck_active():
 		_held_reference.clear()
 		_reset_exchange()
 	_inspecting = not _inspecting
@@ -809,7 +821,7 @@ func _draw_tool_tray() -> void:
 	if turnable:
 		var turn := _button(_tools,"rx_turn_item",_copy("앞면","Front") if _back_face else _copy("뒷면","Back"),func()->void:
 			_back_face = not _back_face
-			_slot = ""
+			if not guide_deck_active(): _slot = ""
 			_held_tool = ""
 			_tool_page = 0
 			_draw())
@@ -996,10 +1008,11 @@ func _judgment_cards(slot: String,caption: String,values: Array,captions: Array,
 		for action: Dictionary in actions: _speech_button(choices,action)
 
 func _draw_model_index() -> void:
-	if _view.model_index.is_empty(): return
+	var index: Array = _view.get("model_index",[])
+	if index.is_empty(): return
 	var model_ids: Array = [""]
 	var names: Array = [_copy("모델 도감 펼치기","Browse model guide")]
-	for option: Dictionary in _view.model_index:
+	for option: Dictionary in index:
 		model_ids.append(str(option.id))
 		names.append(str(option.caption))
 	var picker := _picker(_inspection,"rx_model_index",model_ids,names,_model_id,_choose_model)
@@ -1053,6 +1066,7 @@ func _picker(parent: Control,id: String,values: Array,names: Array,current: Stri
 	picker.get_popup().add_theme_font_size_override("font_size",_points(15))
 	for i: int in range(values.size()):
 		picker.add_item(names[i])
+		picker.get_popup().set_item_metadata(i,values[i])
 	picker.select(maxi(0,values.find(current)))
 	picker.item_selected.connect(func(index:int)->void: choose.call(str(values[index])))
 	parent.add_child(picker)
@@ -1066,7 +1080,9 @@ func _card_word(key: String) -> String:
 
 func _card_value(slot: String,value: String) -> String:
 	if slot=="identity" and value!="unknown":
-		for model: Dictionary in _view.model_index:
+		if guide_deck_active():
+			return str(_view.get("identity_names",{}).get(value,_copy("모델 정보 없음","Model unavailable")))
+		for model: Dictionary in _view.get("model_index",[]):
 			if model.id==value: return str(model.caption)
 	var word := _card_word(value)
 	return value if word.is_empty() else word
@@ -1112,7 +1128,7 @@ func _draw_card_mat() -> void:
 	if _card_category=="identity":
 		var ids: Array = [""]
 		var captions: Array = [_copy("도감에서 후보 고르기","Choose a guide model")]
-		for model: Dictionary in _view.model_index:
+		for model: Dictionary in _view.get("model_index",[]):
 			ids.append(model.id)
 			captions.append(model.caption)
 		_picker(_card_mat,"rx37_model_choice",ids,captions,_model_candidate,_select_card_model)
@@ -1228,7 +1244,7 @@ func _draw_prepared_card(kind: String,slot: String) -> void:
 			undo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			break
 
-func _guide_deck_active() -> bool:
+func guide_deck_active() -> bool:
 	return bool(_view.get("guide_deck",false))
 
 func _guide_chapters() -> Array[String]:
@@ -1240,27 +1256,50 @@ func _guide_chapters() -> Array[String]:
 		if slots.has(slot): chapters.append(slot)
 	return chapters
 
+func _chapter_title(chapter: String) -> String:
+	match chapter:
+		"surface": return _copy("표면 도감","Surface guide")
+		"identity": return _copy("식별 단서","Identification")
+		_: return _card_topic(chapter)
+
 func _turn_chapter(direction: int) -> void:
 	var chapters := _guide_chapters()
-	_book_chapter = chapters[posmod(chapters.find(_book_chapter)+direction,chapters.size())]
-	_book_leaf = 0
+	if not chapters.is_empty():
+		_select_chapter(chapters[posmod(chapters.find(_book_chapter)+direction,chapters.size())])
+
+func _select_chapter(chapter: String) -> void:
+	if chapter not in _guide_chapters(): return
+	_book_chapter = chapter
 	_detail = ""
-	_held_reference.clear()
 	reference_opened.emit()
 	_draw()
 
-func _turn_leaf(direction: int,count: int) -> void:
-	_book_leaf = posmod(_book_leaf+direction,count)
-	_held_reference.clear()
+func _select_material(material: String) -> void:
+	if material not in Surface.MATERIALS: return
+	_material = material
+	reference_opened.emit()
+	_draw()
+
+func _open_surface_grade(grade: int) -> void:
+	_reference_grade = grade
+	_surface_expanded = true
+	reference_opened.emit()
+	_draw()
+
+func _toggle_surface_spread() -> void:
+	_surface_expanded = not _surface_expanded
 	reference_opened.emit()
 	_draw()
 
 func _turn_surface(part: String) -> void:
 	match part:
-		"material": _material = str(Surface.MATERIALS[(Surface.MATERIALS.find(_material)+1)%Surface.MATERIALS.size()])
-		"exterior": _reference_grade = (_reference_grade+1)%3
+		"material":
+			_select_material(str(Surface.MATERIALS[(Surface.MATERIALS.find(_material)+1)%Surface.MATERIALS.size()]))
+			return
+		"exterior":
+			_open_surface_grade((_reference_grade+1)%3)
+			return
 		"print": _variant = (_variant+1)%4
-	_held_reference.clear()
 	reference_opened.emit()
 	_draw()
 
@@ -1268,122 +1307,227 @@ func _draw_guide_inspection() -> void:
 	var chapters := _guide_chapters()
 	if not chapters.is_empty() and _book_chapter not in chapters: _book_chapter = chapters[0]
 	if chapters.size()>1:
-		_button(_lens_nav,"rx371_chapter_back","‹",_turn_chapter.bind(-1)).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var nameplate := _copy("표면 도감","Surface guide") if _book_chapter=="surface" else _card_topic(_book_chapter)
-	var title := _label(_lens_nav,"rx371_chapter",nameplate,16,true)
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_guide_arrow(_lens_nav,"rx371_chapter_back","‹",_copy("이전 장","Previous chapter"),_turn_chapter.bind(-1))
+	if not chapters.is_empty():
+		var names := chapters.map(_chapter_title)
+		var chapter := _picker(_lens_nav,"rx375_chapter_index",chapters,names,_book_chapter,_select_chapter)
+		chapter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chapter.accessibility_name = _copy("도감 장","Guide chapter")
 	if chapters.size()>1:
-		_button(_lens_nav,"rx371_chapter_next","›",_turn_chapter.bind(1)).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if not _view.get("prior_checks",[]).is_empty():
-		_button(_lens_nav,"rx_prior_checks_tab",_copy("이전 기록","Prior notes"),_show_detail.bind("checks"))
-	var observed: Dictionary = _view.observations.get(_slot,{})
-	_label(_plates,"rx_observed_label",_copy("실물 관찰","Observed item"),15,true)
-	if observed.get("current",false):
-		_draw_observation_source(_slot,observed)
-	elif observed.is_empty():
-		_label(_plates,"rx_observe_hint",_copy("물건에 도구를 대보세요.","Apply a tool to the article."))
-	else:
-		_label(_plates,"rx371_stale_reading",_copy("이전 관찰은 현재의 증거로 쓸 수 없습니다.","This earlier observation cannot be used as current evidence."))
-	if _detail=="checks":
-		for check: String in _view.prior_checks: _label(_inspection,"rx_prior_check",check)
-		return
-	if chapters.is_empty(): return
+		_guide_arrow(_lens_nav,"rx371_chapter_next","›",_copy("다음 장","Next chapter"),_turn_chapter.bind(1))
+	_draw_guide_observations(chapters)
 	match _book_chapter:
 		"surface": _draw_surface_leaf()
-		"identity": _draw_model_leaf()
+		"identity": _draw_identification_leaf()
+		"": pass
 		_: _draw_supported_leaf()
 
-func _draw_surface_leaf() -> void:
-	var spread := _row(_guide_page)
-	spread.add_theme_constant_override("separation",16)
-	var sample := Surface.rx_texture(Surface.reference_sample(_material,_reference_grade,_variant))
-	var wear := str(["minimal","moderate","severe"][_reference_grade])
-	var condition := _deck_card("hypothesis","exterior",wear,sample)
-	if sample and _view.card_slots.has("exterior"):
-		_reference_card(spread,"rx371_surface_exterior",condition,Vector2(192,192),true)
-	elif sample:
-		var fixed_print := _texture(spread,sample,192)
-		fixed_print.name = "rx_reference_sample"
-		fixed_print.custom_minimum_size.x = 192
-	var legend := VBoxContainer.new()
-	legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spread.add_child(legend)
-	_label(legend,"rx_reference_label",_copy("표면 표본","Surface print"),15,true)
-	_label(legend,"rx_sample_condition",condition.title+" · %d/4"%(_variant+1),14)
-	if sample and _view.card_slots.has("material"):
-		_reference_card(legend,"rx371_surface_material",_deck_card("hypothesis","material",_material,sample),Vector2(124,60))
-	if _view.card_slots.has("material"):
-		_button(_variants,"rx371_turn_material",_copy("재질 ›","Material ›"),_turn_surface.bind("material"))
-	if _view.card_slots.has("exterior"):
-		_button(_variants,"rx371_turn_grade",_copy("외관 ›","Wear ›"),_turn_surface.bind("exterior"))
-	_button(_variants,"rx_reference_next",_copy("표본 ›","Print ›"),_turn_surface.bind("print"))
+func _guide_arrow(parent: Control,id: String,caption: String,hint: String,callback: Callable) -> Button:
+	var control := _button(parent,id,caption,callback)
+	control.custom_minimum_size.x = 44.0
+	control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	control.tooltip_text = hint
+	control.accessibility_name = hint
+	return control
 
-func _draw_model_leaf() -> void:
-	var models: Array = _view.model_index
-	if not _book_query.is_empty():
-		models = models.filter(func(row: Dictionary)->bool:
-			return _book_query in str(row.caption).to_lower() or _book_query in str(row.id).to_lower())
-	_book_leaf = clampi(_book_leaf,0,maxi(0,models.size()-1))
-	if not models.is_empty():
-		var model: Dictionary = models[_book_leaf]
-		var art := Art.article(str(model.id),"",false)
-		var shown := _deck_card("hypothesis","identity",str(model.id),art if art else Art.GUIDE)
-		_draw_book_plate(shown,"rx371_model_plate",_copy("공개 모델 도판","Public model plate"))
-		_draw_leaf_turns(models.size())
+func _draw_guide_observations(chapters: Array[String]) -> void:
+	var slots: Array = [""]
+	var names: Array = [_copy("실물 관찰","Item observations")]
+	for tool: Dictionary in _view.tools:
+		var slot := str(tool.slot)
+		if slot in slots: continue
+		slots.append(slot)
+		var fact: Dictionary = _view.observations.get(slot,{})
+		var state := _copy("미확인","Unchecked")
+		if fact.get("current",false): state = _copy("현재","Current")
+		elif not fact.is_empty(): state = _copy("이전","Earlier")
+		names.append("%s · %s"%[tool.handle,state])
+	if not _view.get("prior_checks",[]).is_empty():
+		slots.append("prior")
+		names.append(_copy("이전 방문 기록","Past visit records"))
+	var pick := _picker(_observation_nav,"rx375_observation_index",slots,names,_slot,_select_guide_observation)
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick.accessibility_name = _copy("실물 관찰 기록","Item observation record")
+	var related := _related_chapter(_slot)
+	if related in chapters and related!=_book_chapter:
+		var link := _button(_observation_nav,"rx375_related_chapter",_copy("관련 장","Guide"),_select_chapter.bind(related))
+		link.size_flags_horizontal = Control.SIZE_SHRINK_END
+		link.tooltip_text = _chapter_title(related)
+	if _slot=="prior" and slots.has("prior"):
+		var notes: Array = _view.prior_checks
+		_prior_leaf = clampi(_prior_leaf,0,notes.size()-1)
+		_label(_plates,"rx375_prior_heading",_copy("이전 방문에서 한 발언","Earlier visit statement"),15,true)
+		_label(_plates,"rx_prior_check",str(notes[_prior_leaf]),14)
+		if notes.size()>1:
+			var pages := _row(_plates)
+			_guide_arrow(pages,"rx375_prior_back","‹",_copy("이전 기록","Previous record"),_turn_prior.bind(-1))
+			_label(pages,"rx375_prior_page","%d/%d"%[_prior_leaf+1,notes.size()],14)
+			_guide_arrow(pages,"rx375_prior_next","›",_copy("다음 기록","Next record"),_turn_prior.bind(1))
+		return
+	var observed: Dictionary = _view.observations.get(_slot,{})
+	if observed.get("current",false):
+		_label(_plates,"rx_observed_label",_copy("현재 실물 관찰","Current item observation"),15,true)
+		_draw_observation_source(_slot,observed)
+	elif not observed.is_empty():
+		_label(_plates,"rx_observed_label",_copy("이전 관찰","Earlier observation"),15,true)
+		_label(_plates,"rx371_stale_reading",str(observed.caption),14)
+		_label(_plates,"rx375_stale_notice",_copy("현재 근거로 발췌할 수 없습니다.","Unavailable as current evidence."),14)
 	else:
-		_label(_guide_page,"rx371_no_models",_copy("일치하는 모델이 없습니다.","No models match this search."),15)
-	var search := LineEdit.new()
-	search.name = "rx371_model_search"
-	search.text = _book_query
-	search.placeholder_text = _copy("모델 검색","Find model")
-	search.custom_minimum_size = Vector2(84,48)
-	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	search.add_theme_font_size_override("font_size",_points(14))
-	search.text_submitted.connect(_find_guide_model)
-	_variants.add_child(search)
-	_button(_variants,"rx371_find_model",_copy("찾기","Find"),func()->void:_find_guide_model(search.text)).size_flags_horizontal = Control.SIZE_SHRINK_END
+		_label(_plates,"rx_observe_hint",_copy("미확인 · 물건에 도구를 대보세요.","Unchecked · Apply a tool to the item."),14)
 
-func _find_guide_model(query: String) -> void:
-	_book_query = query.strip_edges().to_lower()
-	_book_leaf = 0
-	_held_reference.clear()
+func _select_guide_observation(slot: String) -> void:
+	_slot = slot
+	_held_tool = ""
 	_draw()
 
-func _draw_supported_leaf() -> void:
-	var values: Array = _view.card_slots.get(_book_chapter,[]).filter(func(value: String)->bool:return value!="unknown")
-	if values.is_empty(): return
-	_book_leaf = clampi(_book_leaf,0,values.size()-1)
-	var value := str(values[_book_leaf])
-	var card := _deck_card("hypothesis",_book_chapter,value,Art.instrument(_book_chapter))
-	var note := _copy("도감에 실린 판정 예시","Reference example from the guide")
-	if _book_chapter=="f3_configuration":
-		note = _copy("구성품 유무를 참고하세요.","Compare component presence.")
-	elif _book_chapter=="batch_detail":
-		note = _copy("물품에서 관찰한 표식과 대조하세요.","Compare with the marking on the item.")
+func _turn_prior(direction: int) -> void:
+	_prior_leaf = posmod(_prior_leaf+direction,_view.prior_checks.size())
+	_draw()
+
+func _related_chapter(slot: String) -> String:
+	if slot in Surface.SLOTS: return "surface"
+	if slot=="casing_detail": return "identity"
+	return slot
+
+func _surface_card(slot: String,grade: int) -> Dictionary:
+	var sample := Surface.rx_texture(Surface.reference_sample(_material,grade,_variant))
+	var value := _material if slot=="material" else str(WEAR_GRADES[grade])
+	var card := _deck_card("hypothesis",slot,value,sample)
+	card.texture = sample
+	card["origin"] = {"material":_material,"grade":grade,"variant":_variant}
+	return card
+
+func _surface_print(parent: Control,id: String,grade: int,extent: Vector2) -> void:
+	var card := _surface_card("exterior",grade)
+	if card.texture==null:
+		_label(parent,id,_copy("표본 없음","Print unavailable"),14)
+	elif _view.card_slots.has("exterior"):
+		_reference_card(parent,id,card,extent,true)
 	else:
-		note = _copy("실물에서 얻은 검사 결과와 대조하세요.","Compare with your observation on the item.")
-	_draw_book_plate(card,"rx371_supported_plate",note)
-	_draw_leaf_turns(values.size())
+		var fixed_print := _texture(parent,card.texture,extent.y)
+		fixed_print.custom_minimum_size.x = extent.x
 
-func _draw_book_plate(card: Dictionary,id: String,note: String) -> void:
-	var spread := _row(_guide_page)
-	spread.add_theme_constant_override("separation",16)
-	_reference_card(spread,id,card,Vector2(192,192),true)
-	var legend := VBoxContainer.new()
-	legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spread.add_child(legend)
-	_label(legend,"rx371_plate_title",str(card.title),16,true)
-	_label(legend,"rx371_plate_note",note,14)
+func _draw_surface_leaf() -> void:
+	if _surface_expanded:
+		var spread := _row(_guide_page)
+		spread.add_theme_constant_override("separation",12)
+		_surface_print(spread,"rx371_surface_exterior",_reference_grade,Vector2(192,192))
+		var legend := VBoxContainer.new()
+		legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		spread.add_child(legend)
+		_label(legend,"rx_reference_label",_copy("대표 표본","Reference print"),14,true)
+		_label(legend,"rx_sample_condition","%s · %s · %d/4"%[_card_value("material",_material),
+			_card_value("exterior",WEAR_GRADES[_reference_grade]),_variant+1],14)
+		_label(legend,"rx375_surface_note",CardPriceCopy.surface_note(_material,str(_view.language)),14)
+		if _view.card_slots.has("material"):
+			_reference_card(legend,"rx371_surface_material",_surface_card("material",_reference_grade),Vector2(126,54))
+	else:
+		var comparison := _row(_guide_page)
+		for grade: int in WEAR_GRADES.size():
+			var column := VBoxContainer.new()
+			column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			comparison.add_child(column)
+			_surface_print(column,"rx375_wear_print_"+WEAR_GRADES[grade],grade,Vector2(112,96))
+			var open := _button(column,"rx375_expand_"+WEAR_GRADES[grade],
+				_card_value("exterior",WEAR_GRADES[grade]),_open_surface_grade.bind(grade))
+			open.custom_minimum_size.y = 44
+			open.tooltip_text = _copy("흔적의 크기와 분포를 확대해 비교","Enlarge and compare the spread of marks")
+		var legend := _row(_guide_page)
+		var page := _label(legend,"rx_reference_label",_copy("대표 표본 · %d/4","Reference prints · %d/4")%(_variant+1),14,true)
+		page.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if _view.card_slots.has("material"):
+			var material := _reference_card(legend,"rx371_surface_material",_surface_card("material",_reference_grade),Vector2(150,48))
+			material.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var picker := _picker(_variants,"rx375_material_index",Surface.MATERIALS,_material_names(),_material,_select_material)
+	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker.accessibility_name = _copy("표본 재질","Print material")
+	_guide_arrow(_variants,"rx371_turn_material","›",_copy("다음 재질","Next material"),_turn_surface.bind("material"))
+	if _surface_expanded:
+		_guide_arrow(_variants,"rx371_turn_grade","›",_copy("다음 외관 등급","Next wear grade"),_turn_surface.bind("exterior"))
+		_button(_variants,"rx375_compare",_copy("비교","Compare"),_toggle_surface_spread)
+	_button(_variants,"rx_reference_next",_copy("표본 %d/4 ›","Print %d/4 ›")%(_variant+1),_turn_surface.bind("print"))
 
-func _draw_leaf_turns(count: int) -> void:
-	if count<=1: return
-	_button(_variants,"rx371_leaf_back","‹",_turn_leaf.bind(-1,count)).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var number := _label(_variants,"rx371_leaf_number","%d/%d"%[_book_leaf+1,count],14,true)
-	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_button(_variants,"rx371_leaf_next","›",_turn_leaf.bind(1,count)).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+func _draw_identification_leaf() -> void:
+	var candidates: Array = _view.get("identity_candidates",[])
+	var marks := PackedStringArray()
+	for slot: String in ["casing_detail","batch_detail"]:
+		var reading: Dictionary = _view.observations.get(slot,{})
+		if reading.get("current",false):
+			marks.append(str(reading.caption))
+	if not marks.is_empty():
+		_label(_guide_page,"rx375_marking_reading",_copy("현재 표식 · ","Current mark · ")+" / ".join(marks),14,true)
+	if candidates.is_empty():
+		_label(_guide_page,"rx375_unidentified",_copy("미식별","Unidentified"),17,true)
+		_label(_guide_page,"rx375_identity_limit",_copy(
+			"획득한 식별 단서나 이전 모델 기록이 없습니다. 판단을 보류할 수 있습니다.",
+			"No acquired identification or earlier model record. You can defer judgment."),15)
+		return
+	_identity_leaf = clampi(_identity_leaf,0,candidates.size()-1)
+	var candidate: Dictionary = candidates[_identity_leaf]
+	var source := str(candidate.source)
+	var origin := _identity_origin(source)
+	_label(_guide_page,"rx375_identity_origin",origin,14,true)
+	var row := _row(_guide_page)
+	var card := _deck_card("hypothesis","identity",str(candidate.id),candidate.texture)
+	card["origin"] = {"identification":source}
+	card["kind_label"] = _copy("수동 모델 가설","Manual model hypothesis")
+	# A historical text candidate must never borrow current artwork for the same name.
+	card.texture = candidate.texture
+	var source_button := _reference_card(row,"rx371_model_plate",card,Vector2(180,56))
+	source_button.tooltip_text += " · "+origin
+	_label(_guide_page,"rx375_identity_limit",_copy("진위·개체 동일성은 미확인입니다.",
+		"Authenticity and individual identity remain open."),14)
+	if not str(candidate.note).is_empty():
+		_label(_guide_page,"rx375_identity_reference",str(candidate.note),14)
+	if candidates.size()>1:
+		var names := candidates.map(func(entry: Dictionary)->String:
+			return "%s · %s"%[entry.caption,_identity_origin(str(entry.source))])
+		var ids := range(candidates.size()).map(func(index: int)->String: return str(index))
+		var picker := _picker(_variants,"rx375_acquired_candidates",ids,names,str(_identity_leaf),_select_identity_candidate)
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picker.accessibility_name = _copy("획득 단서와 이전 기록","Acquired clues and earlier records")
+
+func _select_identity_candidate(index: String) -> void:
+	_identity_leaf = int(index)
+	_draw()
+
+func _identity_origin(source: String) -> String:
+	match source:
+		"current_identity": return _copy("획득한 현재 식별 관찰","Acquired current identification")
+		"prior_fact": return _copy("이전 방문 관찰 기록","Earlier visit observation")
+		"prior_hypothesis": return _copy("이전 방문 모델 가설","Earlier visit hypothesis")
+		"recorded_fact": return _copy("제시 기록 · 관찰","Spoken record · Observation")
+		"recorded_hypothesis": return _copy("제시 기록 · 가설","Spoken record · Hypothesis")
+		"private_hypothesis": return _copy("기존 개인 모델 가설","Existing private model hypothesis")
+		_: return ""
+
+func _draw_supported_leaf() -> void:
+	_label(_guide_page,"rx375_reference_criteria",_copy("참고 기준","Reference criteria"),15,true)
+	var values: Array = _view.card_slots.get(_book_chapter,[])
+	var count := 0
+	for value: String in values:
+		if value=="unknown": continue
+		var line := _row(_guide_page)
+		var card := _deck_card("hypothesis",_book_chapter,value)
+		card.topic = ""
+		var id := "rx371_supported_plate" if count==0 else "rx375_criterion_"+value
+		var source := _reference_card(line,id,card,Vector2(154,52))
+		source.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var criterion := CardPriceCopy.guide_criterion(value,str(_view.language))
+		if not criterion.is_empty():
+			_label(line,"rx375_meaning_"+value,criterion,14)
+			source.tooltip_text += " · "+criterion
+		count += 1
+	var limit := _copy("미확인 · 발췌할 판독값이 없습니다.","Unchecked · No reading available to extract.")
+	if count>0:
+		if _book_chapter in FUNCTION_SLOTS:
+			limit = _copy("내부 상태는 확인 범위 밖입니다.","Internal condition remains unknown.")
+		else:
+			limit = _copy("실물에서 얻은 관찰과 대조하세요.","Compare with the reading taken from the item.")
+	_label(_guide_page,"rx375_criteria_limit",limit,14)
+	_label(_guide_page,"rx375_defer",_copy("미확인 · 판단 보류","Unchecked · Defer judgment"),14)
 
 func _draw_observation_source(slot: String,observation: Dictionary) -> void:
 	var card := _deck_card("fact",slot,str(observation.value),observation.get("texture"))
@@ -1400,25 +1544,42 @@ func _draw_observation_source(slot: String,observation: Dictionary) -> void:
 			sample_image.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 			SurfaceContext.mount(sample_image,observation.get("context",{}),true)
 	else:
-		_reference_card(_plates,id,card,Vector2(214,62))
+		card.title = str(observation.caption)
+		card.topic = card.kind_label
+		_reference_card(_plates,id,card,Vector2(214,74))
+		return
 	_label(_evidence,"rx_observation",str(observation.caption),14,true)
 
 func _deck_card(kind: String,slot: String,value: String,texture: Texture2D=null) -> Dictionary:
 	var key := "%s/%s/%s"%[kind,slot,value]
-	if texture==null: texture = _reference_faces.get(key)
-	if texture==null and kind=="hypothesis":
-		match slot:
-			"identity": texture = Art.article(value,"",false)
-			"material": texture = Surface.rx_texture(Surface.reference_sample(value,0,0))
-			"exterior":
-				var wear := ["minimal","moderate","severe"].find(value)
-				if wear>=0: texture = Surface.rx_texture(Surface.reference_sample("metal",wear,0))
-	if texture==null: texture = Art.instrument(slot)
+	var filed: Dictionary = _reference_faces.get(key,{})
+	if texture==null: texture = filed.get("texture")
+	if texture==null and filed.is_empty() and kind=="hypothesis":
+		if slot=="material":
+			texture = Surface.rx_texture(Surface.reference_sample(value,0,0))
+		elif slot=="identity":
+			for entry: Dictionary in _view.get("identity_candidates",[]):
+				if entry.id==value and entry.source=="current_identity":
+					texture = entry.texture
+					break
 	var kind_label := _copy("관찰 사실","Observation") if kind=="fact" else _copy("도감 가설","Guide hypothesis")
 	var topic := _card_topic(slot)
 	var title := _card_value(slot,value)
 	return {"key":key,"kind":kind,"slot":slot,"value":value,"topic":topic,"kind_label":kind_label,
-		"title":title,"summary":"%s · %s"%[topic,title],"texture":texture}
+		"title":title,"summary":"%s · %s"%[topic,title],"texture":texture,"origin":filed.get("origin",{})}
+
+func _guide_source_caption(card: Dictionary) -> String:
+	var origin: Dictionary = card.get("origin",{})
+	if origin.has("material"):
+		return _copy("대표 표본 · %s · %s · %d/4","Reference print · %s · %s · %d/4")%[
+			_card_value("material",str(origin.material)),_card_value("exterior",WEAR_GRADES[int(origin.grade)]),int(origin.variant)+1]
+	if origin.has("identification"):
+		return _identity_origin(str(origin.identification))
+	match str(card.slot):
+		"material": return _copy("대표 재질 표본 · 원래 변형 미기록","Representative material print · Original variant unrecorded")
+		"exterior": return _copy("외관 가설 · 원래 표본 미기록","Wear hypothesis · Original print unrecorded")
+		"identity": return _copy("기록된 모델 가설 · 발췌 출처 미기록","Recorded model hypothesis · Extract source unrecorded")
+		_: return _copy("도감 참고 기준","Guide reference criterion")
 
 func _reference_card(parent: Control,id: String,card: Dictionary,extent: Vector2,plate: bool=false) -> Button:
 	_book_cards[id] = card
@@ -1427,9 +1588,11 @@ func _reference_card(parent: Control,id: String,card: Dictionary,extent: Vector2
 	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if plate else Control.SIZE_EXPAND_FILL
 	var image := CardFace.mount(button,card,_points(14),str(_held_reference.get("id",""))==id,plate)
 	# Give the inspection and guide plates stable witness nodes.
-	if id=="rx371_surface_exterior": image.name = "rx_reference_sample"
-	if id.begins_with("rx371_observed_"): image.name = "rx_observed_sample"
-	button.set_meta("plate_control",image)
+	if image!=null:
+		if id=="rx371_surface_exterior": image.name = "rx_reference_sample"
+		if id.begins_with("rx371_observed_"): image.name = "rx_observed_sample"
+		button.set_meta("plate_control",image)
+	button.set_meta("guide_origin",card.get("origin",{}).duplicate(true))
 	button.set_drag_forwarding(_physical_drag.bind("guide_to_deck",id,button),Callable(),Callable())
 	return button
 
@@ -1493,12 +1656,12 @@ func _describe_document(card: Dictionary,working: bool) -> void:
 	var linked := str(_view.card_evidence.get(slot,"")) if kind=="hypothesis" else ""
 	var excluded: bool = _omit_evidence.get(slot,false)
 	var evidence: Dictionary = _view.observations.get(linked,{})
-	var source := _copy("도감에서 가져온 추정","Comparison from the guide")
+	var source := _guide_source_caption(card)
 	if kind=="fact":
 		source = _copy("현재 관찰 · ","Current observation · ")+str(fact.get("caption",""))
 	elif not linked.is_empty():
 		var evidence_caption := str(evidence.get("caption",_card_topic(linked)))
-		source = (_copy("제시에서 제외 · ","Omitted when presented · ") if excluded else _copy("연결 근거 · ","Linked evidence · "))+evidence_caption
+		source += "\n"+(_copy("제시에서 제외 · ","Omitted when presented · ") if excluded else _copy("연결 근거 · ","Linked evidence · "))+evidence_caption
 	var published := false
 	for entry: Dictionary in _view.get("public_statements",[]):
 		if entry.active and entry.statement_kind==kind and entry.slot==slot and entry.value==card.value:
@@ -1635,7 +1798,7 @@ func _remove_deck_card(kind: String,slot: String) -> void:
 
 func _deck_packet(type: String,id: String,card: Dictionary) -> Dictionary:
 	return {"rx_drag":type,"scope":_scope,"revision":_view.revision,"generation":_drag_generation,"id":id,"key":card.key,
-		"slot":card.slot,"kind":card.kind,"value":card.value}
+		"slot":card.slot,"kind":card.kind,"value":card.value,"origin":card.get("origin",{}).duplicate(true)}
 
 func _physical_drag(_at: Vector2,type: String,id: String,source: Button) -> Variant:
 	var cards := _book_cards if type=="guide_to_deck" else _trade_cards
@@ -1685,7 +1848,7 @@ func _live_deck_card(data: Variant,type: String,cards: Dictionary) -> Dictionary
 	return card
 
 func _accept_guide_drop(_at: Vector2,data: Variant,slot: String,kind: String) -> bool:
-	if not _guide_deck_active() or not looking_down() or not _view.accepted.is_empty(): return false
+	if not guide_deck_active() or not looking_down() or not _view.accepted.is_empty(): return false
 	var card := _live_deck_card(data,"guide_to_deck",_book_cards)
 	return not card.is_empty() and (slot.is_empty() or (card.slot==slot and card.kind==kind))
 
@@ -1705,14 +1868,15 @@ func _apply_guide_drop(data: Dictionary,slot: String,kind: String) -> void:
 		return
 	var current := str(_view.judgments.get(card.slot,"unknown"))
 	if current==str(card.value):
+		_reference_faces[card.key] = {"texture":card.texture,"origin":card.origin}
 		_draw()
 		return
 	_reference_faces.erase("%s/%s/%s"%[card.kind,card.slot,current])
-	_reference_faces[card.key] = card.texture
+	_reference_faces[card.key] = {"texture":card.texture,"origin":card.origin}
 	_hypothesis(str(card.value),str(card.slot))
 
 func _accept_present_drop(_at: Vector2,data: Variant) -> bool:
-	if not _guide_deck_active() or looking_down() or _terms or _deck_log or exchange_busy(): return false
+	if not guide_deck_active() or looking_down() or _terms or _deck_log or exchange_busy(): return false
 	var card := _live_deck_card(data,"deck_to_customer",_trade_cards)
 	return not card.is_empty() and not _speech_action(str(card.kind),str(card.slot)).is_empty()
 
@@ -1742,7 +1906,7 @@ func exchange_busy() -> bool:
 
 ## Only the host's saved, receipt-matched speech event starts this display.
 func play_exchange(event_id: String,document: Dictionary={}) -> void:
-	if not _guide_deck_active() or looking_down() or _terms or _view.get("reduce_motion",false):
+	if not guide_deck_active() or looking_down() or _terms or _view.get("reduce_motion",false):
 		return
 	if _view.get("exchange",{}).get("id")!=event_id: return
 	_exchange_epoch += 1
@@ -1817,7 +1981,7 @@ func _finish_exchange() -> void:
 
 func _draw_exchange() -> bool:
 	var exchange: Dictionary = _view.get("exchange",{})
-	if not _guide_deck_active() or exchange.is_empty(): return false
+	if not guide_deck_active() or exchange.is_empty(): return false
 	if _exchange_stage!=3:
 		_label(_dialogue,"rx371_alexei",_copy("알렉세이","Alexei")+"  ·  "+str(exchange.alexei),15,true)
 		if _exchange_stage!=1:
@@ -1834,7 +1998,7 @@ func _draw_card_price() -> void:
 	_label(_offer,"rx37_current",_copy("현재가  %d %s","Current  %d %s")%[terms.amount,currency],20,true).visible = not exchange_busy()
 	if exchange_busy():
 		_label(_offer,"rx371_listening",_copy("손님과 이야기하는 중","Speaking with the customer"),15,true)
-	elif _guide_deck_active() and _view.has("exchange"):
+	elif guide_deck_active() and _view.has("exchange"):
 		var exchange: Dictionary = _view.exchange
 		_label(_offer,"rx371_price_transition","%d → %d %s"%[exchange.before,exchange.after,currency],15)
 	var last: Dictionary = terms.get("last",{})
@@ -1848,7 +2012,7 @@ func _draw_card_price() -> void:
 		_label(_offer,"rx37_price_change",caption,14,true)
 	if _view.card_statement_limit:
 		var limit := _copy("발언 한도에 도달했습니다.","Statement limit reached.")
-		if not _guide_deck_active(): limit = _copy("이 방문의 발언 한도에 도달했습니다.","This visit's statement limit has been reached.")
+		if not guide_deck_active(): limit = _copy("이 방문의 발언 한도에 도달했습니다.","This visit's statement limit has been reached.")
 		_label(_offer,"rx37_limit",limit,14)
 	var footer := _row(_decisions)
 	var action := _copy("이 값에 매입","Buy at this price") if _view.direction=="buy" else _copy("이 값에 판매","Sell at this price")
@@ -1875,7 +2039,7 @@ func _draw_slip() -> void:
 	var compact: bool = has_trade and requests.is_empty() and not _price_editing and _view.accepted.is_empty()
 	_slip_backing.visible = has_paper
 	_tabs.visible = not compact or not requests.is_empty()
-	var showing_exchange: bool = _guide_deck_active() and not _view.get("exchange",{}).is_empty() and not show_terms
+	var showing_exchange: bool = guide_deck_active() and not _view.get("exchange",{}).is_empty() and not show_terms
 	var price_area := Layout.PRICE_SLIP_COMPACT if compact else Layout.PRICE_SLIP
 	if priced and requests.is_empty(): price_area = Layout.GUIDE_EXCHANGE_PRICE_SLIP if showing_exchange else Layout.CARD_PRICE_SLIP
 	_occupy(_slip_backing,Layout.REQUEST_SLIP if show_terms else price_area)
@@ -1886,7 +2050,7 @@ func _draw_slip() -> void:
 	_occupy(_quote_reading,price_copy if priced else (Layout.QUOTE_COMPACT if compact else Layout.QUOTE_BODY))
 	_occupy(_draft_controls,Layout.DRAFT_COMPACT if compact else Layout.DRAFT_CONTROLS)
 	var dialogue_area := Rect2(822,201,405,128) if show_terms else Layout.DIALOGUE
-	if priced and not show_terms: dialogue_area = Layout.GUIDE_DIALOGUE if _guide_deck_active() else Rect2(861,207,354,122)
+	if priced and not show_terms: dialogue_area = Layout.GUIDE_DIALOGUE if guide_deck_active() else Rect2(861,207,354,122)
 	if showing_exchange: dialogue_area = Layout.GUIDE_EXCHANGE_DIALOGUE
 	_occupy(_dialogue_backing,dialogue_area.grow(8))
 	_occupy(_dialogue_desk,dialogue_area)
@@ -1952,7 +2116,7 @@ func _draw_slip() -> void:
 				(actions.get_child(actions.get_child_count()-1) as Button).disabled = true
 
 func _choose_terms(open: bool) -> void:
-	if _guide_deck_active(): _reset_exchange()
+	if guide_deck_active(): _reset_exchange()
 	_terms = open
 	_draw()
 
@@ -2235,7 +2399,7 @@ func _can_drop(_at: Vector2,data: Variant,type: String) -> bool:
 		return false
 	if type=="tool": return _tool_on_face(str(data.slot))
 	if type=="judgment": return _view.accepted.is_empty() and (not card_price_active() or looking_down())
-	if _guide_deck_active() or (card_price_active() and (looking_down() or _terms)): return false
+	if guide_deck_active() or (card_price_active() and (looking_down() or _terms)): return false
 	return type=="speech" and not _speech_action(str(data.choice),str(data.slot)).is_empty()
 
 func _receive_drop(at: Vector2,data: Variant,type: String) -> void:
@@ -2250,7 +2414,7 @@ func _apply_drop(data: Dictionary,type: String) -> void:
 		if not action.is_empty(): _emit(str(action.kind),action.payload)
 
 func _emit(kind: String,payload: Dictionary) -> void:
-	if _guide_deck_active():
+	if guide_deck_active():
 		if exchange_busy() and kind in ["settle","alpha_statement_speak","alpha_finish_customer"]: return
 		if kind=="alpha_card_toggle" and not looking_down(): return
 	if card_price_active():

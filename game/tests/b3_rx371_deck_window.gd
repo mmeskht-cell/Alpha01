@@ -58,6 +58,17 @@ func _touch(id: String) -> bool:
 	await frames()
 	return true
 
+func _choose_printed_option(id: String,key: String) -> bool:
+	var picker := _control(id) as OptionButton
+	if picker!=null and picker.is_visible_in_tree():
+		for index: int in picker.item_count:
+			if str(picker.get_popup().get_item_metadata(index))==key:
+				picker.select(index)
+				picker.item_selected.emit(index)
+				await frames()
+				return true
+	return check(false,"direct printed option is available: "+id+" / "+key)
+
 func _money_unchanged(initial: Dictionary,active: Dictionary) -> bool:
 	return initial.wallets==active.wallets and initial.ledger==active.ledger and initial.items==active.items
 
@@ -66,13 +77,14 @@ func _guide_to_deck(size: Vector2i) -> bool:
 	_control("rx_inspect").grab_focus()
 	await counter_key(KEY_SPACE)
 	await create_timer(0.32).timeout
-	if not check(visible_action("rx371_surface_exterior") and visible_action("rx371_surface_material")
+	if visible_action("rx375_compare") and not await rx_press("rx375_compare"): return false
+	if not check(visible_action("rx375_wear_print_moderate") and visible_action("rx371_surface_material")
 		and visible_action("rx_condition_book") and visible_action("rx371_deposit")
 		and not visible_action("rx37_category_exterior") and not visible_action("rx37_model_choice")
 		and not visible_action("rx37_current") and not visible_action("rx_dialogue") and not visible_action("rx_settle_trade")
 		and host.session.snapshot()==initial,"lowered real open guide, private deck, and no price or negotiation controls"):
 		return false
-	if not await rx_apply_tool("wear_detail"): return false
+	if not await rx_apply_tool("wear_detail") or not await rx_press("rx375_expand_moderate"): return false
 	var plate := _control("rx_reference_sample") as TextureRect
 	var observed := _control("rx_observed_sample") as TextureRect
 	if not check(plate!=null and observed!=null and plate.size.y>=192 and observed.size.y>=216
@@ -111,12 +123,7 @@ func _guide_to_deck(size: Vector2i) -> bool:
 		return false
 
 	if not await rx_press("rx371_chapter_next"): return false
-	var search := _control("rx371_model_search") as LineEdit
-	if not check(search!=null and visible_action("rx371_model_plate"),"model is a browsable public plate"): return false
-	search.text = "portable_radio"
-	if not await rx_press("rx371_find_model"): return false
-	await capture("rx371_public_model_plate",size)
-	if not await drag_between(_control("rx371_model_plate"),_control("rx371_deposit")): return false
+	if not await _file_acquired_identity(size): return false
 	if not await rx_press("rx371_chapter_next"): return false
 	var function := _control("rx371_supported_plate")
 	if not check(function!=null and function.get_meta("card_slot")=="function_detail","existing function has a printed reference and no invented composition"): return false
@@ -130,6 +137,7 @@ func _guide_to_deck(size: Vector2i) -> bool:
 		return false
 	if not await rx_press("rx_inspect"): return false
 	await create_timer(0.32).timeout
+	if not await _choose_printed_option("rx375_observation_index","wear_detail"): return false
 	if not await drag_between(_control("rx371_observed_wear_detail"),_control("rx371_deposit")): return false
 	var admitted := _control("rx371_deck_fact_wear_detail")
 	if not check(admitted!=null and admitted.get_meta("card_kind")=="fact"
@@ -138,6 +146,26 @@ func _guide_to_deck(size: Vector2i) -> bool:
 	await capture("rx371_fact_in_private_deck",size)
 	await capture("rx371_guide_to_deck",size)
 	return await rx_press("rx_inspect_close")
+
+func _file_acquired_identity(size: Vector2i) -> bool:
+	var before: Dictionary = host.session.snapshot()
+	if not check(visible_action("rx375_unidentified") and not visible_action("rx371_model_plate")
+		and not visible_action("rx371_model_search") and not host.rx_counter.get("_view").has("model_index"),
+		"identification starts without model names, registry, search or art"): return false
+	await capture("rx375_unidentified",size)
+	if not await rx_apply_tool("identity"): return false
+	var data: Dictionary = host.session.alpha_view().appraisal
+	var plate := _control("rx371_model_plate")
+	if not check(plate!=null and plate.get_meta("card_key")=="hypothesis/identity/portable_radio"
+		and plate.get_meta("guide_origin").get("identification")=="current_identity"
+		and visible_action("rx371_observed_identity") and data.surface_judgments.get("identity","unknown")=="unknown"
+		and host.session.snapshot().revision==before.revision+1,
+		"existing inspection reveals the acquired identity and its reference; filing is still manual"): return false
+	await capture("rx375_acquired_identification",size)
+	if not await drag_between(plate,_control("rx371_deposit")): return false
+	return check(host.session.snapshot().revision==before.revision+2
+		and host.session.alpha_view().appraisal.surface_judgments.get("identity")=="portable_radio",
+		"explicit extraction files exactly one private model judgment")
 
 func _deck_to_customer(size: Vector2i,sha: String) -> bool:
 	var before: Dictionary = host.session.snapshot()
@@ -188,7 +216,7 @@ func _deck_to_customer(size: Vector2i,sha: String) -> bool:
 	host.reduce_motion = true
 	host.refresh()
 	await frames()
-	if not await rx_press("rx_inspect"): return false
+	if not await rx_press("rx_inspect") or not await rx_press("rx375_expand_moderate"): return false
 	var private_before: Dictionary = host.session.snapshot()
 	if not await drag_between(_control("rx371_surface_exterior"),_control("rx371_deck_hypothesis_exterior")):
 		return false

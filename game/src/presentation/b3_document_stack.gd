@@ -107,9 +107,12 @@ func _face_compact(parent: Control, card: Dictionary, area: Vector2) -> void:
 	var topic := Face.caption(parent,str(card.topic),_points,Rect2(18,7,area.x-29,27),false)
 	topic.name = "DocumentTopic"
 	Face.rule(parent,color,Rect2(12,38,area.x-24,2))
-	var plate := Rect2(16,46,area.x-32,area.y-89)
-	Face.form_plate(parent,card,plate)
-	Face.caption(parent,str(card.title),_points,Rect2(12,area.y-40,area.x-23,28),false)
+	if Face.has_specimen(card):
+		Face.form_plate(parent,card,Rect2(16,46,area.x-32,area.y-89))
+		Face.caption(parent,str(card.title),_points,Rect2(12,area.y-40,area.x-23,28),false)
+	else:
+		Face.print_block(parent,str(card.title),_points,Vector2(12,46),area.x-24)
+		Face.caption(parent,str(card.kind_label),maxi(11,_points-2),Rect2(12,area.y-38,area.x-24,26),false)
 	Face.rule(parent,color.darkened(0.05),Rect2(12,area.y-10,44,2))
 
 func _link_focus() -> void:
@@ -208,25 +211,30 @@ func _print_details(page: Button, card: Dictionary) -> Vector2:
 	var available := (_extent.x-20.0)/LIFT_SCALE
 	var width := minf(available,maxf(244.0,215.0+float(str(card.detail).length())*0.56))
 	var heading_text := str(card.kind_label)+" · "+str(card.topic)
-	var heading_height := Face.print_height(group,heading_text,text_size,width-85.0)
-	var value_height := Face.print_height(group,str(card.title),text_size+1,width-85.0)
+	var pictured := Face.has_specimen(card)
+	var left := 71.0 if pictured else 13.0
+	var heading_width := width-left-14.0
+	var heading_height := Face.print_height(group,heading_text,text_size,heading_width)
+	var value_height := Face.print_height(group,str(card.title),text_size+1,heading_width)
 	var body_height := Face.print_height(group,str(card.detail),text_size,width-26.0)
-	var total := maxf(67.0,heading_height+value_height+21.0)+body_height+22.0
+	var illustration_height := 67.0 if pictured else 0.0
+	var total := maxf(illustration_height,heading_height+value_height+21.0)+body_height+22.0
 	if not controls.is_empty(): total += 41.0
 	if total*LIFT_SCALE>_extent.y-54.0:
 		width = available
-		heading_height = Face.print_height(group,heading_text,text_size,width-85.0)
-		value_height = Face.print_height(group,str(card.title),text_size+1,width-85.0)
+		heading_width = width-left-14.0
+		heading_height = Face.print_height(group,heading_text,text_size,heading_width)
+		value_height = Face.print_height(group,str(card.title),text_size+1,heading_width)
 		body_height = Face.print_height(group,str(card.detail),text_size,width-26.0)
-	# Layout from measured text, not the Control's transient minimum size.
-	var heading := Face.print_block(group,heading_text,text_size,Vector2(71,11),width-85.0)
+	# Layout from the measured text so adjacent blocks stay within the sheet.
+	var heading := Face.print_block(group,heading_text,text_size,Vector2(left,11),heading_width)
 	heading.name = "rx373_document_kind"
 	var value_y := 11.0+heading_height+3.0
-	var value := Face.print_block(group,str(card.title),text_size+1,Vector2(71,value_y),width-85.0)
+	var value := Face.print_block(group,str(card.title),text_size+1,Vector2(left,value_y),heading_width)
 	value.name = "rx373_document_title"
-	var picture := Rect2(12,14,48,47)
-	Face.form_plate(group,card,picture)
-	var rule_y := maxf(67.0,value_y+value_height+7.0)
+	if pictured:
+		Face.form_plate(group,card,Rect2(12,14,48,47))
+	var rule_y := maxf(illustration_height,value_y+value_height+7.0)
 	Face.rule(group,Face.stamp_color(card),Rect2(12,rule_y,width-24,2))
 	var detail_y := rule_y+9.0
 	var detail := Face.print_block(group,str(card.detail),text_size,Vector2(13,detail_y),width-26.0)

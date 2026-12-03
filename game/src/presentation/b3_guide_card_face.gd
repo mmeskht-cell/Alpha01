@@ -9,7 +9,7 @@ static func mount(button: Button,card: Dictionary,points: int,held: bool,plate: 
 	button.set_meta("card_kind",str(card.kind))
 	button.set_meta("card_slot",str(card.slot))
 	button.set_meta("card_value",str(card.value))
-	var caption := "%s · %s"%[card.topic,card.title]
+	var caption := str(card.title) if str(card.topic).is_empty() else "%s · %s"%[card.topic,card.title]
 	button.tooltip_text = caption
 	if card.has("evidence"): button.tooltip_text += " · "+str(card.evidence)
 	button.accessibility_name = caption
@@ -26,25 +26,28 @@ static func mount(button: Button,card: Dictionary,points: int,held: bool,plate: 
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margins.add_child(content)
 	content.add_theme_constant_override("separation",6)
-	var image := TextureRect.new()
-	image.name = "CardPlate"
-	image.texture = card.get("texture")
-	if plate and held: image.modulate = Color(0.72,0.72,0.72)
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	image.size_flags_horizontal = Control.SIZE_EXPAND_FILL if plate else Control.SIZE_SHRINK_BEGIN
-	image.custom_minimum_size.x = 0 if plate else 37
-	content.add_child(image)
+	var image: TextureRect
+	if has_specimen(card):
+		image = TextureRect.new()
+		image.name = "CardPlate"
+		image.texture = card.get("texture")
+		if plate and held: image.modulate = Color(0.72,0.72,0.72)
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		image.size_flags_horizontal = Control.SIZE_EXPAND_FILL if plate else Control.SIZE_SHRINK_BEGIN
+		image.custom_minimum_size.x = 0 if plate else 37
+		content.add_child(image)
 	if not plate:
 		var copy := VBoxContainer.new()
 		copy.alignment = BoxContainer.ALIGNMENT_CENTER
 		copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		content.add_child(copy)
-		_print(copy,str(card.topic),maxi(11,points-2),Color("#514837"))
-		_print(copy,str(card.title),points,Color("#30271d"))
+		if not str(card.topic).is_empty():
+			_print(copy,str(card.topic),maxi(11,points-2),Color("#514837"))
+		_print(copy,str(card.title),points,Color("#30271d"),not has_specimen(card))
 		if card.has("evidence"):
 			var clip := TextureRect.new()
 			clip.texture = Art.PAPER
@@ -56,11 +59,14 @@ static func mount(button: Button,card: Dictionary,points: int,held: bool,plate: 
 			content.add_child(clip)
 	return image
 
-static func _print(parent: Control,caption: String,points: int,ink: Color) -> void:
+static func _print(parent: Control,caption: String,points: int,ink: Color,wrap: bool=false) -> void:
 	var label := Label.new()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.text = caption
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if wrap:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.add_theme_font_size_override("font_size",points)
 	label.add_theme_color_override("font_color",ink)
 	parent.add_child(label)
@@ -70,11 +76,16 @@ static func ghost(card: Dictionary,points: int) -> Control:
 	sheet.name = "rx373_drag_extract"
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.position = Vector2(12,-44)
-	sheet.size = Vector2(246,94)
+	var pictured := has_specimen(card)
+	var left := 83.0 if pictured else 13.0
+	var width := 246.0-left-14.0
+	var title_height := print_height(sheet,str(card.title),points,width)
+	sheet.size = Vector2(246,maxf(94.0,44.0+title_height))
 	stock(sheet,LEAF,Rect2(Vector2.ZERO,sheet.size))
-	specimen(sheet,card,Rect2(13,14,63,63))
-	caption(sheet,str(card.get("kind_label",card.topic)),maxi(12,points-2),Rect2(83,9,144,24),false)
-	caption(sheet,str(card.title),points,Rect2(83,33,144,54),true)
+	if pictured:
+		specimen(sheet,card,Rect2(13,14,63,63))
+	caption(sheet,str(card.get("kind_label",card.topic)),maxi(12,points-2),Rect2(left,9,width,24),false)
+	print_block(sheet,str(card.title),points,Vector2(left,33),width)
 	return sheet
 
 
@@ -113,8 +124,13 @@ static func caption(parent: Control, text: String, points: int, area: Rect2, wra
 	label.size = area.size
 	return label
 
+static func has_specimen(card: Dictionary) -> bool:
+	return card.get("texture") is Texture2D
+
 static func specimen(parent: Control, card: Dictionary, area: Rect2) -> void:
+	if not has_specimen(card): return
 	var plate := TextureRect.new()
+	plate.name = "CardPlate"
 	plate.texture = card.get("texture")
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -139,6 +155,7 @@ static func rule(parent: Control, ink: Color, rect: Rect2) -> void:
 	line.size = rect.size
 
 static func form_plate(parent: Control, card: Dictionary, area: Rect2) -> void:
+	if not has_specimen(card): return
 	var slot := str(card.slot)
 	var color := stamp_color(card)
 	if card.kind=="fact":
