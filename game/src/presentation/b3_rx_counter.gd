@@ -388,7 +388,9 @@ func _draw() -> void:
 	_prepared.visible = priced and not working and not _terms
 	_present_target.visible = _prepared.visible
 	_shelf.visible = not (priced and working)
-	_occupy(_present_target,Layout.GUIDE_CUSTOMER_TARGET if guide_deck else Layout.CARD_PRESENT_TARGET)
+	var target_area := Layout.GUIDE_CUSTOMER_TARGET if guide_deck else Layout.CARD_PRESENT_TARGET
+	if guide_deck and not _view.get("exchange",{}).is_empty(): target_area = Layout.GUIDE_EXCHANGE_TARGET
+	_occupy(_present_target,target_area)
 	_occupy(_shelf_options,Rect2(830,177,395,50) if working else Rect2(487,585,307,51))
 	_occupy(_lens,Layout.LENS_OPEN_DETAIL if detail_open else Layout.LENS_DETAIL)
 	_occupy(_book_backing,Rect2(28,190,444,420))
@@ -1693,15 +1695,17 @@ func _draw_slip() -> void:
 	var compact: bool = has_trade and requests.is_empty() and not _price_editing and _view.accepted.is_empty()
 	_slip_backing.visible = has_paper
 	_tabs.visible = not compact or not requests.is_empty()
+	var showing_exchange: bool = _guide_deck_active() and not _view.get("exchange",{}).is_empty() and not show_terms
 	var price_area := Layout.PRICE_SLIP_COMPACT if compact else Layout.PRICE_SLIP
-	if priced and requests.is_empty(): price_area = Layout.CARD_PRICE_SLIP
+	if priced and requests.is_empty(): price_area = Layout.GUIDE_EXCHANGE_PRICE_SLIP if showing_exchange else Layout.CARD_PRICE_SLIP
 	_occupy(_slip_backing,Layout.REQUEST_SLIP if show_terms else price_area)
 	_occupy(_tabs,Layout.TERMS_TABS if show_terms else Layout.DESK_TABS)
 	var price_copy := Layout.CARD_PRICE_COPY if requests.is_empty() else Rect2(830,478,395,149)
+	if showing_exchange and requests.is_empty(): price_copy = Layout.GUIDE_EXCHANGE_PRICE_COPY
+	_offer.add_theme_constant_override("separation",2 if showing_exchange else 8)
 	_occupy(_quote_reading,price_copy if priced else (Layout.QUOTE_COMPACT if compact else Layout.QUOTE_BODY))
 	_occupy(_draft_controls,Layout.DRAFT_COMPACT if compact else Layout.DRAFT_CONTROLS)
 	var dialogue_area := Rect2(822,201,405,128) if show_terms else Layout.DIALOGUE
-	var showing_exchange: bool = _guide_deck_active() and not _view.get("exchange",{}).is_empty() and not show_terms
 	if priced and not show_terms: dialogue_area = Layout.GUIDE_DIALOGUE if _guide_deck_active() else Rect2(861,207,354,122)
 	if showing_exchange: dialogue_area = Layout.GUIDE_EXCHANGE_DIALOGUE
 	_occupy(_dialogue_backing,dialogue_area.grow(8))

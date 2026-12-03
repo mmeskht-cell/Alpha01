@@ -85,7 +85,7 @@ func _record_bank(location: String,size: Vector2i,preferences: Dictionary,seed: 
 	var bank := Dialogue.voice_bank(actor,seed)
 	var locale := str(preferences.language)
 	var shown := _expect_live(actor,visit,seed,locale,event,price)
-	if shown.is_empty() or not _layout(["rx371_alexei","rx371_customer","rx371_price_transition","rx37_price_change"],
+	if shown.is_empty() or not _layout(["rx371_alexei","rx371_customer","rx37_base","rx37_current","rx371_price_transition","rx37_price_change"],
 		["rx_settle_trade","alpha_finish_customer"]):
 		return {}
 	await capture("rx372_rebuttal_"+bank,size)
