@@ -78,6 +78,10 @@ func _screenshot_route(size: Vector2i) -> bool:
 	if not await _pointer(point): return false
 	await create_timer(0.17).timeout
 	await capture("07_same_document_raised",size)
+	# A screenshot is not accepted if the physical paper leaves the viewport
+	# or if its printed information escapes its own page.
+	if not check(root.get_visible_rect().encloses(document.get_global_rect()),"capture raised paper remains in viewport"): return false
+	if not _detail_fits(): return false
 	if not await drag_between(document,_control("rx371_customer_target")): return false
 	if visible_action("rx373_presented_document"): await capture("08_paper_transfer",size)
 	await create_timer(0.18).timeout

@@ -158,11 +158,26 @@ static func form_plate(parent: Control, card: Dictionary, area: Rect2) -> void:
 	specimen(parent,card,area.grow(-4))
 
 static func print_block(parent: Control, line: String, points: int, start: Vector2, width: float) -> Label:
-	var label := caption(parent,line,points,Rect2(start,Vector2(width,1)),true)
-	label.size.y = print_height(label,line,points,width)
+	# Godot 4.7 needs an explicit maximum width for autowrapped Labels.
+	# Establish it before inserting text: a transient zero-width minimum
+	# height must never become the following block's layout position.
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_color",DOCUMENT_INK)
+	label.add_theme_font_size_override("font_size",points)
+	label.custom_maximum_size = Vector2(width,-1.0)
+	label.custom_minimum_size = Vector2(width,0.0)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(label)
+	label.position = start
+	label.size = Vector2(width,print_height(label,line,points,width))
+	label.text = line
+	label.size = Vector2(width,print_height(label,line,points,width))
 	return label
 
 static func print_height(control: Control, line: String, points: int, width: float) -> float:
 	var flags := TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE
 	var font := control.get_theme_font("font","Label")
-	return ceilf(font.get_multiline_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,width,points,-1,flags).y)+4.0
+	var measured := font.get_multiline_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,width,points,-1,flags).y
+	var lines := maxi(1,ceili(measured/maxf(1.0,font.get_height(points))))
+	return ceilf(measured)+float(lines*maxi(0,control.get_theme_constant("line_spacing","Label")))+6.0

@@ -213,18 +213,25 @@ func _print_details(page: Button, card: Dictionary) -> Vector2:
 	var body_height := Face.print_height(group,str(card.detail),text_size,width-26.0)
 	var total := maxf(67.0,heading_height+value_height+21.0)+body_height+22.0
 	if not controls.is_empty(): total += 41.0
-	if total*LIFT_SCALE>_extent.y-54.0: width = available
+	if total*LIFT_SCALE>_extent.y-54.0:
+		width = available
+		heading_height = Face.print_height(group,heading_text,text_size,width-85.0)
+		value_height = Face.print_height(group,str(card.title),text_size+1,width-85.0)
+		body_height = Face.print_height(group,str(card.detail),text_size,width-26.0)
+	# Layout from measured text, not the Control's transient minimum size.
 	var heading := Face.print_block(group,heading_text,text_size,Vector2(71,11),width-85.0)
 	heading.name = "rx373_document_kind"
-	var value := Face.print_block(group,str(card.title),text_size+1,Vector2(71,heading.position.y+heading.size.y+3),width-85.0)
+	var value_y := 11.0+heading_height+3.0
+	var value := Face.print_block(group,str(card.title),text_size+1,Vector2(71,value_y),width-85.0)
 	value.name = "rx373_document_title"
 	var picture := Rect2(12,14,48,47)
 	Face.form_plate(group,card,picture)
-	var rule_y := maxf(67.0,value.position.y+value.size.y+7.0)
+	var rule_y := maxf(67.0,value_y+value_height+7.0)
 	Face.rule(group,Face.stamp_color(card),Rect2(12,rule_y,width-24,2))
-	var detail := Face.print_block(group,str(card.detail),text_size,Vector2(13,rule_y+9),width-26.0)
+	var detail_y := rule_y+9.0
+	var detail := Face.print_block(group,str(card.detail),text_size,Vector2(13,detail_y),width-26.0)
 	detail.name = "rx373_document_detail"
-	var height := maxf(119.0,detail.position.y+detail.size.y+13.0)
+	var height := maxf(119.0,detail_y+body_height+13.0)
 	if not controls.is_empty():
 		var x := 12.0
 		var action_width := (width-24.0)/controls.size()

@@ -17,7 +17,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = 99ca625f784df2e4f7613fe4e8115ccf559fca43
+          test "$(git rev-parse HEAD:game)" = f3bc6be75c181e594a733bd329a4a3a509d3ca42
           printf 'checkout=%s\npublic_game_tree=%s\nmode=screenshot-only\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
