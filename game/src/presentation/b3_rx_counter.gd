@@ -697,6 +697,9 @@ func _open_book() -> void:
 	_guide = true
 	_detail = ""
 	_pending_focus = "rx_compare"
+	_redraw_reference_page()
+
+func _redraw_reference_page() -> void:
 	reference_opened.emit()
 	_draw()
 
@@ -848,11 +851,7 @@ func _draw_observation(parent: Control, observed: Dictionary, extent: float) -> 
 		sample_image = _texture(parent,observed.texture,extent)
 		sample_image.name = "rx_observed_sample"
 		if observed.get("is_surface",false):
-			var lens := ShaderMaterial.new()
-			lens.shader = LENS_GLASS
-			sample_image.material = lens
-			sample_image.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-			SurfaceContext.mount(sample_image,observed.get("context",{}))
+			_mount_observation_lens(sample_image,observed.get("context",{}),false)
 	# Keep the 192 px comparison plate stable at large reading sizes.
 	# A long localized observation remains fully readable in its own scroll.
 	var caption_parent: Control = parent
@@ -935,16 +934,14 @@ func _draw_comparison() -> void:
 	_label(print_column,"rx_sample_page","%d / 4"%(_variant+1),14)
 	var family := _picker(_variants,"rx_reference_family",Surface.MATERIALS,_material_names(),_material,func(value:String)->void:
 		_material = value
-		reference_opened.emit()
-		_draw())
+		_redraw_reference_page())
 	family.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var grade := _picker(_variants,"rx_grade_picker",["0","1","2"],_grades().slice(1),str(_reference_grade),func(value:String)->void:
 		_select_reference_grade(value.to_int()))
 	grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var next_sample := _button(_variants,"rx_reference_next",_copy("다음","Next"),func()->void:
 		_variant = (_variant+1)%4
-		reference_opened.emit()
-		_draw())
+		_redraw_reference_page())
 	next_sample.tooltip_text = _copy("다른 도감 표본","Next guide sample")
 
 func _select_reference_grade(grade: int) -> void:
@@ -1271,25 +1268,21 @@ func _select_chapter(chapter: String) -> void:
 	if chapter not in _guide_chapters(): return
 	_book_chapter = chapter
 	_detail = ""
-	reference_opened.emit()
-	_draw()
+	_redraw_reference_page()
 
 func _select_material(material: String) -> void:
 	if material not in Surface.MATERIALS: return
 	_material = material
-	reference_opened.emit()
-	_draw()
+	_redraw_reference_page()
 
 func _open_surface_grade(grade: int) -> void:
 	_reference_grade = grade
 	_surface_expanded = true
-	reference_opened.emit()
-	_draw()
+	_redraw_reference_page()
 
 func _toggle_surface_spread() -> void:
 	_surface_expanded = not _surface_expanded
-	reference_opened.emit()
-	_draw()
+	_redraw_reference_page()
 
 func _turn_surface(part: String) -> void:
 	match part:
@@ -1300,8 +1293,7 @@ func _turn_surface(part: String) -> void:
 			_open_surface_grade((_reference_grade+1)%3)
 			return
 		"print": _variant = (_variant+1)%4
-	reference_opened.emit()
-	_draw()
+	_redraw_reference_page()
 
 func _draw_guide_inspection() -> void:
 	var chapters := _guide_chapters()
@@ -1467,11 +1459,13 @@ func _draw_identification_leaf() -> void:
 	_identity_leaf = clampi(_identity_leaf,0,candidates.size()-1)
 	var candidate: Dictionary = candidates[_identity_leaf]
 	var source := str(candidate.source)
-	var origin := _identity_origin(source)
+	var record_status := str(candidate.get("record_status",""))
+	var origin := _identity_origin(source,record_status)
 	_label(_guide_page,"rx375_identity_origin",origin,14,true)
 	var row := _row(_guide_page)
 	var card := _deck_card("hypothesis","identity",str(candidate.id),candidate.texture)
 	card["origin"] = {"identification":source}
+	if not record_status.is_empty(): card.origin["record_status"] = record_status
 	card["kind_label"] = _copy("수동 모델 가설","Manual model hypothesis")
 	# A historical text candidate must never borrow current artwork for the same name.
 	card.texture = candidate.texture
@@ -1483,7 +1477,7 @@ func _draw_identification_leaf() -> void:
 		_label(_guide_page,"rx375_identity_reference",str(candidate.note),14)
 	if candidates.size()>1:
 		var names := candidates.map(func(entry: Dictionary)->String:
-			return "%s · %s"%[entry.caption,_identity_origin(str(entry.source))])
+			return "%s · %s"%[entry.caption,_identity_origin(str(entry.source),str(entry.get("record_status","")))])
 		var ids := range(candidates.size()).map(func(index: int)->String: return str(index))
 		var picker := _picker(_variants,"rx375_acquired_candidates",ids,names,str(_identity_leaf),_select_identity_candidate)
 		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1493,15 +1487,19 @@ func _select_identity_candidate(index: String) -> void:
 	_identity_leaf = int(index)
 	_draw()
 
-func _identity_origin(source: String) -> String:
+func _identity_origin(source: String,record_status: String="") -> String:
+	var caption := ""
 	match source:
-		"current_identity": return _copy("획득한 현재 식별 관찰","Acquired current identification")
-		"prior_fact": return _copy("이전 방문 관찰 기록","Earlier visit observation")
-		"prior_hypothesis": return _copy("이전 방문 모델 가설","Earlier visit hypothesis")
-		"recorded_fact": return _copy("제시 기록 · 관찰","Spoken record · Observation")
-		"recorded_hypothesis": return _copy("제시 기록 · 가설","Spoken record · Hypothesis")
-		"private_hypothesis": return _copy("기존 개인 모델 가설","Existing private model hypothesis")
-		_: return ""
+		"current_identity": caption = _copy("획득한 현재 식별 관찰","Acquired current identification")
+		"prior_fact": caption = _copy("이전 방문 관찰 기록","Earlier visit observation")
+		"prior_hypothesis": caption = _copy("이전 방문 모델 가설","Earlier visit hypothesis")
+		"recorded_fact": caption = _copy("제시 기록 · 관찰","Spoken record · Observation")
+		"recorded_hypothesis": caption = _copy("제시 기록 · 가설","Spoken record · Hypothesis")
+		"private_hypothesis": caption = _copy("기존 개인 모델 가설","Existing private model hypothesis")
+	match record_status:
+		"withdrawn": caption += _copy(" · 발언 철회됨"," · Statement withdrawn")
+		"replaced": caption += _copy(" · 이후 발언으로 대체됨"," · Superseded by later statement")
+	return caption
 
 func _draw_supported_leaf() -> void:
 	_label(_guide_page,"rx375_reference_criteria",_copy("참고 기준","Reference criteria"),15,true)
@@ -1538,17 +1536,20 @@ func _draw_observation_source(slot: String,observation: Dictionary) -> void:
 		sample_image = source.get_meta("plate_control") as TextureRect
 		sample_image.name = "rx_observed_sample"
 		if observation.is_surface:
-			var lens := ShaderMaterial.new()
-			lens.shader = LENS_GLASS
-			sample_image.material = lens
-			sample_image.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-			SurfaceContext.mount(sample_image,observation.get("context",{}),true)
+			_mount_observation_lens(sample_image,observation.get("context",{}),true)
 	else:
 		card.title = str(observation.caption)
 		card.topic = card.kind_label
 		_reference_card(_plates,id,card,Vector2(214,74))
 		return
 	_label(_evidence,"rx_observation",str(observation.caption),14,true)
+
+func _mount_observation_lens(image: TextureRect,context: Dictionary,inside_lens: bool) -> void:
+	var lens := ShaderMaterial.new()
+	lens.shader = LENS_GLASS
+	image.material = lens
+	image.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	SurfaceContext.mount(image,context,inside_lens)
 
 func _deck_card(kind: String,slot: String,value: String,texture: Texture2D=null) -> Dictionary:
 	var key := "%s/%s/%s"%[kind,slot,value]
@@ -1574,7 +1575,7 @@ func _guide_source_caption(card: Dictionary) -> String:
 		return _copy("대표 표본 · %s · %s · %d/4","Reference print · %s · %s · %d/4")%[
 			_card_value("material",str(origin.material)),_card_value("exterior",WEAR_GRADES[int(origin.grade)]),int(origin.variant)+1]
 	if origin.has("identification"):
-		return _identity_origin(str(origin.identification))
+		return _identity_origin(str(origin.identification),str(origin.get("record_status","")))
 	match str(card.slot):
 		"material": return _copy("대표 재질 표본 · 원래 변형 미기록","Representative material print · Original variant unrecorded")
 		"exterior": return _copy("외관 가설 · 원래 표본 미기록","Wear hypothesis · Original print unrecorded")
@@ -2392,10 +2393,12 @@ func _drag_payload(_at: Vector2,type: String,slot: String,source: Button,choice:
 	if type!="tool": caption.add_theme_color_override("font_color",PAPER_INK)
 	preview.add_child(caption)
 	source.set_drag_preview(preview)
-	return {"rx_drag":type,"scope":_scope,"revision":_view.revision,"slot":slot,"choice":choice}
+	return {"rx_drag":type,"scope":_scope,"revision":_view.revision,"generation":_drag_generation,
+		"slot":slot,"choice":choice}
 
 func _can_drop(_at: Vector2,data: Variant,type: String) -> bool:
-	if not data is Dictionary or data.get("rx_drag")!=type or data.get("scope")!=_scope or data.get("revision")!=_view.revision:
+	if (not data is Dictionary or data.get("rx_drag")!=type or data.get("scope")!=_scope
+			or data.get("revision")!=_view.revision or data.get("generation")!=_drag_generation):
 		return false
 	if type=="tool": return _tool_on_face(str(data.slot))
 	if type=="judgment": return _view.accepted.is_empty() and (not card_price_active() or looking_down())
@@ -2403,7 +2406,7 @@ func _can_drop(_at: Vector2,data: Variant,type: String) -> bool:
 	return type=="speech" and not _speech_action(str(data.choice),str(data.slot)).is_empty()
 
 func _receive_drop(at: Vector2,data: Variant,type: String) -> void:
-	if _can_drop(at,data,type): _apply_drop.call_deferred(data,type)
+	if _can_drop(at,data,type): _apply_drop.call_deferred(data.duplicate(),type)
 
 func _apply_drop(data: Dictionary,type: String) -> void:
 	if not is_visible_in_tree() or not _can_drop(Vector2.ZERO,data,type): return

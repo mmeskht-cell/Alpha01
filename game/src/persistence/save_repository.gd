@@ -25,6 +25,9 @@ func save_session(session: RefCounted, slot: String) -> Dictionary:
 		return _error("lifecycle_requires_checkpoint")
 	if not session.validate(candidate):
 		return _error("save_state")
+	# A short slot name can fit on disk even when GameSession cannot restore it.
+	if not SnapshotFormat.fits(candidate):
+		return _error("save_size")
 	var a: Dictionary = _read(slot, "a", session)
 	var b: Dictionary = _read(slot, "b", session)
 	if a.get("error") == "future_schema" or b.get("error") == "future_schema":
@@ -136,6 +139,8 @@ func _read_path(path: String, slot: String, session: RefCounted) -> Dictionary:
 		return _error("unsupported_schema")
 	if not session.validate(state) or state.revision != envelope.revision:
 		return _error("save_state")
+	if not SnapshotFormat.fits(state):
+		return _error("save_size")
 	return {"ok": true, "state": state}
 
 ## No across-action cache. Re-read final disk bytes, including size; invalid or

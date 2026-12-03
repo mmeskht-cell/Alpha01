@@ -432,15 +432,27 @@ func _rx_guide_identification(view: Dictionary,prior: Array,spoken: Array) -> vo
 		candidates.append({"id":value,"caption":names[value],"source":"current_identity",
 			"note":note,"texture":PixelArt.article(value,"",false)})
 	for history: Dictionary in [{"events":spoken,"prefix":"recorded_"},{"events":prior,"prefix":"prior_"}]:
+		var later_actions := {}
+		var candidate_positions := {}
+		for event: Dictionary in history.events:
+			var previous := str(event.get("previous_id",""))
+			if event.get("slot")=="identity" and not previous.is_empty():
+				later_actions[previous] = "withdrawn" if event.get("kind")=="withdraw" else "replaced"
 		for event: Dictionary in history.events:
 			var value := str(event.get("value",""))
 			if event.get("slot")!="identity" or value in ["","unknown"] or event.get("kind")=="withdraw":
 				continue
 			var source := str(history.prefix)+("fact" if event.get("statement_kind")=="fact" else "hypothesis")
-			if candidates.any(func(row: Dictionary)->bool: return row.id==value and row.source==source):
-				continue
 			names[value] = _rx_public_value("identity",value)
-			candidates.append({"id":value,"caption":names[value],"source":source,"note":"","texture":null})
+			var candidate := {"id":value,"caption":names[value],"source":source,"note":"","texture":null,
+				"record_status":later_actions.get(str(event.get("action_id","")),"")}
+			# Keep the newest status for repeated readings without changing the book order.
+			var key := source+"/"+value
+			if candidate_positions.has(key):
+				candidates[int(candidate_positions[key])] = candidate
+			else:
+				candidate_positions[key] = candidates.size()
+				candidates.append(candidate)
 	if judgment not in ["","unknown"] and not names.has(judgment):
 		names[judgment] = _rx_public_value("identity",judgment)
 		candidates.append({"id":judgment,"caption":names[judgment],"source":"private_hypothesis","note":"","texture":null})

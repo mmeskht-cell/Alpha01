@@ -22,6 +22,54 @@ func archive_fixture(count: int) -> Dictionary:
 		fixture.receipt_archive[("a".repeat(52) + "%012d" % index)] = ["a".repeat(64), index + 1, "move"]
 	return fixture
 
+func _trim_archive_ids(state: Dictionary, size_reduction: int) -> void:
+	var left := size_reduction
+	var i := 0
+	while left > 0:
+		var suffix := "%012d" % i
+		var previous := "a".repeat(52) + suffix
+		var cut := mini(52, left)
+		state.receipt_archive["a".repeat(52 - cut) + suffix] = state.receipt_archive[previous]
+		state.receipt_archive.erase(previous)
+		left -= cut
+		i += 1
+
+func _short_slot_capacity(definitions: Dictionary, first_over_limit: int, dir: String, previous: Dictionary) -> void:
+	var over := archive_fixture(first_over_limit)
+	_trim_archive_ids(over, Format.encoded_size(over) - Format.MAX_BYTES - 1)
+	var exact := over.duplicate(true)
+	# Shorten one untouched identifier while keeping its receipt and revision.
+	var suffix := "%012d" % (first_over_limit - 1)
+	var last := "a".repeat(52) + suffix
+	exact.receipt_archive["a".repeat(51) + suffix] = exact.receipt_archive[last]
+	exact.receipt_archive.erase(last)
+	var over_state := Session.new()
+	var exact_state := Session.new()
+	var disk := Saves.new(dir)
+	var encoded := Format.encode(over, "test")
+	var previous_path := dir.path_join("test.a.json")
+	var previous_bytes := FileAccess.get_file_as_bytes(previous_path)
+	check(Format.encoded_size(over) == Format.MAX_BYTES + 1 and encoded.to_utf8_buffer().size() < Format.MAX_BYTES
+		and over_state.initialize(definitions, over), "valid structure one byte beyond restore limit fits only a short slot")
+	check(disk.save_session(over_state, "test").get("error") == "save_size"
+		and FileAccess.get_file_as_bytes(previous_path) == previous_bytes, "short slot write cannot create an unrestorable generation")
+	var sibling := FileAccess.open(dir.path_join("test.b.json"), FileAccess.WRITE)
+	if sibling == null:
+		check(false, "write isolated prior-format boundary fixture")
+		return
+	sibling.store_string(encoded)
+	sibling.close()
+	var cold := Session.new()
+	cold.initialize(definitions, Fixture.make())
+	var result := disk.load_session(cold, "test", true)
+	check(result.get("ok", false) and result.get("generation") == "a" and result.get("recovered", false)
+		and cold.snapshot() == previous and FileAccess.get_file_as_string(dir.path_join("test.b.json")) == encoded,
+		"unrestorable higher revision falls back to its intact sibling without overwriting bytes")
+	check(Format.encoded_size(exact) == Format.MAX_BYTES and exact_state.initialize(definitions, exact)
+		and disk.save_session(exact_state, "edge").get("ok", false)
+		and disk.load_session(cold, "edge").get("ok", false) and cold.snapshot() == exact_state.snapshot(),
+		"exactly 1 MiB under the canonical capacity contract remains writable and loadable")
+
 func _initialize() -> void:
 	var definitions: Dictionary = Catalog.load_file("res://data/catalog/foundation.json").definitions
 	var session := Session.new()
@@ -121,6 +169,7 @@ func _initialize() -> void:
 	bad.store_string("x".repeat(Format.MAX_BYTES + 1))
 	bad.close()
 	check(saves.load_session(restored, "test").ok and restored.snapshot() == state, "oversized disk generation falls back")
+	_short_slot_capacity(definitions, low + 1, dir, state)
 	print("RETENTION: %d checks, %d failures; 160-trade save=%d bytes, oversize fixture=%d bytes" % [checks, failures, previous_file.to_utf8_buffer().size(), encoded_bytes])
 	var folder := DirAccess.open(dir)
 	for name: String in folder.get_files():
