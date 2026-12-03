@@ -30,7 +30,7 @@ mask.write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",640,7
 copies[str(mask.relative_to(root))]="synthetic transparent diagnostic mask"
 # Run the already public pinned font preparation from the parent checkout;
 # its old public soundtrack verification remains unchanged.
-previous=subprocess.check_output(["git","show","823e5e6801d0efdeddddf8eaae449824e6953c44:game/tools/prepare_runtime_assets.py"],text=True)
+previous=Path(".github/diagnostics/rx372_public_parent_runtime_prep.py").read_text()
 exec(compile(previous,"public-parent-runtime-prep","exec"),{"__file__":str(root/"tools/prepare_runtime_assets.py"),"__name__":"__main__"})
 audio=root/"assets/audio/Exit_Not_Included_Main_Theme.ogg"
 assert not audio.exists()
