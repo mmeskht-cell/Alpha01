@@ -1,57 +1,14 @@
-name: B3 S2 storage and authority validation
+name: B3 S2 failed witness recheck
 on:
   push:
-    branches: ['diagnostics/b3-stable-s2-focused-20261204']
+    branches: ['diagnostics/b3-stable-s2-repair-20261204']
 permissions:
   contents: read
 concurrency:
   group: zt-stable-s2-focused
   cancel-in-progress: false
 jobs:
-  fixed:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - name: Prepare exact original runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = c64ca3eea179ec8732415e626c179c71c2304358
-          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
-          curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
-          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
-          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
-          chmod +x "$engine"
-          "$engine" --version | tee evidence/engine.txt
-          grep -q '^4.7.2.stable.' evidence/engine.txt
-          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
-          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
-          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
-          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
-          python3 game/tools/localization.py | tee evidence/localization.log
-          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
-          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
-          git diff --exit-code -- game
-      - name: Run required witnesses
-        shell: bash
-        run: |
-          set -euo pipefail
-          export XDG_DATA_HOME="$RUNNER_TEMP/zt-fixed-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-fixed-config"
-          python3 -u game/tools/check_foundation.py --godot "$ZT_ENGINE" --scope all --report-dir "$GITHUB_WORKSPACE/evidence/fixed" | tee evidence/fixed.log
-          grep -Fx 'FIXED_CHECKS_PASS scope=all' evidence/fixed.log
-          test -s evidence/fixed/complete.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: stable-s2-fixed
-          path: evidence/
-          retention-days: 3
-  authority:
+  slots:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -63,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = c64ca3eea179ec8732415e626c179c71c2304358
+          test "$(git rev-parse HEAD:game)" = 910dfd28f866970232194f0d13c3e76c65565693
           printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
@@ -101,26 +58,14 @@ jobs:
               failed=1
             fi
           }
-          for item in 'slots B3_STABLE_S2_SLOTS 600' 'campaign B3_STABLE_S2_CAMPAIGN 1200'; do
-            read -r label marker limit <<< "$item"
-            dest="$GITHUB_WORKSPACE/evidence/$label/report.json"
-            probe "$label" "^$marker: [1-9][0-9]* checks, 0 failures" "$limit" "$ZT_ENGINE" --headless --path game --script "res://tests/b3_stable_s2_${label}_test.gd" -- "$dest" "$GITHUB_SHA" "$tree"
-            check_json "$dest" || failed=1
-          done
-          for item in 'rx37 B3_RX37_CARD_PRICE b3_rx37_card_price_test' 'rx371 B3_RX371_DECK_AUTHORITY b3_rx371_deck_authority_test' 'rx372 B3_RX372_CARD_DIALOGUE b3_rx372_card_dialogue_test'; do
-            read -r label marker script <<< "$item"
-            dest="$GITHUB_WORKSPACE/evidence/$label/report.json"
-            probe "$label" "^$marker: [1-9][0-9]* checks, 0 failures" 1200 "$ZT_ENGINE" --headless --path game --script "res://tests/$script.gd" -- "$dest" "$GITHUB_SHA"
-            test -s "$dest" || failed=1
-          done
-          dest="$GITHUB_WORKSPACE/evidence/rx373/report.json"
-          probe rx373 '^B3_RX373_DOCUMENT: [1-9][0-9]* checks, 0 failures' 1200 "$ZT_ENGINE" --headless --path game --script res://tests/b3_rx373_document_test.gd -- "$dest" "$GITHUB_SHA" "$tree"
+          dest="$GITHUB_WORKSPACE/evidence/slots/report.json"
+          probe slots '^B3_STABLE_S2_SLOTS: [1-9][0-9]* checks, 0 failures' 600 "$ZT_ENGINE" --headless --path game --script res://tests/b3_stable_s2_slots_test.gd -- "$dest" "$GITHUB_SHA" "$tree"
           check_json "$dest" || failed=1
           exit "$failed"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stable-s2-authority
+          name: stable-s2-repair-slots
           path: evidence/
           retention-days: 3
   native:
@@ -149,7 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = c64ca3eea179ec8732415e626c179c71c2304358
+          test "$(git rev-parse HEAD:game)" = 910dfd28f866970232194f0d13c3e76c65565693
           printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
@@ -190,7 +135,7 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1
           probe s2 '^B3_STABLE_S2_WINDOW: [1-9][0-9]* checks, 0 failures' 600 xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script res://tests/b3_stable_s2_window.gd -- "$GITHUB_WORKSPACE/evidence/s2" "$RES" "$LANG_CODE" "$SCALE" "$GITHUB_SHA" "$tree"
           check_json "$GITHUB_WORKSPACE/evidence/s2/b3_stable_s2_window.json" || failed=1
-          if [ "$RES" = 720 ]; then
+          if [ "$RES" = 720 ] || [ "$RES" = 1080 ]; then
             for item in 'rx374 B3_RX374_DOCUMENT_GAZE_WINDOW: b3_rx374_document_gaze_window' 'rx375 B3_RX375_GUIDE_FOUNDATION_WINDOW: b3_rx375_guide_foundation_window'; do
               read -r label marker script <<< "$item"
               pattern="^$marker [1-9][0-9]* checks, 0 failures"
@@ -203,6 +148,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stable-s2-native-${{ matrix.res }}-${{ matrix.lang }}-${{ matrix.scale }}
+          name: stable-s2-repair-native-${{ matrix.res }}-${{ matrix.lang }}-${{ matrix.scale }}
           path: evidence/
           retention-days: 3

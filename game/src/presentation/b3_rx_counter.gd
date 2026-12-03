@@ -1642,8 +1642,9 @@ func _draw_guide_deck(parent: Control,working: bool) -> void:
 	if record: _document_layer.move_child(record,-1)
 	if working:
 		_deposit_target = _document_target(_documents,"rx371_deposit",_copy("도감 발췌를 서류철에 넣기","File a guide extract"),_place_held_reference)
-		_deposit_target.position = Vector2(5,area.size.y-43)
-		_deposit_target.size = Vector2(area.size.x-10,39)
+		_deposit_target.position = Vector2(5,area.size.y-47)
+		_deposit_target.custom_minimum_size.y = 44.0
+		_deposit_target.size = Vector2(area.size.x-10,44)
 		_deposit_target.set_drag_forwarding(Callable(),_accept_guide_drop.bind("",""),_queue_guide_drop.bind("",""))
 	elif not _trade_cards.is_empty():
 		_mount_receiving_spot()

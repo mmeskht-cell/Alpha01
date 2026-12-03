@@ -81,7 +81,7 @@ func _trade_save_retry(location: String) -> bool:
 	if not await rx_press("rx_settle_trade"):
 		return false
 	var settled: Dictionary = host.session.snapshot()
-	var revision_ok := settled.revision == before.revision + 1 and settled.ledger.size() == before.ledger.size() + 1
+	var revision_ok: bool = settled.revision == before.revision + 1 and settled.ledger.size() == before.ledger.size() + 1
 	if not check(revision_ok and settled.items.R001.owner_id == "player" and settled.items.R001.custodian_id == "player"
 		and settled.wallets.player.VKC == before.wallets.player.VKC - int(settled.ledger.back().amounts.VKC)
 		and probe.calls == 1 and host.pending_save and host._blocked

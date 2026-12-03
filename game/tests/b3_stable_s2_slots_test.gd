@@ -97,7 +97,7 @@ func _generations(root_dir: String) -> void:
 			continue
 		var metadata := Slots.inspect(location, 0)
 		var mounted := Connection.mount(source, directory, Slots.KEY, "load", true)
-		var expected := older.snapshot() if recovered else newer.snapshot()
+		var expected: Dictionary = older.snapshot() if recovered else newer.snapshot()
 		_check(metadata.status == "valid" and metadata.get("generation") == row[3] and metadata.get("recovered") == recovered
 			and metadata.get("revision") == expected.revision and metadata.get("stamp") == int(FileAccess.get_modified_time(a if row[3] == "a" else b))
 			and mounted.message.is_empty() and mounted.session.snapshot() == expected
