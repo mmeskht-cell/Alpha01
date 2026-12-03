@@ -114,10 +114,14 @@ func _quick_and_private() -> void:
 	missing.x = 99
 	_reject(private,"alpha_trade",missing,"inventory_placement")
 	var broke_source := _source()
-	broke_source.state.wallets.player.VKC = 0
+	# The authored FX source requires the initial balance to cover its 30 VKC quote.
+	# Preserve that seed invariant, then prove the actual radio is unaffordable.
+	broke_source.state.wallets.player.VKC = int(broke_source.alpha_profile.fx_profile.give_amount)
 	var broke := _open(broke_source)
-	if _check(broke!=null,"CP07 underfunded player reaches seller"):
-		_reject(broke,"alpha_trade",_transfer(broke),"insufficient_funds")
+	if _check(broke!=null,"CP07 valid underfunded source reaches seller"):
+		var broke_terms := _transfer(broke)
+		if _check(not broke_terms.is_empty() and int(broke.snapshot().wallets.player[broke_terms.currency])<int(broke_terms.amount),"CP07 actual negotiated amount exceeds available funds"):
+			_reject(broke,"alpha_trade",broke_terms,"insufficient_funds")
 
 func _speech_and_replay() -> void:
 	var source := _source()
