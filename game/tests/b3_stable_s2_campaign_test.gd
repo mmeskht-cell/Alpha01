@@ -5,6 +5,8 @@ const Market = preload("res://src/domain/b3_f2_market.gd")
 const Slots = preload("res://src/content/b3_campaign_slots.gd")
 const Host = preload("res://src/presentation/b3_rx_shop.gd")
 const Counter = preload("res://src/presentation/b3_rx_counter.gd")
+const StableWitness = preload("res://tests/fixtures/b3_stable_witness.gd")
+
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -14,13 +16,9 @@ func _run() -> void:
 	var route := _campaign_route()
 	if _check(not route.is_empty(), "find an authored v5 purchase and funded resale of the same naturally faulty item"):
 		route = _appraise_repair_resell(route)
-	var file := FileAccess.open(args[0], FileAccess.WRITE)
-	if file == null:
+	if not StableWitness.write(args[0],args[1],args[2],
+			{"checks":checks,"failures":failures,"route":route}):
 		_check(false, "write actual command route and exact checkout identity")
-	else:
-		file.store_string(JSON.stringify({"checkout":args[1],"game_tree":args[2],
-			"checks":checks,"failures":failures,"route":route}, "\t")+"\n")
-		file.close()
 	print("B3_STABLE_S2_CAMPAIGN: ",checks," checks, ",failures," failures")
 	quit(0 if not route.is_empty() and failures == 0 else 1)
 

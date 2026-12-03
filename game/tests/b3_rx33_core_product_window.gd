@@ -1,5 +1,5 @@
 extends "res://tests/b3_rx32_product_reading_window.gd"
-## Args: out 720|1080 ko|en 100|125|150 main|lab|work|work-resale|documents|quick-main|quick-lab|speech-save.
+## Args: out 720|1080 ko|en 100 (fixed) main|lab|work|work-resale|documents|quick-main|quick-lab|speech-save.
 ## Additional native space/environment modes: window-main|window-lab.
 ## Sample mode: ... sample-main|sample-lab coverage.json material grade SHA.
 const Composite = preload("res://src/domain/b3_f3_composite_trial.gd")
@@ -10,7 +10,7 @@ func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var sample_mode := args.size()==9 and args[4] in ["sample-main","sample-lab"]
 	var standard := args.size()==5 and args[4] in ["main","lab","work","work-resale","documents","quick-main","quick-lab","speech-save","window-main","window-lab"]
-	if not (sample_mode or standard) or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100","125","150"]:
+	if not (sample_mode or standard) or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"]:
 		quit(2)
 		return
 	out = args[0]
@@ -20,7 +20,6 @@ func run() -> void:
 	var limit: Vector2i = TEST_SIZES[args[1]]
 	var prefs := TitlePreferences.defaults()
 	prefs.language = args[2]
-	prefs.font_size = roundi(float(args[3])*0.16)
 	prefs.motion = args[4].begins_with("window-")
 	prefs.sound = false
 	var location := "user://zt_rebuild/rx33_%s_%d"%[args[4],Time.get_ticks_usec()]

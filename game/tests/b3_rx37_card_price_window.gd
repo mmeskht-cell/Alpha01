@@ -1,11 +1,11 @@
 extends "res://tests/b3_rx33_core_product_window.gd"
-## CP10/CP12. Args: out-dir 720|1080 ko|en 100|125|150 checkout-sha.
+## CP10/CP12. Args: out-dir 720|1080 ko|en 100 (fixed) checkout-sha.
 const RX37SourceHost = preload("res://tests/fixtures/b3_rx37_source_host.tscn")
 const CardPrice = preload("res://src/domain/b3_card_price.gd")
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100","125","150"] or args[4].length()!=40:
+	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40:
 		quit(2)
 		return
 	out = args[0]
@@ -15,7 +15,6 @@ func run() -> void:
 	var resolution: Vector2i = TEST_SIZES[args[1]]
 	var prefs := TitlePreferences.defaults()
 	prefs.language = args[2]
-	prefs.font_size = roundi(float(args[3])*0.16)
 	prefs.motion = false
 	prefs.sound = false
 	var location := "user://zt_rebuild/rx37_native_%d"%Time.get_ticks_usec()
@@ -50,7 +49,7 @@ func _open_new_radio(location: String,prefs: Dictionary) -> bool:
 		return false
 	title.set("campaign_scene_override",RX37SourceHost)
 	if not await wait_for_shop("menu_new"): return false
-	if not check(host is RXCounterHost and host.counter_language==prefs.language and host.reading_scale==roundi(prefs.font_size*6.25)
+	if not check(host is RXCounterHost and host.counter_language==prefs.language and host.reading_scale==100
 		and host.session.snapshot().alpha_shop.profile.get(CardPrice.PROFILE)==CardPrice.ID,"production title New Game binds the selected locale and v4"):
 		return false
 	return await actions([["intro_skip","DAY_PREP"],["alpha_open","OPEN_IDLE"],["alpha_next_customer","CUSTOMER_ENTER"],

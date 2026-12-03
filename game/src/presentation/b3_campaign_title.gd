@@ -137,7 +137,7 @@ func _button(id: String,label: String,action: Callable,disabled: bool=false,prim
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size = Vector2(44,48)
-	button.add_theme_font_size_override("font_size",int(_prefs.font_size)+3)
+	button.add_theme_font_size_override("font_size",Preferences.FIXED_FONT_SIZE+3)
 	button.disabled = disabled
 	button.pressed.connect(func()->void:
 		if not _leaving: action.call())
@@ -184,10 +184,10 @@ func _build(page: String,focus_id: String = "") -> void:
 		_actions.remove_child(child)
 		child.queue_free()
 	_status.text = ""
-	_status.add_theme_font_size_override("font_size",int(_prefs.font_size))
+	_status.add_theme_font_size_override("font_size",Preferences.FIXED_FONT_SIZE)
 	_context_label.visible = page!="main"
 	_context_label.text = _label("load" if page=="load" else "settings")
-	_context_label.add_theme_font_size_override("font_size",int(_prefs.font_size)+3)
+	_context_label.add_theme_font_size_override("font_size",Preferences.FIXED_FONT_SIZE+3)
 	var first: Button
 	match page:
 		"load":
@@ -203,8 +203,6 @@ func _build(page: String,focus_id: String = "") -> void:
 			if first==null: first = back
 		"settings":
 			first = _button("menu_language",_copy("언어 · 한국어","Language · English"),func()->void: _change_preference("language","ko" if _prefs.language=="en" else "en"))
-			_button("menu_reading_scale",_copy("글자 크기 · ","Reading size · ")+str(roundi(int(_prefs.font_size)*6.25))+"%",func()->void:
-				_change_preference("font_size",16 if _prefs.font_size==24 else int(_prefs.font_size)+4))
 			_button("menu_sound",_copy("소리 · ","Sound · ")+(_copy("켜짐","On") if _prefs.sound else _copy("꺼짐","Off")),func()->void: _change_preference("sound",not _prefs.sound))
 			_button("menu_motion",_copy("화면 움직임 · ","Motion · ")+(_copy("켜짐","On") if _prefs.motion else _copy("줄임","Reduced")),func()->void: _change_preference("motion",not _prefs.motion))
 			_button("menu_settings_back",_label("back"),_build.bind("main","menu_settings"))

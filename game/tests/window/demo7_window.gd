@@ -86,7 +86,8 @@ func run()->void:
 		quit(1)
 		return
 	check(shell.game._pack_panel.is_visible_in_tree() and not shell.game._gameplay_margin.is_visible_in_tree(),"separate settings screen")
-	verify_settings_bounds(shell.game,"general",["language_toggle","font_toggle","sound_toggle"])
+	check(shell.game.find_child("font_toggle",true,false)==null,"legacy settings omit adjustable reading size")
+	verify_settings_bounds(shell.game,"general",["language_toggle","sound_toggle"])
 	await capture("menu-settings-ko")
 	if not await click("settings_category_audio"):
 		quit(1)
@@ -98,13 +99,13 @@ func run()->void:
 		return
 	verify_settings_bounds(shell.game,"pack",["language_pack_filename","language_pack_apply","language_pack_clear"])
 	await capture("menu-settings-pack-ko")
-	if not await click("settings_category_general") or not await click("language_toggle") or not await click("font_toggle") or not await click("font_toggle"):
+	if not await click("settings_category_general") or not await click("language_toggle"):
 		quit(1)
 		return
 	root.size=Vector2i(960,720)
 	await frames()
-	verify_settings_bounds(shell.game,"general",["language_toggle","font_toggle","sound_toggle"])
-	await capture("menu-settings-general-150-en")
+	verify_settings_bounds(shell.game,"general",["language_toggle","sound_toggle"])
+	await capture("menu-settings-general-fixed-en")
 	if not await click("settings_category_audio"):
 		quit(1)
 		return
@@ -113,7 +114,7 @@ func run()->void:
 		quit(1)
 		return
 	verify_settings_bounds(shell.game,"pack",["language_pack_filename","language_pack_apply","language_pack_clear"])
-	if not await click("settings_category_general") or not await click("font_toggle"):
+	if not await click("settings_category_general"):
 		quit(1)
 		return
 	root.size=Vector2i(1280,720)

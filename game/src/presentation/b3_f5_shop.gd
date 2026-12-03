@@ -17,7 +17,6 @@ func _ready() -> void:
 	counter_preferences = Preferences.read(own_path) if FileAccess.file_exists(own_path) else title.duplicate(true)
 	counter_language = title.language
 	counter_preferences.language = counter_language
-	reading_scale = roundi(float(counter_preferences.font_size)*100.0/16.0)
 	reduce_motion = not counter_preferences.motion
 	AudioServer.set_bus_mute(0,not counter_preferences.sound)
 	_ensure_feedback()
@@ -25,7 +24,6 @@ func _ready() -> void:
 	super._ready()
 
 func _store_counter_preferences() -> void:
-	counter_preferences.font_size = roundi(16.0*reading_scale/100.0)
 	counter_preferences.motion = not reduce_motion
 	counter_preferences.sound = not AudioServer.is_bus_mute(0)
 	Preferences.write(_counter_preferences_path(),counter_preferences)

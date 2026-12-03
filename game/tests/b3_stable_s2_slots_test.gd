@@ -2,6 +2,9 @@ extends "res://tests/b3_rx37_card_price_test.gd"
 ## Args: report-file checkout-sha game-tree. All changes are isolated fixture generations.
 const Slots = preload("res://src/content/b3_campaign_slots.gd")
 const Connection = preload("res://src/presentation/shop_session_connection.gd")
+const FixedPrefs = preload("res://src/presentation/ui_preferences.gd")
+const StableWitness = preload("res://tests/fixtures/b3_stable_witness.gd")
+
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -9,14 +12,12 @@ func _run() -> void:
 		quit(2)
 		return
 	var root_dir := "user://zt_rebuild/stable_s2_slots_%d" % Time.get_ticks_usec()
+	_fixed_preferences(root_dir)
 	_profiles(root_dir)
 	_generations(root_dir)
-	var file := FileAccess.open(args[0], FileAccess.WRITE)
-	if file == null:
+	if not StableWitness.write(args[0],args[1],args[2],
+			{"checks":checks,"failures":failures}):
 		_check(false, "write slot witness for the exact checkout")
-	else:
-		file.store_string(JSON.stringify({"checkout":args[1],"game_tree":args[2],"checks":checks,"failures":failures}, "\t")+"\n")
-		file.close()
 	print("B3_STABLE_S2_SLOTS: ", checks, " checks, ", failures, " failures")
 	quit(0 if checks > 0 and failures == 0 else 1)
 
@@ -31,6 +32,23 @@ func _put(path: String, text: String) -> bool:
 	var success := file.get_error() == OK
 	file.close()
 	return success
+
+func _fixed_preferences(root_dir: String) -> void:
+	for previous_size: int in [16,20,24]:
+		var legacy := FixedPrefs.defaults()
+		legacy.font_size = previous_size
+		legacy.language = "en"
+		legacy.motion = false
+		legacy.sound = false
+		legacy.levels.music = 37
+		var path := root_dir.path_join("legacy_preferences_%d.json" % previous_size)
+		if not _check(_put(path,JSON.stringify(legacy)), "write isolated legacy reading preference"):
+			continue
+		var fixed := FixedPrefs.read(path)
+		_check(fixed.font_size == 16 and fixed.language == "en" and not fixed.motion and not fixed.sound and fixed.levels.music == 37,
+			"legacy reading choice discarded, other preferences preserved")
+		_check(FixedPrefs.write(path,legacy) and FixedPrefs.read(path) == fixed,
+			"persist fixed typography without changing other preferences")
 
 func _profiles(root_dir: String) -> void:
 	for version: int in [1, 2, 3, Campaign.CARD_PRICE_VERSION, Campaign.GUIDE_DECK_VERSION]:

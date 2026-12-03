@@ -147,7 +147,11 @@ var compact_layout := false
 var drawer_scroll := 0
 var placement_hint: Label
 var hover_ghost: Control
-var reading_scale := 100
+## Compatibility value for existing layout helpers and witness metadata.
+## There is no player-controlled reading scale.
+var reading_scale: int:
+	get:
+		return 100
 var reference_model := ""
 var private_model := ""
 var appraisal_context := ""
@@ -2231,13 +2235,6 @@ func _drawer(v: Dictionary) -> void:
 		"settings":
 			if not pixel_art.is_empty():
 				_button(pages,"rx3_counter_language",_counter_copy("언어 · 한국어","Language · English"),_change_counter_language)
-			for percent: int in [100,125,150]:
-				var option := _button(pages,"font_"+str(percent),_counter_copy("글자 크기 · %d%%","Reading size · %d%%")%percent,func()->void:
-					reading_scale = percent
-					_store_counter_preferences()
-					refresh())
-				option.toggle_mode = true
-				option.set_pressed_no_signal(reading_scale==percent)
 			var motion := _counter_copy("동작 · 줄임","Motion · Reduced") if reduce_motion else _counter_copy("동작 · 켜짐","Motion · On")
 			_button(pages,"motion",motion,_toggle_counter_motion)
 			var sound_label := _counter_copy("소리 · 켜짐","Sound · On") if sound.sound_enabled else _counter_copy("소리 · 꺼짐","Sound · Off")

@@ -1,10 +1,10 @@
 extends "res://tests/b3_rx33_core_product_window.gd"
-## Args: capture dir, 720|1080, ko|en, 100|125|150, checkout SHA.
+## Args: capture dir, 720|1080, ko|en, 100 (fixed), checkout SHA.
 const PricePolicy = preload("res://src/domain/b3_card_price.gd")
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100","125","150"] or args[4].length()!=40:
+	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40:
 		quit(2)
 		return
 	out = args[0]
@@ -14,7 +14,6 @@ func run() -> void:
 	var size: Vector2i = TEST_SIZES[args[1]]
 	var preferences := TitlePreferences.defaults()
 	preferences.language = args[2]
-	preferences.font_size = roundi(float(args[3])*0.16)
 	preferences.motion = true
 	preferences.sound = false
 	var location := "user://zt_rebuild/rx371_native_%d"%Time.get_ticks_usec()
@@ -37,7 +36,7 @@ func _open_deck_counter(location: String,preferences: Dictionary) -> bool:
 	if not TitlePreferences.write(Slots.preferences_path(location),preferences) or not await boot_title(location) or not await wait_for_shop("menu_new"):
 		return false
 	if not check(PricePolicy.guide_deck(host.session.snapshot().alpha_shop.profile)
-		and host.counter_language==preferences.language and host.reading_scale==roundi(preferences.font_size*6.25),
+		and host.counter_language==preferences.language and host.reading_scale==100,
 		"the actual default product selects the guide-deck profile, language and reading settings"): return false
 	return await actions([["intro_skip","DAY_PREP"],["alpha_open","OPEN_IDLE"],["alpha_next_customer","CUSTOMER_ENTER"],
 		["alpha_ack_entry","CUSTOMER_ACTIVE"],["alpha_contract_decline","CUSTOMER_ACTIVE"],["alpha_finish_customer","CUSTOMER_EXIT"],

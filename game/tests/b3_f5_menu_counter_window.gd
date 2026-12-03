@@ -83,10 +83,11 @@ func enter_first_item(resolution: Vector2i) -> bool:
 	return true
 
 func scale_in_appraisal(percent: int,resolution: Vector2i,original: Dictionary) -> bool:
-	for id: String in ["preferences","font_"+str(percent),"close_drawer"]:
-		if not await click_navigation(host,id): return false
+	if not await click_navigation(host,"preferences"): return false
+	if not check(not visible_action("font_100") and not visible_action("font_125") and not visible_action("font_150"),"counter settings omit reading scale"): return false
+	if not await click_navigation(host,"close_drawer"): return false
 	if not check(host.reading_scale==percent and host.zoom and not host.standing_actor.is_visible_in_tree()
-			and host.session.snapshot()==original, "font size leaves the overhead visit and authority unchanged"): return false
+			and host.session.snapshot()==original, "fixed reading size and settings preserve overhead visit authority"): return false
 	var cover := host.find_child("notes",true,false) as Button
 	var caption := cover.get_node_or_null("ObjectName") as Label if cover else null
 	if not check(cover!=null and caption!=null and caption.is_visible_in_tree()
@@ -234,7 +235,7 @@ func inspect_and_offer(resolution: Vector2i) -> bool:
 	if not check(not visible_action("r2_observed_sample") and visible_action("appraisal_tool_result")
 		and host.session.snapshot()==opening,"unobserved item shows tool guidance without manufacturing a sample"): return false
 	await capture("f5_menu_unknown_"+str(resolution.y),resolution)
-	for percent: int in [100,125,150]:
+	for percent: int in [100]:
 		if not await scale_in_appraisal(percent,resolution,opening): return false
 	for page in range(4):
 		if visible_action("tool_wear_detail"): break
@@ -373,7 +374,7 @@ func english_reading_route(resolution: Vector2i) -> bool:
 	if not await open_f5(directory,"en") or not await enter_first_item(resolution): return false
 	var before: Dictionary = host.session.snapshot()
 	if not await start_counter_appraisal(true): return false
-	for percent: int in [100,125,150]:
+	for percent: int in [100]:
 		if not await scale_in_appraisal(percent,resolution,before): return false
 	if not await leave_counter_appraisal(true): return false
 	if not check(host.session.snapshot()==before,"English reference and camera leave visit state unchanged"): return false

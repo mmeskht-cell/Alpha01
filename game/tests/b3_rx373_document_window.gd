@@ -1,5 +1,5 @@
 extends "res://tests/b3_rx372_card_dialogue_window.gd"
-## Args: capture dir, 720|1080, ko|en, 100|125|150, checkout SHA, game tree.
+## Args: capture dir, 720|1080, ko|en, 100 (fixed), checkout SHA, game tree.
 const Stack = preload("res://src/presentation/b3_document_stack.gd")
 const EXTERIOR := "rx371_deck_hypothesis_exterior"
 const IDENTITY := "rx371_deck_hypothesis_identity"
@@ -17,7 +17,7 @@ class SaveProbe extends RefCounted:
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=6 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100","125","150"] or args[4].length()!=40 or args[5].length()!=40:
+	if args.size()!=6 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40 or args[5].length()!=40:
 		quit(2)
 		return
 	out = args[0]
@@ -27,7 +27,6 @@ func run() -> void:
 	var size: Vector2i = TEST_SIZES[args[1]]
 	var preferences := TitlePreferences.defaults()
 	preferences.language = args[2]
-	preferences.font_size = roundi(float(args[3])*0.16)
 	preferences.motion = true
 	preferences.sound = false
 	var location := "user://zt_rebuild/rx373_%d"%Time.get_ticks_usec()
@@ -156,14 +155,11 @@ func _read_documents(size: Vector2i) -> bool:
 	if not await rx_press("rx371_evidence_exterior") or not await rx_press("rx_inspect_close"): return false
 	await create_timer(0.27).timeout
 	var language: String = host.counter_language
-	var reading: int = host.reading_scale
 	host.counter_language = "en" if language=="ko" else "ko"
-	host.reading_scale = 150 if reading!=150 else 100
 	host.refresh()
 	await frames()
-	if not check(_pile_keys()==keys and host.session.snapshot()==initial,"F02 changing locale and reading size neither reorders nor prepares documents"): return false
+	if not check(host.reading_scale==100 and _pile_keys()==keys and host.session.snapshot()==initial,"F02 changing locale with fixed reading size neither reorders nor prepares documents"): return false
 	host.counter_language = language
-	host.reading_scale = reading
 	host.refresh()
 	await frames()
 	var exterior := _control(EXTERIOR)

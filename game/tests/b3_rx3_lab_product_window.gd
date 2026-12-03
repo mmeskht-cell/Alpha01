@@ -1,6 +1,6 @@
 extends "res://tests/b3_campaign_product_window.gd"
 ## Native visual and authority witness for the isolated RX2 source using RX3.
-## Follow-up arguments: output directory, 720|1080, ko|en, 100|125|150, [active-av].
+## Follow-up arguments: output directory, 720|1080, ko|en, 100 (fixed), [active-av].
 const Lab = preload("res://src/content/b3_rx2_campaign_seed.gd")
 const LabTitle = preload("res://scenes/app/b3_rx2_title.tscn")
 const LabShop = preload("res://src/presentation/b3_rx2_shop.gd")
@@ -12,7 +12,7 @@ var active_av := false
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() not in [4,5] or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100","125","150"] or (args.size()==5 and args[4]!="active-av"):
+	if args.size() not in [4,5] or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or (args.size()==5 and args[4]!="active-av"):
 		quit(2)
 		return
 	if DirAccess.make_dir_recursive_absolute(args[0])!=OK:
@@ -23,7 +23,6 @@ func run() -> void:
 	var location := "user://zt_rebuild/rx3_lab_native_%d"%Time.get_ticks_usec()
 	var preferences := TitlePreferences.defaults()
 	preferences.language = args[2]
-	preferences.font_size = roundi(float(args[3])*0.16)
 	active_av = args.size()==5
 	preferences.motion = active_av
 	preferences.sound = active_av
@@ -73,7 +72,7 @@ func _lab_intro(resolution: Vector2i, location: String, prefs: Dictionary) -> bo
 				if not check(visible_action(asset),"authored art installed on intro beat %d"%beat): return false
 				await capture("rx3_lab_intro_%d"%beat,resolution)
 			if not await click_navigation(host,"intro_next"): return false
-	if not check(not host._intro and host.session.snapshot()==opening and host.reading_scale==int(prefs.font_size)*100/16
+	if not check(not host._intro and host.session.snapshot()==opening and host.reading_scale==100
 		and host.counter_language==prefs.language and host.reduce_motion==(not active_av)
 		and host.sound.diagnostic_view().sound==active_av,"same opening state, language, reading size and AV preferences"): return false
 	if active_av: return await _lab_save_retry()

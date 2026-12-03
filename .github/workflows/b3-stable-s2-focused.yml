@@ -1,14 +1,14 @@
-name: B3 S2 failed witness recheck
+name: B3 fixed typography and native regression
 on:
   push:
-    branches: ['diagnostics/b3-stable-s2-repair-20261204']
+    branches: ['diagnostics/b3-stable-fixed-reading-20261204']
 permissions:
   contents: read
 concurrency:
-  group: zt-stable-s2-focused
+  group: zt-stable-fixed-reading
   cancel-in-progress: false
 jobs:
-  slots:
+  storage-campaign:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = 910dfd28f866970232194f0d13c3e76c65565693
+          test "$(git rev-parse HEAD:game)" = 169d4b1f7b9d2ed80aea0821a936b07d30dfa0cb
           printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
@@ -61,11 +61,14 @@ jobs:
           dest="$GITHUB_WORKSPACE/evidence/slots/report.json"
           probe slots '^B3_STABLE_S2_SLOTS: [1-9][0-9]* checks, 0 failures' 600 "$ZT_ENGINE" --headless --path game --script res://tests/b3_stable_s2_slots_test.gd -- "$dest" "$GITHUB_SHA" "$tree"
           check_json "$dest" || failed=1
+          dest="$GITHUB_WORKSPACE/evidence/campaign/report.json"
+          probe campaign '^B3_STABLE_S2_CAMPAIGN: [1-9][0-9]* checks, 0 failures' 1200 "$ZT_ENGINE" --headless --path game --script res://tests/b3_stable_s2_campaign_test.gd -- "$dest" "$GITHUB_SHA" "$tree"
+          check_json "$dest" || failed=1
           exit "$failed"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stable-s2-repair-slots
+          name: stable-fixed-reading-slots
           path: evidence/
           retention-days: 3
   native:
@@ -74,13 +77,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - res: 720
-            lang: ko
-            scale: 100
-          - res: 1080
-            lang: en
-            scale: 150
+        res: [720, 1080]
+        lang: [ko, en]
+        scale: [100]
     env:
       RES: ${{ matrix.res }}
       LANG_CODE: ${{ matrix.lang }}
@@ -94,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = 910dfd28f866970232194f0d13c3e76c65565693
+          test "$(git rev-parse HEAD:game)" = 169d4b1f7b9d2ed80aea0821a936b07d30dfa0cb
           printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
@@ -148,6 +147,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: stable-s2-repair-native-${{ matrix.res }}-${{ matrix.lang }}-${{ matrix.scale }}
+          name: stable-fixed-reading-native-${{ matrix.res }}-${{ matrix.lang }}-${{ matrix.scale }}
           path: evidence/
           retention-days: 3

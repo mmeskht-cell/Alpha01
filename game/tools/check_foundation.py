@@ -82,38 +82,30 @@ if args.scope in ('all', 'gate1', 'regression'):
     tests += ['b3_known_estimate_read_model', 'b3_surface_visual_projection', 'b3_ratio_offer_projection', 'b3_public_dialogue_projection']
 if args.scope in ('all', 'regression'):
     tests += ['b3_campaign_catalog_test']
-demo_parts = ('canonical', 'civilian', 'condition_v1', 'condition_v2', 'alpha')
+# Keep each supported scenario in its own process with the original argument order.
+week_routes = ('return', 'empty', 'cancel', 'redeem', 'extend', 'forfeit', 'market', 'combined', 'shortage')
+scenario_parts = {
+    'scenarios/alpha_b2_commission_test': (('happy',), ('declined',), ('expired',), ('bypass',)),
+    'scenarios/alpha_b2_service_custody_test': (('happy',), ('declined',), ('unpaid',), ('overdue',), ('recovery',), ('multi',)),
+    'scenarios/alpha_b1_contract_boundary_test': (('missed',), ('unpaid',), ('extension',), ('paid',)),
+    'scenarios/gate2_demo_integration_test': (('canonical',), ('civilian',), ('condition_v1',), ('condition_v2',), ('alpha',)),
+    'scenarios/b3_f2_battery_market_test': (('supply',), ('regular',), ('late',), ('resale',)),
+    'scenarios/b3_f2_regional_market_test': (
+        ('quotes',), ('memory',), ('finite',), ('recovery',), ('scope',),
+        ('week',), ('supplier',), ('authority',), ('service_memory',), ('commission_memory',),
+    ),
+    'scenarios/b3_f3_composite_lineage_test': (('scope',), ('route',), ('choices',)),
+    'scenarios/b3_spatial_week_daily_test': tuple((route,) for route in week_routes),
+    'b3_campaign_catalog_test': (('source',), ('compat',), ('repair',), ('week', '101')),
+    'scenarios/alpha_b3_integrated_week_test': tuple((route,) for route in week_routes),
+}
 for test in tests:
     command = [engine, '--headless', '--path', str(root), '--script', f'res://tests/{test}.gd']
-    if test == 'scenarios/alpha_b2_commission_test':
-        commands.extend(command + ['--', part] for part in ('happy', 'declined', 'expired', 'bypass'))
-    elif test == 'scenarios/alpha_b2_service_custody_test':
-        commands.extend(command + ['--', part] for part in ('happy', 'declined', 'unpaid', 'overdue', 'recovery', 'multi'))
-    elif test == 'scenarios/alpha_b1_contract_boundary_test':
-        # Four bounded source-authored obligation paths; isolate each failure.
-        commands.extend(command + ['--', part] for part in ('missed', 'unpaid', 'extension', 'paid'))
-    elif test == 'scenarios/gate2_demo_integration_test':
-        # Identical four independent scenarios, one process and timeout per part.
-        commands.extend(command + ['--', part] for part in demo_parts)
-    elif test == 'scenarios/b3_f2_battery_market_test':
-        commands.extend(command + ['--', part] for part in ('supply', 'regular', 'late', 'resale'))
-    elif test == 'scenarios/b3_f2_regional_market_test':
-        commands.extend(command + ['--', part] for part in ('quotes', 'memory', 'finite', 'recovery', 'scope', 'week', 'supplier', 'authority', 'service_memory', 'commission_memory'))
-    elif test == 'scenarios/b3_f3_composite_lineage_test':
-        commands.extend(command + ['--', part] for part in ('scope', 'route', 'choices'))
-    elif test == 'scenarios/b3_spatial_week_daily_test':
-        commands.extend(command + ['--', part] for part in (
-            'return', 'empty', 'cancel', 'redeem', 'extend',
-            'forfeit', 'market', 'combined', 'shortage'))
-    elif test == 'b3_campaign_catalog_test':
-        commands.extend(command + ['--', *part] for part in (('source',), ('compat',), ('repair',), ('week', '101')))
-    elif test == 'scenarios/alpha_b3_integrated_week_test':
-        # Nine unchanged seven-day paths, one bounded Godot process per route.
-        commands.extend(command + ['--', part] for part in (
-            'return', 'empty', 'cancel', 'redeem', 'extend',
-            'forfeit', 'market', 'combined', 'shortage'))
-    else:
+    parts = scenario_parts.get(test)
+    if parts is None:
         commands.append(command)
+    else:
+        commands.extend(command + ['--', *part] for part in parts)
 commands.append([engine, '--headless', '--path', str(root), 'res://scenes/app/demo7.tscn', '--quit-after', '3'])
 commands.append([engine, '--headless', '--path', str(root), 'res://scenes/app/boot.tscn', '--quit-after', '3'])
 commands.append([engine, '--headless', '--path', str(root), 'res://scenes/app/alpha_playtest_menu.tscn', '--quit-after', '3'])

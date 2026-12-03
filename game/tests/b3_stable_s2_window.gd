@@ -1,10 +1,12 @@
 extends "res://tests/b3_rx375_guide_foundation_window.gd"
-## Args: out 720|1080 ko|en 100|125|150 checkout-sha game-tree.
+## Args: out 720|1080 ko|en 100 (fixed) checkout-sha game-tree.
 ## Existing product title, v5 campaign, deferred tool input and one failed trade save.
+const StableWitness = preload("res://tests/fixtures/b3_stable_witness.gd")
+
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 6 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko", "en"] or args[3] not in ["100", "125", "150"] or args[4].length() != 40 or args[5].length() != 40:
+	if args.size() != 6 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko", "en"] or args[3] not in ["100"] or args[4].length() != 40 or args[5].length() != 40:
 		quit(2)
 		return
 	out = args[0]
@@ -14,7 +16,6 @@ func run() -> void:
 	var size: Vector2i = TEST_SIZES[args[1]]
 	var prefs := TitlePreferences.defaults()
 	prefs.language = args[2]
-	prefs.font_size = roundi(float(args[3]) * 0.16)
 	prefs.motion = false
 	prefs.sound = false
 	var location := "user://zt_rebuild/stable_s2_window_%d" % Time.get_ticks_usec()
@@ -32,13 +33,9 @@ func run() -> void:
 		title.queue_free()
 		await frames()
 	await release_host()
-	var file := FileAccess.open(out.path_join("b3_stable_s2_window.json"), FileAccess.WRITE)
-	if file == null:
+	if not StableWitness.write(out.path_join("b3_stable_s2_window.json"),args[4],args[5],
+			{"height":size.y,"language":args[2],"reading":args[3],"checks":checks,"failures":failures}):
 		check(false, "record exact checkout and game tree")
-	else:
-		file.store_string(JSON.stringify({"checkout":args[4],"game_tree":args[5],
-			"height":size.y,"language":args[2],"reading":args[3],"checks":checks,"failures":failures}, "\t")+"\n")
-		file.close()
 	print("B3_STABLE_S2_WINDOW: ",checks," checks, ",failures," failures")
 	call_deferred("quit", 0 if passed and failures == 0 else 1)
 

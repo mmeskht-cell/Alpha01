@@ -126,9 +126,17 @@ var _shelf: HBoxContainer
 var article_image: TextureRect
 var sample_image: TextureRect
 
+func _enter_tree() -> void:
+	get_viewport().gui_focus_changed.connect(_remember_focus)
+
+func _exit_tree() -> void:
+	var viewport := get_viewport()
+	if viewport and viewport.gui_focus_changed.is_connected(_remember_focus):
+		viewport.gui_focus_changed.disconnect(_remember_focus)
+	if _paper_slide and _paper_slide.is_valid(): _paper_slide.kill()
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	get_viewport().gui_focus_changed.connect(_remember_focus)
 	visibility_changed.connect(_reset_hidden_exchange)
 	_slip_backing = _paper("rx3_live_receipt","receipt",Layout.PRICE_SLIP)
 	_dialogue_backing = _felt_label_backing(Layout.DIALOGUE)
@@ -337,7 +345,7 @@ func _copy(ko: String,en: String) -> String:
 	return en if _view.language=="en" else ko
 
 func _points(base: int) -> int:
-	return roundi(base*float(_view.reading_scale)/100.0)
+	return base
 
 func _reading(area: Rect2) -> ScrollContainer:
 	var scroll := ScrollContainer.new()
@@ -384,11 +392,10 @@ func _draw() -> void:
 	_clear(_document_layer)
 	_book_cards.clear()
 	_trade_cards.clear()
-	for box: Control in [_article,_inspection,_dialogue,_offer,_draft_controls,_shelf,_tabs,_casework,_case_actions,
+	for box: Control in [_inspection,_dialogue,_offer,_draft_controls,_shelf,_tabs,_casework,_case_actions,
 		_status,_decisions,_lens_nav,_plates,_guide_page,_guide_prop,_look_control,_card_dock,
 		_variants,_evidence,_tools,_tool_label,_shelf_options,_card_mat,_prepared,_present_target,_observation_nav]:
 		_clear(box)
-	article_image = null
 	sample_image = null
 	_send = null
 	_funds = null
@@ -573,6 +580,8 @@ func _draw_article() -> void:
 	var request: Dictionary = requests[clampi(_request_page,0,requests.size()-1)] if show_request else {}
 	var art: Texture2D = _view.get("article_back") if _back_face else _view.get("article")
 	if show_request:
+		_clear(_article)
+		article_image = null
 		if request.get("id")!="rx_pledge_terms": art = request.get("article")
 		var nameplate := str(request.get("name",""))
 		if art:
@@ -584,17 +593,35 @@ func _draw_article() -> void:
 			article_image.name = "request_handover_article"
 		if not nameplate.is_empty(): _label(_article,"rx_article_name",nameplate,16,true)
 		return
-	if str(_view.item).is_empty() or not _view.get("inspectable",false): return
+	if str(_view.item).is_empty() or not _view.get("inspectable",false):
+		_clear(_article)
+		article_image = null
+		return
+	var item := _article.get_node_or_null("rx_specimen") as Button
+	# This target uses live tool and visit data. Keep the same specimen and
+	# contact shadow through local edits while _draw still invalidates all drops.
+	if (not is_instance_valid(item) or item.get_meta("specimen_scope","") != _scope or item.is_pressed()
+			or not is_instance_valid(article_image) or article_image.texture != art):
+		_clear(_article)
+		item = _button(_article,"rx_specimen","",_touch_article)
+		item.set_meta("specimen_scope",_scope)
+		item.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		item.custom_minimum_size.y = 164.0
+		item.flat = true
+		var focus := StyleBoxFlat.new()
+		focus.bg_color = Color.TRANSPARENT
+		focus.border_color = Color("#a7a98d")
+		focus.border_width_bottom = 2
+		item.add_theme_stylebox_override("focus",focus)
+		article_image = _resting_article(item,art)
+		item.set_drag_forwarding(Callable(),_can_drop.bind("tool"),_receive_drop.bind("tool"))
+	if art==null:
+		item.text = _copy("물품 이미지 준비 중","Item image unavailable")
+		item.add_theme_font_size_override("font_size",_points(15))
 	var caption := _copy("물품 살펴보기","Inspect item")
-	var item := _button(_article,"rx_specimen","",_touch_article)
-	item.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	item.custom_minimum_size.y = 164.0
-	item.flat = true
 	item.tooltip_text = caption if _held_tool.is_empty() else _copy("도구를 실물에 대기","Apply held tool to the item")
-	if not _held_tool.is_empty(): item.mouse_default_cursor_shape = Control.CURSOR_CROSS
-	article_image = _resting_article(item,art)
-	if art==null: item.text = _copy("물품 이미지 준비 중","Item image unavailable")
-	item.set_drag_forwarding(Callable(),_can_drop.bind("tool"),_receive_drop.bind("tool"))
+	item.accessibility_name = item.tooltip_text
+	item.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _held_tool.is_empty() else Control.CURSOR_CROSS
 
 func _resting_article(parent: Control,art: Texture2D) -> TextureRect:
 	var shadow := Panel.new()
@@ -859,7 +886,7 @@ func _draw_observation(parent: Control, observed: Dictionary, extent: float) -> 
 	if texture_present:
 		var spacer := Control.new()
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		spacer.custom_minimum_size.y = 76 if _view.reading_scale<=125 else 66
+		spacer.custom_minimum_size.y = 76
 		parent.add_child(spacer)
 	if texture_present:
 		var reading := ScrollContainer.new()
@@ -1068,6 +1095,33 @@ func _picker(parent: Control,id: String,values: Array,names: Array,current: Stri
 	picker.item_selected.connect(func(index:int)->void: choose.call(str(values[index])))
 	parent.add_child(picker)
 	return picker
+
+func _guide_picker(parent: Control,id: String,values: Array,names: Array,current: String,choose: Callable) -> OptionButton:
+	var picker := _picker(parent,id,values,names,current,choose)
+	picker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	picker.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_style_guide_tab(picker)
+	var popup := picker.get_popup()
+	var sheet := StyleBoxFlat.new()
+	sheet.bg_color = Color("#decbab")
+	sheet.border_color = Color("#857255")
+	sheet.set_border_width_all(2)
+	for side: Side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]:
+		sheet.set_content_margin(side,8.0)
+	popup.add_theme_stylebox_override("panel",sheet)
+	var highlight := StyleBoxFlat.new()
+	highlight.bg_color = Color("#bdab8d")
+	popup.add_theme_stylebox_override("hover",highlight)
+	popup.add_theme_color_override("font_color",PAPER_INK)
+	popup.add_theme_color_override("font_hover_color",PAPER_INK)
+	popup.add_theme_constant_override("v_separation",12)
+	return picker
+
+func _style_guide_tab(button: Button) -> void:
+	Paper.ink_action(button,true)
+	for state: String in ["normal","hover","pressed"]:
+		var tab := button.get_theme_stylebox(state) as StyleBoxFlat
+		tab.bg_color = Color("#cfb896") if state=="normal" else Color("#e2cfac")
 
 func card_price_active() -> bool:
 	return not _view.get("card_price",{}).is_empty()
@@ -1302,7 +1356,7 @@ func _draw_guide_inspection() -> void:
 		_guide_arrow(_lens_nav,"rx371_chapter_back","‹",_copy("이전 장","Previous chapter"),_turn_chapter.bind(-1))
 	if not chapters.is_empty():
 		var names := chapters.map(_chapter_title)
-		var chapter := _picker(_lens_nav,"rx375_chapter_index",chapters,names,_book_chapter,_select_chapter)
+		var chapter := _guide_picker(_lens_nav,"rx375_chapter_index",chapters,names,_book_chapter,_select_chapter)
 		chapter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chapter.accessibility_name = _copy("도감 장","Guide chapter")
 	if chapters.size()>1:
@@ -1316,6 +1370,7 @@ func _draw_guide_inspection() -> void:
 
 func _guide_arrow(parent: Control,id: String,caption: String,hint: String,callback: Callable) -> Button:
 	var control := _button(parent,id,caption,callback)
+	_style_guide_tab(control)
 	control.custom_minimum_size.x = 44.0
 	control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	control.tooltip_text = hint
@@ -1337,12 +1392,13 @@ func _draw_guide_observations(chapters: Array[String]) -> void:
 	if not _view.get("prior_checks",[]).is_empty():
 		slots.append("prior")
 		names.append(_copy("이전 방문 기록","Past visit records"))
-	var pick := _picker(_observation_nav,"rx375_observation_index",slots,names,_slot,_select_guide_observation)
+	var pick := _guide_picker(_observation_nav,"rx375_observation_index",slots,names,_slot,_select_guide_observation)
 	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pick.accessibility_name = _copy("실물 관찰 기록","Item observation record")
 	var related := _related_chapter(_slot)
 	if related in chapters and related!=_book_chapter:
 		var link := _button(_observation_nav,"rx375_related_chapter",_copy("관련 장","Guide"),_select_chapter.bind(related))
+		_style_guide_tab(link)
 		link.size_flags_horizontal = Control.SIZE_SHRINK_END
 		link.tooltip_text = _chapter_title(related)
 	if _slot=="prior" and slots.has("prior"):
@@ -1432,7 +1488,7 @@ func _draw_surface_leaf() -> void:
 		if _view.card_slots.has("material"):
 			var material := _reference_card(legend,"rx371_surface_material",_surface_card("material",_reference_grade),Vector2(150,48))
 			material.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var picker := _picker(_variants,"rx375_material_index",Surface.MATERIALS,_material_names(),_material,_select_material)
+	var picker := _guide_picker(_variants,"rx375_material_index",Surface.MATERIALS,_material_names(),_material,_select_material)
 	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker.accessibility_name = _copy("표본 재질","Print material")
 	_guide_arrow(_variants,"rx371_turn_material","›",_copy("다음 재질","Next material"),_turn_surface.bind("material"))
@@ -1479,7 +1535,7 @@ func _draw_identification_leaf() -> void:
 		var names := candidates.map(func(entry: Dictionary)->String:
 			return "%s · %s"%[entry.caption,_identity_origin(str(entry.source),str(entry.get("record_status","")))])
 		var ids := range(candidates.size()).map(func(index: int)->String: return str(index))
-		var picker := _picker(_variants,"rx375_acquired_candidates",ids,names,str(_identity_leaf),_select_identity_candidate)
+		var picker := _guide_picker(_variants,"rx375_acquired_candidates",ids,names,str(_identity_leaf),_select_identity_candidate)
 		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picker.accessibility_name = _copy("획득 단서와 이전 기록","Acquired clues and earlier records")
 
@@ -1502,7 +1558,9 @@ func _identity_origin(source: String,record_status: String="") -> String:
 	return caption
 
 func _draw_supported_leaf() -> void:
-	_label(_guide_page,"rx375_reference_criteria",_copy("참고 기준","Reference criteria"),15,true)
+	var function_page := _book_chapter in FUNCTION_SLOTS
+	var heading := _copy("작동 판정 기준","Function criteria") if function_page else _copy("참고 기준","Reference criteria")
+	_label(_guide_page,"rx375_reference_criteria",heading,15,true)
 	var values: Array = _view.card_slots.get(_book_chapter,[])
 	var count := 0
 	for value: String in values:
@@ -1511,16 +1569,17 @@ func _draw_supported_leaf() -> void:
 		var card := _deck_card("hypothesis",_book_chapter,value)
 		card.topic = ""
 		var id := "rx371_supported_plate" if count==0 else "rx375_criterion_"+value
-		var source := _reference_card(line,id,card,Vector2(154,52))
+		var source := _reference_card(line,id,card,Vector2(112,48) if function_page else Vector2(154,52))
 		source.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		var criterion := CardPriceCopy.guide_criterion(value,str(_view.language))
 		if not criterion.is_empty():
-			_label(line,"rx375_meaning_"+value,criterion,14)
+			var meaning := _label(line,"rx375_meaning_"+value,criterion,14)
+			meaning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			source.tooltip_text += " · "+criterion
 		count += 1
 	var limit := _copy("미확인 · 발췌할 판독값이 없습니다.","Unchecked · No reading available to extract.")
 	if count>0:
-		if _book_chapter in FUNCTION_SLOTS:
+		if function_page:
 			limit = _copy("내부 상태는 확인 범위 밖입니다.","Internal condition remains unknown.")
 		else:
 			limit = _copy("실물에서 얻은 관찰과 대조하세요.","Compare with the reading taken from the item.")
@@ -1539,8 +1598,9 @@ func _draw_observation_source(slot: String,observation: Dictionary) -> void:
 			_mount_observation_lens(sample_image,observation.get("context",{}),true)
 	else:
 		card.title = str(observation.caption)
-		card.topic = card.kind_label
-		_reference_card(_plates,id,card,Vector2(214,74))
+		var function_reading := slot in FUNCTION_SLOTS
+		card.topic = "" if function_reading else card.kind_label
+		_reference_card(_plates,id,card,Vector2(214,52) if function_reading else Vector2(214,74))
 		return
 	_label(_evidence,"rx_observation",str(observation.caption),14,true)
 

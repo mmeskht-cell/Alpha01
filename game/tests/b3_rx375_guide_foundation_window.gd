@@ -1,5 +1,5 @@
 extends "res://tests/b3_rx374_document_gaze_window.gd"
-## Args: out, 720|1080, ko|en, 100|125|150, checkout SHA, game tree, capture|verify.
+## Args: out, 720|1080, ko|en, 100 (fixed), checkout SHA, game tree, capture|verify.
 ## The inherited capture-only route retains the RX374 paper/viewport checks.
 ## Verify is scheduled separately for all 12 window, language and reading combinations.
 const GUIDE_SURFACE = preload("res://src/presentation/surface_visuals.gd")
@@ -10,7 +10,7 @@ const GRADES := ["minimal","moderate","severe"]
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=7 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100","125","150"] or args[4].length()!=40 or args[5].length()!=40 or args[6] not in ["capture","verify"]:
+	if args.size()!=7 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40 or args[5].length()!=40 or args[6] not in ["capture","verify"]:
 		quit(2)
 		return
 	if args[6]=="capture":
@@ -23,7 +23,6 @@ func run() -> void:
 	var size: Vector2i = TEST_SIZES[args[1]]
 	var preferences := TitlePreferences.defaults()
 	preferences.language = args[2]
-	preferences.font_size = roundi(float(args[3])*0.16)
 	preferences.motion = false
 	preferences.sound = false
 	var location := "user://zt_rebuild/rx375_%d"%Time.get_ticks_usec()

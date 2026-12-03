@@ -1,11 +1,11 @@
 extends "res://tests/b3_rx371_deck_window.gd"
-## Args: capture directory, 720|1080, ko|en, 100|125|150, checkout SHA.
+## Args: capture directory, 720|1080, ko|en, 100 (fixed), checkout SHA.
 const Dialogue = preload("res://src/presentation/b3_counter_dialogue.gd")
 const Copy = preload("res://src/presentation/b3_card_price_copy.gd")
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100","125","150"] or args[4].length()!=40:
+	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40:
 		quit(2)
 		return
 	out = args[0]
@@ -15,7 +15,6 @@ func run() -> void:
 	var size: Vector2i = TEST_SIZES[args[1]]
 	var preferences := TitlePreferences.defaults()
 	preferences.language = args[2]
-	preferences.font_size = roundi(float(args[3])*0.16)
 	preferences.motion = true
 	preferences.sound = false
 	var location := "user://zt_rebuild/rx372_window_%d"%Time.get_ticks_usec()

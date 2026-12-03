@@ -154,8 +154,9 @@ func _process(delta: float) -> void:
 	_since_pause += delta
 	if _effect == 0:
 		_remaining -= delta
-		if _remaining <= 0.0:
-			_choose_effect()
+		if _remaining > 0.0:
+			return
+		_choose_effect()
 	else:
 		_elapsed += delta
 		if _elapsed >= _duration:

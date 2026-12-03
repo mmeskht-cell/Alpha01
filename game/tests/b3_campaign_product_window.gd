@@ -55,21 +55,15 @@ func damaged_slot(location: String,index: int) -> String:
 
 func verify_title_settings(size: Vector2i,location: String,locale: String) -> bool:
 	if not await click_navigation(title,"menu_settings"): return false
-	var reading := title.find_child("title_reading",true,false) as ScrollContainer
-	for expected: int in [16,20,24]:
-		if not await click_navigation(title,"menu_reading_scale"): return false
-		var focus := root.gui_get_focus_owner() as Button
-		if not check(focus!=null and focus.name=="menu_reading_scale"
-			and reading.get_global_rect().encloses(focus.get_global_rect())
-			and TitlePreferences.read(Slots.preferences_path(location)).font_size==expected,
-			"the rebuilt title retains the reading-size focus and persists "+str(expected)): return false
+	if not check(title.find_child("menu_reading_scale",true,false)==null and TitlePreferences.read(Slots.preferences_path(location)).font_size==16,
+		"fixed reading size has no setting and retains compatible preference"): return false
 	for expected: String in ["en" if locale=="ko" else "ko",locale]:
 		if not await click_navigation(title,"menu_language"): return false
 		var focus := root.gui_get_focus_owner()
 		if not check(focus!=null and focus.name=="menu_language"
 			and TitlePreferences.read(Slots.preferences_path(location)).language==expected,
 			"changing language preserves focus on its control"): return false
-	await capture("campaign_title_settings_150_"+str(size.y)+"_"+locale,size)
+	await capture("campaign_title_settings_fixed_"+str(size.y)+"_"+locale,size)
 	if not await click_navigation(title,"menu_settings_back"): return false
 	var focus := root.gui_get_focus_owner()
 	return check(focus!=null and focus.name=="menu_settings","return from settings restores the previous menu action")
@@ -181,7 +175,7 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	if not check(bad!=null and bad.disabled,"unusable generation is labelled and disabled"): return false
 	if not await click_navigation(title,"menu_slot_back") or not await wait_for_shop("menu_new"): return false
 	var initial: Dictionary = host.session.snapshot()
-	if not check(host.save_directory_override==Slots.directory(location,1) and host.reading_scale==150 and host.counter_language==prefs.language and host.reduce_motion,"new campaign skips occupied damage and receives title preferences"): return false
+	if not check(host.save_directory_override==Slots.directory(location,1) and host.reading_scale==100 and host.counter_language==prefs.language and host.reduce_motion,"new campaign skips occupied damage and receives title preferences"): return false
 	if not check(initial.alpha_shop.profile.integrated_catalog==1 and not initial.alpha_shop.profile.has("civilian_supply") and not initial.alpha_shop.profile.has("visit_plan_policy") and initial.wallets.player.VKC==180 and initial.alpha_shop.profile.get("card_price_policy")=="rx371_guide_deck_v1","normal opening uses original integrated content with the RX3.7.1 guide-deck profile"): return false
 	if not check(AudioServer.is_bus_mute(0) and not host.sound.diagnostic_view().sound,"title mute reaches counter audio authority"): return false
 	if not await click_navigation(host,"intro_mute"): return false
@@ -423,10 +417,11 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not check(not visible_action("component_preview_after"),"repair preview never fabricates component changes"): return false
 	var expense: int = int(host.draft.result.VKC)
 	var original_draft: Dictionary = host.draft.duplicate(true)
-	var preference := "font_125" if host.reading_scale!=125 else "font_150"
-	if not await click_navigation(host,"preferences") or not await click_navigation(host,preference) or not await click_navigation(host,"close_drawer"): return false
+	if not await click_navigation(host,"preferences"): return false
+	if not check(not visible_action("font_100") and not visible_action("font_125") and not visible_action("font_150") and host.reading_scale==100,"counter has no adjustable reading option"): return false
+	if not await click_navigation(host,"close_drawer"): return false
 	if not check(host.drawer=="stock" and host.storage=="service_grid" and host.selected=="W002S" and host.draft==original_draft
-		and host.session.snapshot()==before_work,"reading settings preserve the live custody preview without committing"): return false
+		and host.session.snapshot()==before_work,"opening and closing settings preserves the live custody preview without committing"): return false
 	if not await click_navigation(host,"discard_draft"): return false
 	if not check(host.session.snapshot()==before_work and host.sound.diagnostic_view().presented==before_work_feedback.presented,
 		"cancel preserves custody, cash and the confirmed feedback cursor"): return false
@@ -567,7 +562,7 @@ func product_route(target: String,size: Vector2i,location: String) -> bool:
 	prefs.motion = false
 	if not check(TitlePreferences.write(Slots.preferences_path(location),prefs) and ProductRepo.new(Slots.directory(location,0)).save_session(session,Slots.KEY).get("ok",false),"isolated profile and preferences ready"): return false
 	if not await boot_title(location,true) or not await wait_for_shop("menu_continue"): return false
-	if not check(host.session.snapshot()==route.buy and host.reading_scale==150 and host.counter_language==prefs.language,"product cold-load with 150% and chosen language"): return false
+	if not check(host.session.snapshot()==route.buy and host.reading_scale==100 and host.counter_language==prefs.language,"product cold-load with fixed reading size and chosen language"): return false
 	var public_models: PackedStringArray = host.session.public_model_index()
 	var expected_models := PackedStringArray()
 	for model: String in route.source.defs: expected_models.append(model)

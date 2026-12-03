@@ -131,7 +131,7 @@ func _button(id:String,label:String,action:Callable)->Button:
 	node.text=label
 	node.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	node.custom_minimum_size.y=48
-	node.add_theme_font_size_override("font_size",maxi(24,int(game._prefs.font_size)))
+	node.add_theme_font_size_override("font_size",24)
 	node.clip_text=true
 	node.tooltip_text=label
 	node.add_theme_stylebox_override("normal",_line_style(Color(0.08,0.10,0.11,0.22),Color.TRANSPARENT))

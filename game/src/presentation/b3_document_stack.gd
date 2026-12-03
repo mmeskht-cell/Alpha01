@@ -30,6 +30,10 @@ var _drag: Callable
 var _can_deposit: Callable
 var _deposit: Callable
 
+func _exit_tree() -> void:
+	if _lift and _lift.is_valid(): _lift.kill()
+	_lift = null
+
 func mount(cards: Array, area: Vector2, points: int, reduced: bool, label: String,
 		pick: Callable, drag: Callable, can_deposit: Callable, deposit: Callable) -> void:
 	_extent = area
@@ -40,7 +44,8 @@ func mount(cards: Array, area: Vector2, points: int, reduced: bool, label: Strin
 	_can_deposit = can_deposit
 	_deposit = deposit
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rows := maxi(1,ceili(float(cards.size())/6.0))
+	var row_capacity := 4.0 if cards.size() <= 12 else 6.0
+	var rows := maxi(1,ceili(float(cards.size())/row_capacity))
 	var columns := maxi(1,ceili(float(cards.size())/rows))
 	var paper_size := Vector2(142,145) if rows==1 else Vector2(130,133)
 	var row_stride := minf(88.0,(_extent.y-paper_size.y-82.0)/maxi(rows-1,1))
@@ -59,9 +64,10 @@ func mount(cards: Array, area: Vector2, points: int, reduced: bool, label: Strin
 		var count := mini(columns,cards.size()-row*columns)
 		var spacing := minf(81.0,(area.x-paper_size.x-32.0)/maxi(count-1,1))
 		var lead := (area.x-paper_size.x-spacing*(count-1))*0.5
-		var fan := 0.0 if count==1 else lerpf(-12.0,12.0,float(column)/(count-1))
+		var fan := 0.0 if count==1 else lerpf(-7.0,7.0,float(column)/(count-1))
 		var origin := Vector2(lead+column*spacing,first_y+row*row_stride+absf(fan)*0.42)
-		_mount_document(cards[index],Rect2(origin,paper_size),deg_to_rad(fan))
+		var exposed := paper_size.x if column==count-1 else spacing
+		_mount_document(cards[index],Rect2(origin,paper_size),deg_to_rad(fan),exposed)
 	_link_focus()
 	var lip := Rect2(5,area.y-47.0,area.x-10,47)
 	var pocket := Face.stock(self,Face.POCKET,lip)
@@ -70,7 +76,7 @@ func mount(cards: Array, area: Vector2, points: int, reduced: bool, label: Strin
 		Face.caption(self,label,points,Rect2(20,lip.position.y+3,212,39),false)
 	set_process(false)
 
-func _mount_document(card: Dictionary, home: Rect2, angle: float) -> void:
+func _mount_document(card: Dictionary, home: Rect2, angle: float, exposed: float) -> void:
 	var id := str(card.id)
 	_cards[id] = card
 	_order.append(id)
@@ -93,7 +99,7 @@ func _mount_document(card: Dictionary, home: Rect2, angle: float) -> void:
 	compact.name = "CompactPrint"
 	compact.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(compact)
-	_face_compact(compact,card,home.size)
+	_face_compact(compact,card,home.size,exposed)
 	page.mouse_entered.connect(_hover.bind(id))
 	page.focus_entered.connect(_focus.bind(id))
 	if card.can_drag:
@@ -101,10 +107,11 @@ func _mount_document(card: Dictionary, home: Rect2, angle: float) -> void:
 	elif _can_deposit.is_valid():
 		page.set_drag_forwarding(Callable(),_can_deposit.bind(card.slot,card.kind),_deposit.bind(card.slot,card.kind))
 
-func _face_compact(parent: Control, card: Dictionary, area: Vector2) -> void:
+func _face_compact(parent: Control, card: Dictionary, area: Vector2, exposed: float) -> void:
 	var color := Face.stamp_color(card)
-	Face.rule(parent,color,Rect2(9,9,4,29))
-	var topic := Face.caption(parent,str(card.topic),_points,Rect2(18,7,area.x-29,27),false)
+	Face.rule(parent,color,Rect2(6,9,3,29))
+	# Reserve the edge that a neighboring sheet cannot cover at rest.
+	var topic := Face.caption(parent,str(card.topic),_points,Rect2(12,7,maxf(18.0,exposed-19.0),27),false)
 	topic.name = "DocumentTopic"
 	Face.rule(parent,color,Rect2(12,38,area.x-24,2))
 	if Face.has_specimen(card):
@@ -295,6 +302,7 @@ func _animate(page: Button, to: Vector2, extent: Vector2, zoom: float, angle: fl
 
 func _finish_return() -> void:
 	if _lift and _lift.is_valid(): _lift.kill()
+	_lift = null
 	if _returning.is_empty(): return
 	_set_home(_returning)
 	_returning = ""

@@ -83,7 +83,8 @@ func run()->void:
 	var settings:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(host.save_directory_override.path_join("ui_preferences.json")))
 	check(settings.levels.music==37 and not settings.motion and host._feedback_audio.level("music")==37 and not host._feedback_audio.motion_enabled and host.runtime.snapshot()==before,"audio and motion apply and persist without domain change")
 	check(ProjectSettings.get_setting("application/run/main_scene")=="res://scenes/app/main_menu.tscn","default scene points to actual menu")
-	if not click("language_toggle") or not click("font_toggle") or not click("stock_toggle"):
+	check(host.find_child("font_toggle",true,false)==null,"fixed reading size has no legacy setting")
+	if not click("language_toggle") or not click("stock_toggle"):
 		quit(1)
 		return
 	check(host.runtime.snapshot()==before and host.find_child("grid_player_stock",true,false).get_child_count()==60,"preferences and actual grid are read only")

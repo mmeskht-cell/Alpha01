@@ -1,10 +1,10 @@
 extends "res://tests/b3_rx3_lab_product_window.gd"
-## Native additive witness. Args: out-dir 720|1080 ko|en 100|125|150 main|lab.
+## Native additive witness. Args: out-dir 720|1080 ko|en 100 (fixed) main|lab.
 const Plates = preload("res://src/presentation/surface_visuals.gd")
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100","125","150"] or args[4] not in ["main","lab"]:
+	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4] not in ["main","lab"]:
 		quit(2)
 		return
 	out = args[0]
@@ -15,7 +15,6 @@ func run() -> void:
 	var location := "user://zt_rebuild/rx32_reading_%s_%d"%[args[4],Time.get_ticks_usec()]
 	var prefs := TitlePreferences.defaults()
 	prefs.language = args[2]
-	prefs.font_size = roundi(float(args[3])*0.16)
 	prefs.motion = false
 	prefs.sound = false
 	var lab: bool = args[4]=="lab"
@@ -23,7 +22,7 @@ func run() -> void:
 	if check(await configure_native_window(resolution),"native window for RX3.2 reading witness"):
 		var ready := await _open_trade(location,prefs,lab)
 		if ready:
-			ready = check(host.counter_language==args[2] and host.reading_scale==args[3].to_int(),"requested font and locale on the actual host")
+			ready = check(host.counter_language==args[2] and host.reading_scale==100,"requested font and locale on the actual host")
 			if ready: ready = await _reading_route(resolution,lab)
 		check(ready,"RX3.2 complete native reading and input route")
 		if ready and lab:

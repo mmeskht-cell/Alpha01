@@ -103,7 +103,7 @@ func _ready()->void:
 	_directory=directory
 	_prefs=Preferences.read(_directory.path_join("ui_preferences.json"))
 	_apply_locale_preference()
-	theme.default_font_size=int(_prefs.font_size)
+	theme.default_font_size=Preferences.FIXED_FONT_SIZE
 	_intro=runtime.snapshot().revision==0 and not runtime.blocked
 	var backdrop:=TextureRect.new()
 	backdrop.name="demo_backdrop"
@@ -161,16 +161,6 @@ func _ready()->void:
 	_workspace_button.text="감정 / Counter"
 	tools.add_child(_workspace_button)
 	_workspace_button.pressed.connect(_toggle_workspace)
-	var font:=Button.new()
-	font.name="font_toggle"
-	font.text="A / A+ / A++"
-	tools.add_child(font)
-	_settings_controls.append(font)
-	font.pressed.connect(func()->void:
-		_prefs.font_size=20 if _prefs.font_size==16 else (24 if _prefs.font_size==20 else 16)
-		theme.default_font_size=int(_prefs.font_size)
-		_store_preferences()
-		refresh())
 	var sound:=Button.new()
 	sound.name="sound_toggle"
 	sound.text="♪"
@@ -298,7 +288,7 @@ func _build_language_panel(root:VBoxContainer,tools:Control)->void:
 		for control:Control in _settings_controls:
 			control.reparent(general)
 			control.custom_minimum_size.y=48
-			var key:String={"language_toggle":"settings.general.language","font_toggle":"settings.general.font","sound_toggle":"settings.general.sound"}.get(str(control.name),"")
+			var key:String={"language_toggle":"settings.general.language","sound_toggle":"settings.general.sound"}.get(str(control.name),"")
 			if not key.is_empty():
 				_settings_labels[control]=key
 				control.set("text",tr_key(key))
@@ -495,8 +485,7 @@ func _refresh_settings_text()->void:
 		for control:Control in _settings_controls:
 			if control.name=="language_toggle":
 				control.set("text",tr_key("ui.format.settings_language",{"language":"한국어" if _language=="ko" else "English"}))
-			elif control.name=="font_toggle":
-				control.set("text",tr_key("ui.format.settings_font",{"percent":str(int(_prefs.font_size)*100/16)}))
+
 
 func _store_preferences()->void:
 	if not Preferences.write(_directory.path_join("ui_preferences.json"),_prefs):
