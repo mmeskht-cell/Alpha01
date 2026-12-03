@@ -1,0 +1,26 @@
+{
+  "provenance": "Original EXIT NOT INCLUDED pixel artwork. Three hand-plotted RGBA pixel maps drawn for the RX3.7.3 folder, inner leaf, and pocket lip. No third-party artwork.",
+  "rights": "Project artwork. No external license dependency.",
+  "sampling": "Nearest nine-patch stock. Text and interactive bounds are independent from the art grid.",
+  "runtime": "res://src/presentation/b3_guide_card_face.gd",
+  "assets": {
+    "folder": {
+      "path": "folder.png",
+      "pixels": [64, 48],
+      "anchor": "top-left",
+      "sha256": "bf4683585efd3a548c3a30f20bb9e016d4985e7414a6811a317ef592f22d4c22"
+    },
+    "leaf": {
+      "path": "leaf.png",
+      "pixels": [64, 48],
+      "anchor": "top-left",
+      "sha256": "51a57e3611950b60f595832c460579fc371f99dd5a6085bde3c1c6be5f910744"
+    },
+    "pocket": {
+      "path": "pocket.png",
+      "pixels": [64, 25],
+      "anchor": "top-left",
+      "sha256": "341c410011d9c9703cb6daf3eebd69f1258b6d54939ac6b6f428dda7bde05738"
+    }
+  }
+}

@@ -101,7 +101,7 @@ func _guide_to_deck(size: Vector2i) -> bool:
 	await counter_key(KEY_ENTER)
 	if not check(host.session.alpha_view().appraisal.surface_judgments.material=="plastic"
 		and host.session.alpha_view().appraisal.surface_judgments.exterior=="severe","keyboard places the actual touch-picked material"): return false
-	if not await rx_press("rx371_remove_hypothesis_material"): return false
+	if not await rx_press("rx371_deck_hypothesis_material") or not await rx_press("rx371_remove_hypothesis_material"): return false
 	var after_remove: Dictionary = host.session.snapshot()
 	if not await rx_press("rx371_surface_material"): return false
 	await counter_key(KEY_ESCAPE)
@@ -130,13 +130,11 @@ func _guide_to_deck(size: Vector2i) -> bool:
 	if not await rx_press("rx_inspect"): return false
 	await create_timer(0.32).timeout
 	if not await drag_between(_control("rx371_observed_wear_detail"),_control("rx371_deposit")): return false
-	if not await rx_press("rx371_deck_next"): return false
 	var admitted := _control("rx371_deck_fact_wear_detail")
 	if not check(admitted!=null and admitted.get_meta("card_kind")=="fact"
 		and _money_unchanged(initial,host.session.snapshot()),"dragging the inspected surface prepares a distinct fact"):
 		return false
 	await capture("rx371_fact_in_private_deck",size)
-	if not await rx_press("rx371_deck_next"): return false
 	await capture("rx371_guide_to_deck",size)
 	return await rx_press("rx_inspect_close")
 
@@ -156,6 +154,9 @@ func _deck_to_customer(size: Vector2i,sha: String) -> bool:
 		and price.last.delta==price.amount-original.amount and _money_unchanged(before,first),
 		"one drop commits one card, one signed price delta and no transfer"):
 		return false
+	if visible_action("rx373_presented_document"):
+		await capture("rx373_presented_document",size)
+	await create_timer(0.20).timeout
 	var confirm := _control("rx_settle_trade") as Button
 	if not check(host.rx_counter.exchange_busy() and confirm.disabled and not visible_action("rx37_current")
 		and visible_action("rx371_alexei") and not visible_action("rx371_customer"),
@@ -164,7 +165,7 @@ func _deck_to_customer(size: Vector2i,sha: String) -> bool:
 	await capture("rx371_alexei_speech",size)
 	if not await rx_press("rx371_skip_exchange"): return false
 	if not check(host.session.snapshot()==first and visible_action("rx371_customer") and visible_action("rx371_price_transition")
-		and not host.rx_counter.exchange_busy() and (_control("rx371_deck_hypothesis_exterior") as Button).disabled,
+		and not host.rx_counter.exchange_busy() and not bool(_control("rx371_deck_hypothesis_exterior").get_meta("can_present")),
 		"skipping reveals the real reply and final price with no replay and no duplicate disclosure"):
 		return false
 	var player_line := (_control("rx371_alexei") as Label).text
@@ -194,29 +195,33 @@ func _deck_to_customer(size: Vector2i,sha: String) -> bool:
 	if not check(prepared.surface_judgments.exterior=="moderate" and prepared.card_price==price
 		and _money_unchanged(private_before,host.session.snapshot()),"another guide print replaces only the private slot"):
 		return false
-	if not await rx_press("rx_inspect_close") or not await rx_press("rx371_deck_hypothesis_exterior"): return false
+	if not await rx_press("rx_inspect_close") or not await _present_with_keyboard("rx371_deck_hypothesis_exterior"): return false
 	var corrected: Dictionary = host.session.alpha_view().appraisal.card_price
 	if not check(corrected.amount==PricePolicy.amount(int(original.amount),-10) and corrected.last.op=="correct"
 		and corrected.last.delta==corrected.amount-price.amount and not host.rx_counter.exchange_busy()
 		and visible_action("rx371_alexei") and visible_action("rx371_customer"),
 		"reduced motion shows both turns with the actual correction and no repeat input"):
 		return false
-	if not await rx_press("rx371_spoken_log") or not await rx_press("rx_withdraw_judgment_exterior"): return false
+	if not await rx_press("rx371_spoken_log"): return false
+	await capture("rx373_public_statement_sheet",size)
+	if not await rx_press("rx_withdraw_judgment_exterior"): return false
 	var withdrawn: Dictionary = host.session.alpha_view().appraisal.card_price
 	if not check(withdrawn.amount==original.amount and withdrawn.last.op=="withdraw"
 		and withdrawn.last.delta==withdrawn.amount-corrected.amount,"explicit withdrawal in the record reverts only the public effect"):
 		return false
 	if not await rx_press("rx371_spoken_log"): return false
-	var pager := _control("rx371_deck_next")
-	if not check(pager!=null and pager.is_visible_in_tree() and _clip_to_view(pager).encloses(pager.get_global_rect()),
-		"deck paging stays entirely inside the native viewport at the selected reading scale"): return false
-	if not await rx_press("rx371_deck_next"): return false
+	var last_ids := ["rx371_deck_hypothesis_exterior","rx371_deck_hypothesis_identity",
+		"rx371_deck_hypothesis_function_detail","rx371_deck_fact_wear_detail"]
+	for id: String in last_ids:
+		var tab := _control(id)
+		if not check(tab!=null and tab.is_visible_in_tree() and _clip_to_view(tab).encloses(tab.get_global_rect()),
+			"every original prepared document is now in the viewport together: "+id): return false
 	var observation := _control("rx371_deck_fact_wear_detail")
 	if not check(observation!=null and observation.get_meta("card_key")=="fact/wear_detail/surface_observed",
 		"the prepared fact card is still in the same deck after cold load"):
 		return false
 	var before_fact: Dictionary = host.session.snapshot()
-	if not await rx_press("rx371_deck_fact_wear_detail"): return false
+	if not await _present_with_keyboard("rx371_deck_fact_wear_detail"): return false
 	var latest: Dictionary = host.session.alpha_view().appraisal.card_price
 	if not check(host.session.snapshot().revision==before_fact.revision+1 and not host.rx_counter.exchange_busy()
 		and visible_action("rx371_alexei") and visible_action("rx371_customer") and visible_action("rx37_price_change")
@@ -236,4 +241,16 @@ func _deck_to_customer(size: Vector2i,sha: String) -> bool:
 		"height":size.y,"language":host.counter_language,"scale":host.reading_scale,"card":key,
 		"base":original,"first":price,"corrected":corrected,"withdrawn":withdrawn,"latest":latest,"receipt":after.ledger.back()}))
 	output.close()
+	return true
+
+func _present_with_keyboard(id: String) -> bool:
+	var card := _control(id)
+	if not check(card!=null and card.is_visible_in_tree(),"visible keyboard document "+id): return false
+	var before: Dictionary = host.session.snapshot()
+	card.grab_focus()
+	await counter_key(KEY_ENTER)
+	if not check(root.gui_get_focus_owner()==_control("rx371_customer_target") and host.session.snapshot()==before,
+		"keyboard pickup only arms the customer drop target"): return false
+	await counter_key(KEY_ENTER)
+	await frames()
 	return true

@@ -8,6 +8,7 @@ signal model_requested(definition: String)
 signal gaze_requested(down: bool)
 
 const CardFace = preload("res://src/presentation/b3_guide_card_face.gd")
+const DocumentStack = preload("res://src/presentation/b3_document_stack.gd")
 const CardPriceCopy = preload("res://src/presentation/b3_card_price_copy.gd")
 const Surface = preload("res://src/presentation/surface_visuals.gd")
 const SurfaceContext = preload("res://src/presentation/b3_surface_context.gd")
@@ -31,10 +32,18 @@ var _held_reference: Dictionary = {}
 var _book_cards: Dictionary = {}
 var _trade_cards: Dictionary = {}
 var _reference_faces: Dictionary = {}
+var _document_layer: Control
+var _documents: DocumentStack
+var _deposit_target: Button
+var _customer_target: Button
+var _held_document: Dictionary = {}
+var _drag_generation := 0
+var _outgoing_document: Dictionary = {}
+var _flying_document: Control
+var _paper_slide: Tween
 var _book_chapter := ""
 var _book_leaf := 0
 var _book_query := ""
-var _deck_leaf := 0
 var _deck_log := false
 var _log_leaf := 0
 var _exchange_stage := 0
@@ -168,6 +177,9 @@ func _ready() -> void:
 	_prepared.name = "rx37_prepared"
 	_present_target = HBoxContainer.new()
 	_fit(_present_target,Layout.CARD_PRESENT_TARGET)
+	_document_layer = Control.new()
+	_document_layer.name = "rx373_document_layer"
+	_fit(_document_layer,Layout.GUIDE_FOLDER)
 	_shelf = HBoxContainer.new()
 	_fit(_shelf,Rect2(33,650,425,51))
 
@@ -228,7 +240,6 @@ func bind(view: Dictionary) -> void:
 		_book_chapter = ""
 		_book_query = ""
 		_book_leaf = 0
-		_deck_leaf = 0
 		_deck_log = false
 		_log_leaf = 0
 		_reset_exchange()
@@ -275,8 +286,11 @@ func take_back() -> bool:
 	if exchange_busy():
 		_finish_exchange()
 		return true
-	if _guide_deck_active() and not _held_reference.is_empty():
+	if _guide_deck_active() and (not _held_reference.is_empty() or not _held_document.is_empty()
+			or get_viewport().gui_is_dragging() or (is_instance_valid(_documents) and _documents.preview_open())):
 		_held_reference.clear()
+		_held_document.clear()
+		if get_viewport().gui_is_dragging(): get_viewport().gui_cancel_drag()
 		_draw()
 		return true
 	if _guide_deck_active() and not looking_down() and _deck_log:
@@ -347,6 +361,16 @@ func _draw() -> void:
 	var focus_id := _last_focus if _pending_focus.is_empty() else _pending_focus
 	_pending_focus = ""
 	var caret := _price_caret
+	var drag: Variant = get_viewport().gui_get_drag_data()
+	if drag is Dictionary and drag.get("rx_drag") in ["guide_to_deck","deck_to_customer"]:
+		get_viewport().gui_cancel_drag()
+	_drag_generation += 1
+	_held_reference.clear()
+	_held_document.clear()
+	_documents = null
+	_deposit_target = null
+	_customer_target = null
+	_clear(_document_layer)
 	_book_cards.clear()
 	_trade_cards.clear()
 	for box: Control in [_article,_inspection,_dialogue,_offer,_draft_controls,_shelf,_tabs,_casework,_case_actions,
@@ -384,7 +408,8 @@ func _draw() -> void:
 	_guide_prop.visible = not guide_deck and desk_tools and (not priced or working) and (not working or not _guide) and not detail_open
 	_card_dock.visible = desk_tools and not working and not priced
 	_card_mat.visible = priced and working
-	_card_mat_back.visible = _card_mat.visible
+	_card_mat_back.visible = _card_mat.visible and not guide_deck
+	_document_layer.visible = guide_deck and desk_tools
 	_prepared.visible = priced and not working and not _terms
 	_present_target.visible = _prepared.visible
 	_shelf.visible = not (priced and working)
@@ -427,7 +452,9 @@ func _draw() -> void:
 	_case_detail.set_deferred("scroll_vertical",case_scroll)
 	if not focus_id.is_empty():
 		var replacement := find_child(focus_id,true,false) as Control
-		if replacement and replacement.is_visible_in_tree() and not (replacement is Button and replacement.disabled):
+		if (replacement and replacement.is_visible_in_tree()
+			and not focus_id.begins_with("rx371_deck_") and not focus_id.begins_with("rx371_remove_")
+			and not focus_id.begins_with("rx371_evidence_") and not (replacement is Button and replacement.disabled)):
 			replacement.grab_focus()
 			if replacement is LineEdit: replacement.caret_column = mini(caret,replacement.text.length())
 		else:
@@ -1373,8 +1400,6 @@ func _draw_observation_source(slot: String,observation: Dictionary) -> void:
 	_label(_evidence,"rx_observation",str(observation.caption),14,true)
 
 func _deck_card(kind: String,slot: String,value: String,texture: Texture2D=null) -> Dictionary:
-	var topic := _card_topic(slot)
-	if kind=="fact": topic = _copy("관찰 · ","Observed · ")+topic
 	var key := "%s/%s/%s"%[kind,slot,value]
 	if texture==null: texture = _reference_faces.get(key)
 	if texture==null and kind=="hypothesis":
@@ -1382,11 +1407,14 @@ func _deck_card(kind: String,slot: String,value: String,texture: Texture2D=null)
 			"identity": texture = Art.article(value,"",false)
 			"material": texture = Surface.rx_texture(Surface.reference_sample(value,0,0))
 			"exterior":
-				var family := str(_view.judgments.get("material","metal"))
 				var wear := ["minimal","moderate","severe"].find(value)
-				if wear>=0: texture = Surface.rx_texture(Surface.reference_sample(family,wear,0))
+				if wear>=0: texture = Surface.rx_texture(Surface.reference_sample("metal",wear,0))
 	if texture==null: texture = Art.instrument(slot)
-	return {"key":key,"kind":kind,"slot":slot,"value":value,"topic":topic,"title":_card_value(slot,value),"texture":texture}
+	var kind_label := _copy("관찰 사실","Observation") if kind=="fact" else _copy("도감 가설","Guide hypothesis")
+	var topic := _card_topic(slot)
+	var title := _card_value(slot,value)
+	return {"key":key,"kind":kind,"slot":slot,"value":value,"topic":topic,"kind_label":kind_label,
+		"title":title,"summary":"%s · %s"%[topic,title],"texture":texture}
 
 func _reference_card(parent: Control,id: String,card: Dictionary,extent: Vector2,plate: bool=false) -> Button:
 	_book_cards[id] = card
@@ -1414,109 +1442,156 @@ func _deck_cards() -> Array:
 	return cards
 
 func _draw_guide_deck(parent: Control,working: bool) -> void:
-	var heading := _row(parent)
-	_label(heading,"rx371_deck_heading",_copy("개인 감정 덱","Appraisal deck") if working else _copy("감정 덱","Appraisal deck"),15,true)
-	if not working and not _view.get("public_statements",[]).is_empty():
-		var log_button := _button(heading,"rx371_spoken_log",_copy("기록","Record"),_toggle_deck_log)
-		log_button.autowrap_mode = TextServer.AUTOWRAP_OFF
-		log_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-		log_button.tooltip_text = _copy("공개 발언 기록","Spoken record")
-	if not working and _deck_log:
-		_draw_deck_log(parent)
-		return
+	var area: Rect2 = Layout.GUIDE_FOLDER if working else Layout.COUNTER_DOCUMENTS
+	_occupy(_document_layer,area)
+	var record: Control
 	if working:
-		var caption := _copy("이곳에 카드 놓기","Lay a card here")
-		if not _held_reference.is_empty(): caption = _copy("들고 있는 카드 놓기","Place held card")
-		var target := _button(parent,"rx371_deposit",caption,_place_held_reference)
-		target.set_drag_forwarding(Callable(),_accept_guide_drop.bind("",""),_queue_guide_drop.bind("",""))
 		if _view.get("consent",{}).has("kind"):
 			_action(parent,_view.consent)
 		elif _view.has("consent_reply"):
 			_label(parent,"rx371_consent",str(_view.consent_reply),14)
+	elif not _view.get("public_statements",[]).is_empty():
+		record = _document_target(_document_layer,"rx371_spoken_log",_copy("공개 기록","Spoken record"),_toggle_deck_log)
+		record.position = Vector2(238,area.size.y-43)
+		record.size = Vector2(161,38)
+		if _deck_log:
+			_draw_deck_log(area.size)
+			_document_layer.move_child(record,-1)
+			return
 	var cards := _deck_cards()
-	if cards.is_empty():
-		_label(parent,"rx371_empty_deck",_copy("도감이나 관찰 결과에서 카드를 가져오세요.","Take a card from the guide or an observation.") if working else _copy("준비한 카드가 없습니다.","No cards prepared."),14)
-		return
-	var per_page := 3
-	var pages := ceili(float(cards.size())/per_page)
-	_deck_leaf = clampi(_deck_leaf,0,pages-1)
-	var page := cards.slice(_deck_leaf*per_page,(_deck_leaf+1)*per_page)
-	# Keep page navigation above the cards; long localized labels must not push it off the desk.
-	if pages>1:
-		var pager := _button(heading,"rx371_deck_next","%d/%d ›"%[_deck_leaf+1,pages],func()->void:
-			_deck_leaf = (_deck_leaf+1)%pages
-			_draw())
-		pager.autowrap_mode = TextServer.AUTOWRAP_OFF
-		pager.size_flags_horizontal = Control.SIZE_SHRINK_END
-		pager.custom_minimum_size.x = 76
-		pager.tooltip_text = _copy("덱 다음 페이지","Next deck page")
-	for card: Dictionary in page:
-		_draw_deck_card(parent,card,working)
-	if not working and not exchange_busy() and page.any(func(card: Dictionary)->bool:return not _speech_action(str(card.kind),str(card.slot)).is_empty()):
-		var target := _button(_present_target,"rx371_customer_target",_copy("손님 앞에 놓기","Lay before the customer"),_focus_deck_card.bind(page))
-		target.set_drag_forwarding(Callable(),_accept_present_drop,_queue_present_drop)
+	for card: Dictionary in cards:
+		_describe_document(card,working)
+	_documents = DocumentStack.new()
+	_documents.name = "rx373_document_stack"
+	_document_layer.add_child(_documents)
+	_documents.size = area.size
+	_documents.document_focused.connect(_document_focus_changed)
+	var folder := "" if working else _copy("감정 서류철","Appraisal folder")
+	_documents.mount(cards,area.size,_points(16),bool(_view.get("reduce_motion",false)),folder,
+		_document_pressed,_drag_document,
+		_accept_guide_drop if working else Callable(),_queue_guide_drop if working else Callable())
+	# Keep the record tab above the folder, outside the exposed document tabs.
+	if record: _document_layer.move_child(record,-1)
+	if working:
+		_deposit_target = _document_target(_documents,"rx371_deposit",_copy("도감 발췌를 서류철에 넣기","File a guide extract"),_place_held_reference)
+		_deposit_target.position = Vector2(5,area.size.y-43)
+		_deposit_target.size = Vector2(area.size.x-10,39)
+		_deposit_target.set_drag_forwarding(Callable(),_accept_guide_drop.bind("",""),_queue_guide_drop.bind("",""))
+	elif not _trade_cards.is_empty():
+		_customer_target = _document_target(_present_target,"rx371_customer_target",_copy("손님 앞에 놓기","Lay before the customer"),_place_held_document)
+		Paper.desk_card(_customer_target,false,false)
+		_customer_target.set_drag_forwarding(Callable(),_accept_present_drop,_queue_present_drop)
 
-func _draw_deck_card(parent: Control,card: Dictionary,working: bool) -> void:
-	var row := _row(parent)
+func _describe_document(card: Dictionary,working: bool) -> void:
 	var slot := str(card.slot)
 	var kind := str(card.kind)
 	var id := "rx371_deck_"+kind+"_"+slot
-	var action := _speech_action(kind,slot) if not working else {}
-	var link_available: bool = kind=="hypothesis" and _view.card_evidence.has(slot)
+	card.id = id
+	var fact: Dictionary = _view.observations.get(slot,{})
+	var linked := str(_view.card_evidence.get(slot,"")) if kind=="hypothesis" else ""
 	var excluded: bool = _omit_evidence.get(slot,false)
-	if link_available and not excluded:
-		card["evidence"] = _card_topic(str(_view.card_evidence[slot]))
-	if not working and not action.is_empty() and action.payload.op!="present":
-		card.topic = str(action.caption)+" · "+str(card.topic)
-	var pressed := _place_held_on.bind(slot,kind) if working else _present_deck_card.bind(card)
-	var button := _button(row,id,"",pressed)
-	button.custom_minimum_size.y = maxi(62,_points(53))
-	CardFace.mount(button,card,_points(14),false,false)
+	var evidence: Dictionary = _view.observations.get(linked,{})
+	var source := _copy("도감에서 가져온 추정","Comparison from the guide")
+	if kind=="fact":
+		source = _copy("현재 관찰 · ","Current observation · ")+str(fact.get("caption",""))
+	elif not linked.is_empty():
+		var evidence_caption := str(evidence.get("caption",_card_topic(linked)))
+		source = (_copy("제시에서 제외 · ","Omitted when presented · ") if excluded else _copy("연결 근거 · ","Linked evidence · "))+evidence_caption
+	var published := false
+	for entry: Dictionary in _view.get("public_statements",[]):
+		if entry.active and entry.statement_kind==kind and entry.slot==slot and entry.value==card.value:
+			published = true
+	var action := _speech_action(kind,slot)
+	var status := _copy("이미 공개한 문서","On the spoken record") if published else _copy("개인 서류","Private document")
+	if not action.is_empty() and action.payload.op in ["correct","reaffirm"]:
+		status = _copy("정정 또는 재제시 가능","May correct or present again")
+	card.detail = status+"\n"+source
+	card.can_drag = not working and not action.is_empty() and not exchange_busy()
+	if card.can_drag: _trade_cards[id] = card
+	card.controls = []
 	if working:
-		button.set_drag_forwarding(Callable(),_accept_guide_drop.bind(slot,kind),_queue_guide_drop.bind(slot,kind))
-		if link_available:
-			var link := _button(row,"rx371_evidence_"+slot,_copy("근거 없음","No evidence") if excluded else _copy("근거 포함","Evidence"),_toggle_card_evidence.bind(slot))
-			link.autowrap_mode = TextServer.AUTOWRAP_OFF
-			link.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			link.tooltip_text = _card_topic(str(_view.card_evidence[slot]))
-		var remove := _button(row,"rx371_remove_"+kind+"_"+slot,"×",_remove_deck_card.bind(kind,slot))
-		remove.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		remove.tooltip_text = _copy("덱에서 빼기","Remove from deck")
-	elif not action.is_empty() and not exchange_busy():
-		_trade_cards[id] = card
-		button.set_drag_forwarding(_physical_drag.bind("deck_to_customer",id,button),Callable(),Callable())
-	else:
-		button.disabled = true
+		card.controls.append({"id":"rx371_remove_"+kind+"_"+slot,"caption":_copy("서류 빼기","Remove"),
+			"invoke":_remove_deck_card.bind(kind,slot)})
+		if not linked.is_empty():
+			card.controls.append({"id":"rx371_evidence_"+slot,
+				"caption":_copy("근거 포함","Link evidence") if excluded else _copy("근거 제외","Omit evidence"),
+				"invoke":_toggle_card_evidence.bind(slot)})
+
+func _document_target(parent: Control,id: String,caption: String,invoke: Callable) -> Button:
+	var target := _button(parent,id,caption,invoke)
+	target.custom_minimum_size = Vector2(44,38)
+	target.autowrap_mode = TextServer.AUTOWRAP_OFF
+	Paper.ink_action(target,true)
+	target.add_theme_color_override("font_color",Color("#2d2116"))
+	return target
+
+func _drag_document(at: Vector2,id: String,source: Button) -> Variant:
+	return _physical_drag(at,"deck_to_customer",id,source)
+
+func _document_focus_changed(id: String) -> void:
+	if not _held_document.is_empty() and _held_document.id!=id:
+		_disarm_document()
+
+func _disarm_document() -> void:
+	_held_document.clear()
+	_documents.pin("")
+	if is_instance_valid(_customer_target): Paper.desk_card(_customer_target,false,false)
+
+func _document_pressed(id: String) -> void:
+	if looking_down():
+		if not _held_reference.is_empty():
+			var tab := find_child(id,true,false) as Control
+			if tab: _place_held_on(str(tab.get_meta("card_slot")),str(tab.get_meta("card_kind")))
+		else:
+			_documents.pin(id)
+		return
+	if not _trade_cards.has(id):
+		_disarm_document()
+		_documents.pin(id)
+		return
+	var packet := _deck_packet("deck_to_customer",id,_trade_cards[id])
+	_held_document = {} if _held_document==packet else packet
+	_documents.pin(id if not _held_document.is_empty() else "")
+	if is_instance_valid(_customer_target):
+		Paper.desk_card(_customer_target,false,not _held_document.is_empty())
+		if not _held_document.is_empty(): _customer_target.grab_focus()
+
+func _place_held_document() -> void:
+	if _held_document.is_empty(): return
+	_queue_present_drop(Vector2.ZERO,_held_document)
 
 func _toggle_deck_log() -> void:
 	_deck_log = not _deck_log
 	_log_leaf = 0
 	_draw()
 
-func _draw_deck_log(parent: Control) -> void:
+func _draw_deck_log(area: Vector2) -> void:
 	var events: Array = _view.public_statements.duplicate()
 	events.reverse()
 	if events.is_empty(): return
 	_log_leaf = clampi(_log_leaf,0,events.size()-1)
 	var entry: Dictionary = events[_log_leaf]
-	_label(parent,"rx371_record_line",str(entry.caption),15,true)
+	CardFace.stock(_document_layer,CardFace.FOLDER,Rect2(Vector2.ZERO,area))
+	CardFace.stock(_document_layer,CardFace.LEAF,Rect2(8,8,area.x-16,area.y-49))
+	CardFace.stock(_document_layer,CardFace.POCKET,Rect2(0,area.y-47,area.x,47))
+	CardFace.caption(_document_layer,_copy("공개 발언","Spoken statement"),_points(15),Rect2(25,19,350,29),false)
+	var note := CardFace.caption(_document_layer,str(entry.caption),_points(16),Rect2(25,57,350,124),true)
+	note.name = "rx371_record_line"
 	if entry.active and not exchange_busy():
 		for action: Dictionary in _speech_choices(str(entry.statement_kind),str(entry.slot)):
 			if action.payload.op=="withdraw":
-				_action(parent,action)
+				var withdraw := _document_target(_document_layer,str(action.id),str(action.caption),
+					_emit.bind(str(action.kind),action.payload))
+				withdraw.position = Vector2(24,185)
+				withdraw.size = Vector2(350,42)
 				break
 	if events.size()>1:
-		_button(parent,"rx371_next_record",_copy("다음 기록 · %d/%d","Next record · %d/%d")%[_log_leaf+1,events.size()],func()->void:
-			_log_leaf = (_log_leaf+1)%events.size()
-			_draw())
-
-func _focus_deck_card(page: Array) -> void:
-	for card: Dictionary in page:
-		var id := "rx371_deck_%s_%s"%[card.kind,card.slot]
-		var button := find_child(id,true,false) as Button
-		if button and not button.disabled:
-			button.grab_focus()
-			return
+		var pages := _document_target(_document_layer,"rx371_next_record",
+			_copy("다음 기록 · %d/%d","Next record · %d/%d")%[_log_leaf+1,events.size()],func()->void:
+				_log_leaf = (_log_leaf+1)%events.size()
+				_draw())
+		pages.position = Vector2(12,area.y-43)
+		pages.size = Vector2(214,38)
 
 func _remove_deck_card(kind: String,slot: String) -> void:
 	if not looking_down(): return
@@ -1528,22 +1603,43 @@ func _remove_deck_card(kind: String,slot: String) -> void:
 		_hypothesis("unknown",slot)
 
 func _deck_packet(type: String,id: String,card: Dictionary) -> Dictionary:
-	return {"rx_drag":type,"scope":_scope,"revision":_view.revision,"id":id,"key":card.key,
+	return {"rx_drag":type,"scope":_scope,"revision":_view.revision,"generation":_drag_generation,"id":id,"key":card.key,
 		"slot":card.slot,"kind":card.kind,"value":card.value}
 
 func _physical_drag(_at: Vector2,type: String,id: String,source: Button) -> Variant:
 	var cards := _book_cards if type=="guide_to_deck" else _trade_cards
 	if not cards.has(id): return null
 	var card: Dictionary = cards[id]
-	source.set_drag_preview(CardFace.ghost(card,_points(14)))
+	var landing := _deposit_target if type=="guide_to_deck" else _customer_target
+	if is_instance_valid(landing): Paper.desk_card(landing,false,true)
+	var ghost := Control.new()
+	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ghost.scale = Vector2.ONE*get_global_transform_with_canvas().get_scale().x
+	ghost.add_child(CardFace.ghost(card,_points(14)))
+	source.set_drag_preview(ghost)
+	if type=="deck_to_customer" and is_instance_valid(_documents):
+		_disarm_document()
+		_documents.start_drag(id)
+		if is_instance_valid(landing): Paper.desk_card(landing,false,true)
 	return _deck_packet(type,id,card)
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_DRAG_END:
+		if is_instance_valid(_deposit_target):
+			Paper.ink_action(_deposit_target,true)
+		if is_instance_valid(_customer_target):
+			Paper.desk_card(_customer_target,false,not _held_document.is_empty())
 
 func _pick_reference(id: String) -> void:
 	if not looking_down() or not _book_cards.has(id): return
 	var packet := _deck_packet("guide_to_deck",id,_book_cards[id])
 	_held_reference = {} if _held_reference==packet else packet
-	_pending_focus = "rx371_deposit" if not _held_reference.is_empty() else id
-	_draw()
+	if not is_instance_valid(_deposit_target): return
+	if not _held_reference.is_empty():
+		_deposit_target.text = _copy("발췌한 자료 넣기","File held extract")
+		_deposit_target.grab_focus()
+	else:
+		_deposit_target.text = _copy("도감 발췌를 서류철에 넣기","File a guide extract")
 
 func _place_held_reference() -> void:
 	_place_held_on("","")
@@ -1559,7 +1655,7 @@ func _live_deck_card(data: Variant,type: String,cards: Dictionary) -> Dictionary
 	return card
 
 func _accept_guide_drop(_at: Vector2,data: Variant,slot: String,kind: String) -> bool:
-	if not _guide_deck_active() or not looking_down(): return false
+	if not _guide_deck_active() or not looking_down() or not _view.accepted.is_empty(): return false
 	var card := _live_deck_card(data,"guide_to_deck",_book_cards)
 	return not card.is_empty() and (slot.is_empty() or (card.slot==slot and card.kind==kind))
 
@@ -1600,18 +1696,34 @@ func _apply_present_drop(data: Dictionary) -> void:
 func _present_deck_card(card: Dictionary) -> void:
 	if looking_down() or _terms or exchange_busy(): return
 	var action := _speech_action(str(card.kind),str(card.slot))
-	if not action.is_empty(): _emit(str(action.kind),action.payload)
+	if action.is_empty(): return
+	var tab := find_child(str(card.id),true,false) as Control
+	var origin := Layout.COUNTER_DOCUMENTS.position
+	if tab: origin = get_global_transform().affine_inverse()*(tab.get_global_transform()*(tab.size*0.5))
+	_outgoing_document = {"card":card,"origin":origin}
+	_emit(str(action.kind),action.payload)
+	_outgoing_document = {}
+
+func outgoing_document() -> Dictionary:
+	return _outgoing_document
 
 func exchange_busy() -> bool:
 	return _exchange_stage>0
 
 ## Only the host's saved, receipt-matched speech event starts this display.
-func play_exchange(event_id: String) -> void:
+func play_exchange(event_id: String,document: Dictionary={}) -> void:
 	if not _guide_deck_active() or looking_down() or _terms or _view.get("reduce_motion",false):
 		return
 	if _view.get("exchange",{}).get("id")!=event_id: return
 	_exchange_epoch += 1
 	var epoch := _exchange_epoch
+	if not document.is_empty():
+		_exchange_stage = 3
+		_draw()
+		_slide_document(document)
+		await get_tree().create_timer(DocumentStack.LIFT_TIME).timeout
+		if not _exchange_current(epoch,event_id): return
+		_clear_moving_document()
 	_exchange_stage = 1
 	_draw()
 	await get_tree().create_timer(0.75).timeout
@@ -1621,16 +1733,53 @@ func play_exchange(event_id: String) -> void:
 	await get_tree().create_timer(0.65).timeout
 	if _exchange_current(epoch,event_id): _finish_exchange()
 
+func _slide_document(document: Dictionary) -> void:
+	var prop := Control.new()
+	prop.name = "rx373_presented_document"
+	prop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(prop)
+	_flying_document = prop
+	var sheet := CardFace.ghost(document.card,15)
+	sheet.position = Vector2(-65,-26)
+	prop.add_child(sheet)
+	prop.position = document.origin
+	prop.scale = Vector2(0.54,0.54)
+	var destination := Layout.GUIDE_EXCHANGE_TARGET.get_center()
+	# Follow the counter edge below the article and come up to the customer's spot.
+	_paper_slide = create_tween()
+	_paper_slide.tween_method(func(progress: float) -> void:
+		var start: Vector2 = document.origin
+		if progress<0.3:
+			prop.position = start.lerp(Vector2(396,617),progress/0.3)
+		elif progress<0.75:
+			prop.position = Vector2(396,617).lerp(Vector2(861,617),(progress-0.3)/0.45)
+		else:
+			prop.position = Vector2(861,617).lerp(destination,(progress-0.75)/0.25),
+		0.0,1.0,DocumentStack.LIFT_TIME)
+
+func _clear_moving_document() -> void:
+	if _paper_slide and _paper_slide.is_valid(): _paper_slide.kill()
+	if is_instance_valid(_flying_document):
+		remove_child(_flying_document)
+		_flying_document.queue_free()
+		_flying_document = null
+
 func _exchange_current(epoch: int,event_id: String) -> bool:
 	return (is_inside_tree() and is_visible_in_tree() and epoch==_exchange_epoch
 		and _view.get("exchange",{}).get("id")==event_id)
 
 func _reset_hidden_exchange() -> void:
-	if exchange_busy() and not is_visible_in_tree(): _reset_exchange()
+	if is_visible_in_tree(): return
+	_drag_generation += 1
+	_held_reference.clear()
+	_held_document.clear()
+	if is_instance_valid(_documents): _documents.clear_preview()
+	if exchange_busy(): _reset_exchange()
 
 func _reset_exchange() -> void:
 	_exchange_epoch += 1
 	_exchange_stage = 0
+	_clear_moving_document()
 
 func _finish_exchange() -> void:
 	_reset_exchange()
@@ -1639,9 +1788,10 @@ func _finish_exchange() -> void:
 func _draw_exchange() -> bool:
 	var exchange: Dictionary = _view.get("exchange",{})
 	if not _guide_deck_active() or exchange.is_empty(): return false
-	_label(_dialogue,"rx371_alexei",_copy("알렉세이","Alexei")+"  ·  "+str(exchange.alexei),15,true)
-	if _exchange_stage!=1:
-		_label(_dialogue,"rx371_customer",str(_view.speaker)+"  ·  "+str(exchange.customer),15)
+	if _exchange_stage!=3:
+		_label(_dialogue,"rx371_alexei",_copy("알렉세이","Alexei")+"  ·  "+str(exchange.alexei),15,true)
+		if _exchange_stage!=1:
+			_label(_dialogue,"rx371_customer",str(_view.speaker)+"  ·  "+str(exchange.customer),15)
 	if exchange_busy():
 		_button(_present_target,"rx371_skip_exchange",_copy("대화 건너뛰기","Skip exchange"),_finish_exchange)
 	return true

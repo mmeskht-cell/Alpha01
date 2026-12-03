@@ -66,18 +66,66 @@ static func _print(parent: Control,caption: String,points: int,ink: Color) -> vo
 	parent.add_child(label)
 
 static func ghost(card: Dictionary,points: int) -> Control:
-	var panel := PanelContainer.new()
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.custom_minimum_size = Vector2(216,60)
-	var backing := StyleBoxFlat.new()
-	backing.bg_color = Color("#bba477")
-	backing.shadow_color = Color("#12140fba")
-	backing.shadow_offset = Vector2(4,5)
-	backing.shadow_size = 6
-	panel.add_theme_stylebox_override("panel",backing)
-	var face := Button.new()
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face.focus_mode = Control.FOCUS_NONE
-	panel.add_child(face)
-	mount(face,card,points,true,false)
-	return panel
+	var sheet := Control.new()
+	sheet.name = "rx373_drag_extract"
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.position = Vector2(12,-44)
+	sheet.size = Vector2(246,94)
+	stock(sheet,LEAF,Rect2(Vector2.ZERO,sheet.size))
+	specimen(sheet,card,Rect2(13,14,63,63))
+	caption(sheet,str(card.get("kind_label",card.topic)),maxi(12,points-2),Rect2(83,9,144,24),false)
+	caption(sheet,str(card.title),points,Rect2(83,33,144,54),true)
+	return sheet
+
+
+const FOLDER = preload("res://assets/art/rx373/folder.png")
+const POCKET = preload("res://assets/art/rx373/pocket.png")
+const LEAF = preload("res://assets/art/rx373/leaf.png")
+const DOCUMENT_INK := Color("#30271d")
+
+static func stock(parent: Control, texture: Texture2D, area: Rect2) -> NinePatchRect:
+	var art := NinePatchRect.new()
+	art.texture = texture
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.patch_margin_left = 8
+	art.patch_margin_right = 8
+	art.patch_margin_top = 10
+	art.patch_margin_bottom = 8
+	parent.add_child(art)
+	art.position = area.position
+	art.size = area.size
+	return art
+
+static func caption(parent: Control, text: String, points: int, area: Rect2, wrap: bool) -> Label:
+	var label := Label.new()
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.text = text
+	label.add_theme_color_override("font_color",DOCUMENT_INK)
+	label.add_theme_font_size_override("font_size",points)
+	if wrap:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	parent.add_child(label)
+	label.position = area.position
+	label.size = area.size
+	return label
+
+static func specimen(parent: Control, card: Dictionary, area: Rect2) -> void:
+	var plate := TextureRect.new()
+	plate.texture = card.get("texture")
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	parent.add_child(plate)
+	plate.position = area.position
+	plate.size = area.size
+
+static func stamp_color(card: Dictionary) -> Color:
+	match str(card.get("kind","")):
+		"fact": return Color("#63755b")
+		"record": return Color("#627477")
+		_: return Color("#9a6c3e")

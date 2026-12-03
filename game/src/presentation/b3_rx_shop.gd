@@ -646,10 +646,11 @@ func _rx_intent(kind: String,payload: Dictionary,visit: String,item: String,revi
 		if live.appraisal.get("item_id")!=item: return
 		_settle_counter_trade(visit,item)
 	else:
+		var document := rx_counter.outgoing_document() if kind=="alpha_statement_speak" else {}
 		_submit(kind,payload)
 		if kind=="alpha_statement_speak" and live.appraisal.get("guide_deck",false) and not _blocked:
 			var event: Dictionary = session.alpha_presentation_event(revision+1,kind,payload)
-			if not event.is_empty(): rx_counter.play_exchange(str(event.event_id))
+			if not event.is_empty(): rx_counter.play_exchange(str(event.event_id),document)
 
 func _retry_save() -> void:
 	if not pending_save or session==null: return
