@@ -187,69 +187,74 @@ func _open(id: String) -> void:
 	_outside = 0.0
 	var page: Button = _pages[id]
 	var card: Dictionary = _cards[id]
-	var area := _print_details(page,card)
+	# At large reading sizes, use the available paper width rather than
+	# sacrificing line length to the decorative magnification.
+	var zoom := 1.0 if _points>=20 else LIFT_SCALE
+	var area := _print_details(page,card,zoom)
 	_paper_layer.move_child(page,-1)
 	var home: Rect2 = _homes[id].rect
-	var visual_size := area*LIFT_SCALE
+	var visual_size := area*zoom
+	var bottom := _extent.y-48.0-visual_size.y
 	var goal := Vector2(
 		clampf(home.get_center().x-visual_size.x*0.5,9.0,_extent.x-visual_size.x-9.0),
-		clampf(home.get_center().y-visual_size.y*0.77,6.0,maxf(6.0,_extent.y-48.0-visual_size.y)))
+		clampf(home.get_center().y-visual_size.y*0.77,minf(6.0,bottom),maxf(6.0,bottom)))
 	page.set_meta("raised",true)
 	page.get_node("CompactPrint").hide()
-	_animate(page,goal,area,LIFT_SCALE,0.0)
+	_animate(page,goal,area,zoom,0.0)
 	set_process(true)
 
-func _print_details(page: Button, card: Dictionary) -> Vector2:
+func _raised_text(parent: Control,id: String,line: String,points: int,start: Vector2,width: float) -> Label:
+	var label := Face.print_block(parent,line,points,start,width)
+	label.name = id
+	# Measure the live Label's font and wrapped minimum, not an estimate
+	# from a separate font layout. Reserve actual ink before the next block.
+	var paragraph := TextParagraph.new()
+	paragraph.width = width
+	paragraph.break_flags = TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE
+	paragraph.add_string(line,label.get_theme_font("font"),points,label.language)
+	var ink_height := maxf(paragraph.get_size().y,label.get_combined_minimum_size().y)
+	label.size = Vector2(width,ceilf(maxf(label.size.y,ink_height))+2.0)
+	return label
+
+func _print_details(page: Button, card: Dictionary, zoom: float) -> Vector2:
 	var group := Control.new()
 	group.name = "ExpandedPrint"
 	group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(group)
 	var controls: Array = card.get("controls",[])
-	# Typography compensates only for the live transform. At rest the
-	# expanded printing meets the same reading preference as the counter.
-	var text_size := ceili(_points/LIFT_SCALE)
-	var available := (_extent.x-20.0)/LIFT_SCALE
-	var width := minf(available,maxf(244.0,215.0+float(str(card.detail).length())*0.56))
+	var text_size := maxi(ceili(_points/LIFT_SCALE),roundi(_points*14.0/16.0))
+	var width := (_extent.x-20.0)/zoom
 	var heading_text := str(card.kind_label)+" · "+str(card.topic)
 	var pictured := Face.has_specimen(card)
 	var left := 71.0 if pictured else 13.0
 	var heading_width := width-left-14.0
-	var heading_height := Face.print_height(group,heading_text,text_size,heading_width)
-	var value_height := Face.print_height(group,str(card.title),text_size+1,heading_width)
-	var body_height := Face.print_height(group,str(card.detail),text_size,width-26.0)
-	var illustration_height := 67.0 if pictured else 0.0
-	var total := maxf(illustration_height,heading_height+value_height+21.0)+body_height+22.0
-	if not controls.is_empty(): total += 41.0
-	if total*LIFT_SCALE>_extent.y-54.0:
-		width = available
-		heading_width = width-left-14.0
-		heading_height = Face.print_height(group,heading_text,text_size,heading_width)
-		value_height = Face.print_height(group,str(card.title),text_size+1,heading_width)
-		body_height = Face.print_height(group,str(card.detail),text_size,width-26.0)
-	# Layout from the measured text so adjacent blocks stay within the sheet.
-	var heading := Face.print_block(group,heading_text,text_size,Vector2(left,11),heading_width)
-	heading.name = "rx373_document_kind"
-	var value_y := 11.0+heading_height+3.0
-	var value := Face.print_block(group,str(card.title),text_size+1,Vector2(left,value_y),heading_width)
-	value.name = "rx373_document_title"
+	var heading := _raised_text(group,"rx373_document_kind",heading_text,text_size,Vector2(left,11),heading_width)
+	var value_y := heading.position.y+heading.size.y+3.0
+	var value := _raised_text(group,"rx373_document_title",str(card.title),text_size+1,Vector2(left,value_y),heading_width)
 	if pictured:
 		Face.form_plate(group,card,Rect2(12,14,48,47))
-	var rule_y := maxf(illustration_height,value_y+value_height+7.0)
+	var rule_y := maxf(67.0 if pictured else 0.0,value.position.y+value.size.y+7.0)
 	Face.rule(group,Face.stamp_color(card),Rect2(12,rule_y,width-24,2))
 	var detail_y := rule_y+9.0
-	var detail := Face.print_block(group,str(card.detail),text_size,Vector2(13,detail_y),width-26.0)
-	detail.name = "rx373_document_detail"
-	var height := maxf(119.0,detail_y+body_height+13.0)
+	var detail := _raised_text(group,"rx373_document_detail",str(card.detail),text_size,Vector2(13,detail_y),width-26.0)
+	var height := maxf(119.0,detail.position.y+detail.size.y+13.0)
 	if not controls.is_empty():
 		var x := 12.0
 		var action_width := (width-24.0)/controls.size()
+		var action_height := 44.0/zoom
 		for command: Dictionary in controls:
 			var button := _action(group,str(command.id),str(command.caption),command.invoke)
 			button.add_theme_font_size_override("font_size",text_size)
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			button.custom_maximum_size.x = action_width-3.0
+			button.size = Vector2(action_width-3.0,action_height)
+			action_height = maxf(action_height,button.get_combined_minimum_size().y)
 			button.position = Vector2(x,height)
-			button.size = Vector2(action_width-3,35)
 			x += action_width
-		height += 41.0
+		for button: Node in group.get_children():
+			if button is Button:
+				button.size.y = action_height
+		height += action_height+6.0
 	return Vector2(width,height)
 
 func _process(delta: float) -> void:

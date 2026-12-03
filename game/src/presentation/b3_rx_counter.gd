@@ -431,6 +431,7 @@ func _draw() -> void:
 	_occupy(_present_target,target_area)
 	_occupy(_shelf_options,Rect2(830,177,395,50) if working else Rect2(487,585,307,51))
 	_occupy(_lens,Layout.LENS_OPEN_DETAIL if detail_open else Layout.LENS_DETAIL)
+	_occupy(_variants,Layout.LENS_SELECTORS)
 	_occupy(_book_backing,Rect2(28,190,444,420))
 	if front_notes:
 		_occupy(_lens,Layout.FRONT_CARD_SPREAD)
@@ -1401,6 +1402,10 @@ func _surface_print(parent: Control,id: String,grade: int,extent: Vector2) -> vo
 
 func _draw_surface_leaf() -> void:
 	if _surface_expanded:
+		# Reserve a separate lower selector row when enlarged text expands
+		# the legend. The lowered tool rack starts at y=635.
+		if _points(14)>=18:
+			_occupy(_variants,Rect2(43,510,408,72))
 		var spread := _row(_guide_page)
 		spread.add_theme_constant_override("separation",12)
 		_surface_print(spread,"rx371_surface_exterior",_reference_grade,Vector2(192,192))
