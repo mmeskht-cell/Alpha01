@@ -1,0 +1,53 @@
+{
+  "source": "game/tools/paint_rx34_counter.py",
+  "provenance": "Original pixel maps and raster artwork authored for EXIT NOT INCLUDED. No third-party asset.",
+  "rights": "Project artwork. No external license dependency.",
+  "sampling": "Nearest; desk follows the existing 640 by 360 art scale.",
+  "assets": {
+    "gauge": {
+      "path": "gauge.png",
+      "pixels": [
+        16,
+        16
+      ],
+      "anchor": "center",
+      "sha256": "555dffe39c9e04c2e40d3066103105ef6373d1e360780b103ee354794e383964"
+    },
+    "tester": {
+      "path": "tester.png",
+      "pixels": [
+        16,
+        16
+      ],
+      "anchor": "center",
+      "sha256": "1ec9e60e8b472be37354c14bdfa2d7b5ef6105c2ab3751cdd0bb54bc8f17d724"
+    },
+    "loupe": {
+      "path": "loupe.png",
+      "pixels": [
+        16,
+        16
+      ],
+      "anchor": "center",
+      "sha256": "4c33e3a088bbf376519023259e2b725629dc5c3f33a18e98984e56aa7d4b7a92"
+    },
+    "book": {
+      "path": "book.png",
+      "pixels": [
+        228,
+        290
+      ],
+      "anchor": "center",
+      "sha256": "53717b0e2819f1514ae75abbbb7ecc00e1eb12981f779179b660e34fd3e6f4f1"
+    },
+    "work_mat": {
+      "path": "work_mat.png",
+      "pixels": [
+        238,
+        86
+      ],
+      "anchor": "center",
+      "sha256": "5960e0ab1df4518315e4ebef2dcc65dcf29c98383712474bf0c0fb6d0084a6c4"
+    }
+  }
+}

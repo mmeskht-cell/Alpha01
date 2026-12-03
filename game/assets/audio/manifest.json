@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "source": "res://src/presentation/commit_feedback.gd",
   "creator": "ZONE TRADER development",
   "license": "project-internal original synthesis prototype; distribution license unassigned",
@@ -109,26 +109,26 @@
       "status": "provisional"
     }
   ],
-  "notes": "Original provisional effects and ambience; user-selected stereo score is stored unchanged. Prior v0.1 generator retained as history, not executed.",
+  "notes": "The supplied EXIT NOT INCLUDED track supersedes the old provisional main score. Audio remains presentation-only; ambient/SFX/UI cues unchanged. Existing single music player covers title and game during technical alpha. Future demo-specific game BGM may be selected separately while this music remains the startup lobby theme.",
   "score": {
-    "title": "Before the Shutters / 문을 닫을 시간",
-    "version": "3.6 Cadence",
-    "status": "user provisionally adopted 2026-11-17; device playback pending",
-    "source": "development/audio/score_cadence_v36.py",
-    "path": "res://assets/audio/Before_the_Shutters_Cadence_v36.ogg",
-    "sha256": "d220b6ddfa9e9270d9abc17f8cc880b6a6217e678302704c01e0ac41c1eb11e2",
-    "bpm": 64,
-    "meter": "4/4",
-    "key": "A minor",
+    "title": "Exit Not Included",
+    "version": "2026-11-21 user-selected master",
+    "status": "user-selected lobby/main theme; GitHub CI and real device listening pending",
+    "role": "startup lobby/main menu; shared technical-alpha in-game track until future gameplay cues are authored",
+    "source": "development/audio/Exit_Not_Included_Master_20261121.m4a",
+    "source_sha256": "e220de20a8d9fbd1315dbb0ceb83ba5a7834ca116e41501e6bfd6da15358f651",
+    "source_codec": "Opus in M4A container, 48 kHz stereo",
+    "path": "res://assets/audio/Exit_Not_Included_Main_Theme.ogg",
+    "sha256": "7ee941b4ba57e6865ab24629b0d2dc1badcb5765b70843531532a3c601c8b595",
+    "format": "Ogg Vorbis",
     "channels": 2,
-    "rate": 44100,
-    "duration_seconds": 136.25,
+    "rate": 48000,
+    "duration_seconds": 124.4,
+    "loop": true,
     "loop_offset_seconds": 0,
-    "ending_silence_seconds": 1.25,
-    "phase_mix": "whole master gain only, no restart",
-    "remaining": [
-      "actual listening and device audio lifecycle",
-      "optional contextual mix if approved"
-    ]
+    "gain_db": -10,
+    "bus": "ZT Music",
+    "license": "user-supplied asset; project-internal use confirmed, external distribution rights not separately established",
+    "note": "No resynthesis, no change to arrangement or duration. Ogg Vorbis encoding only; exact original master archived privately. Both loop seam and device playback require listening QA."
   }
 }

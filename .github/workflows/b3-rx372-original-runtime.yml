@@ -1,0 +1,143 @@
+name: RX3.7-3.7.2 original runtime integration
+on:
+  push:
+    branches: ['diagnostics/b3-rx372-original-runtime-20261203']
+permissions:
+  contents: read
+jobs:
+  authority:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/rx372-original-product
+      - name: New and prior authority witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          probe() {
+            local label="$1" marker="$2" script="$3"
+            shift 3
+            local rc=0
+            timeout 1200s "$ZT_ENGINE" --headless --path game --script "res://tests/$script.gd" "$@" 2>&1 | tee "evidence/$label.log" || rc=$?
+            if [ "$rc" -ne 0 ] || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "evidence/$label.log"; then
+              failed=1
+            elif [ -n "$marker" ] && ! grep -Eq "$marker" "evidence/$label.log"; then
+              failed=1
+            fi
+          }
+          probe rx37 '^B3_RX37_CARD_PRICE: [1-9][0-9]* checks, 0 failures' b3_rx37_card_price_test -- "$GITHUB_WORKSPACE/evidence/rx37.json" "$GITHUB_SHA"
+          probe rx371 '^B3_RX371_DECK_AUTHORITY: [1-9][0-9]* checks, 0 failures' b3_rx371_deck_authority_test -- "$GITHUB_WORKSPACE/evidence/rx371.json" "$GITHUB_SHA"
+          probe rx372 '^B3_RX372_CARD_DIALOGUE: [1-9][0-9]* checks, 0 failures' b3_rx372_card_dialogue_test -- "$GITHUB_WORKSPACE/evidence/rx372.json" "$GITHUB_SHA"
+          probe old-dialogue 'B3_PUBLIC_DIALOGUE' b3_public_dialogue_projection
+          probe rx341 'ALPHA_B3_DIRECT_DISCLOSURE_CHECKS=[1-9][0-9]* failures=0' scenarios/alpha_b3_direct_disclosure_test
+          probe rx2 '^B3_RX2_EXPERIMENT: [1-9][0-9]* checks, 0 failures' b3_rx2_experiment_test
+          probe choice '' b3_rx36_choice_witness -- "$GITHUB_WORKSPACE/evidence/choice.json" "$GITHUB_SHA"
+          test -s evidence/rx37.json && test -s evidence/rx371.json && test -s evidence/rx372.json && test -s evidence/choice.json || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rx372-authority-original
+          path: evidence/
+          retention-days: 3
+  fixed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/rx372-original-product
+      - name: Original full fixed regression and shutdown checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 game/tools/check_foundation.py --godot "$ZT_ENGINE" --scope all --report-dir "$GITHUB_WORKSPACE/evidence/checks" | tee evidence/fixed.log
+          timeout 180s "$ZT_ENGINE" --headless --path game --script res://tests/b3_rx31_art_contract.gd 2>&1 | tee evidence/art-contract.log
+          grep -Eq '^B3_RX31_ART_CONTRACT: [1-9][0-9]* checks, 0 failures' evidence/art-contract.log
+          if grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|resources still in use at exit' evidence/art-contract.log; then exit 1; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rx372-fixed-original
+          path: evidence/
+          retention-days: 3
+  turnover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/rx372-original-product
+      - name: Existing actual integrated campaign matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u game/tools/check_b3_campaign_matrix.py --godot "$ZT_ENGINE" --out "$GITHUB_WORKSPACE/evidence/catalog-matrix" | tee evidence/matrix.log
+          test -s evidence/catalog-matrix/coverage.json
+          for host in main lab; do
+            for seed in 101 105 112; do
+              timeout 300s "$ZT_ENGINE" --headless --path game --script res://tests/b3_rx33_week_projection.gd -- "$GITHUB_WORKSPACE/evidence/$host-$seed.json" "$GITHUB_SHA" "$host" "$seed" 2>&1 | tee "evidence/$host-$seed.log"
+              if grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|resources still in use at exit' "evidence/$host-$seed.log"; then exit 1; fi
+              test -s "evidence/$host-$seed.json"
+            done
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rx372-turnover-original
+          path: evidence/
+          retention-days: 3
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+        locale: [ko, en]
+        scale: [100, 125, 150]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/rx372-original-product
+      - name: Actual v4 and v5 input, deck, speech and price on original assets
+        shell: bash
+        env:
+          RES: ${{ matrix.resolution }}
+          LANG_CODE: ${{ matrix.locale }}
+          SCALE: ${{ matrix.scale }}
+        run: |
+          set -uo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          failed=0
+          probe() {
+            local label="$1" marker="$2" script="$3"
+            local dest="$GITHUB_WORKSPACE/evidence/$label"
+            mkdir -p "$dest"
+            local rc=0
+            timeout 600s xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script "res://tests/$script.gd" -- "$dest" "$RES" "$LANG_CODE" "$SCALE" "$GITHUB_SHA" 2>&1 | tee "$dest/window.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+              failed=1
+            fi
+          }
+          probe rx37 '^B3_RX37_CARD_PRICE_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx37_card_price_window
+          probe rx371 '^B3_RX371_DECK_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx371_deck_window
+          probe rx372 '^B3_RX372_CARD_DIALOGUE_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx372_card_dialogue_window
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rx372-native-original-${{ matrix.resolution }}-${{ matrix.locale }}-${{ matrix.scale }}
+          path: evidence/
+          retention-days: 3

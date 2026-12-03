@@ -1,0 +1,225 @@
+{
+  "assets": {
+    "metal_base": {
+      "path": "metal_base.png",
+      "render_key": "metal_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "f43e57a032a1abaefbd63f9675cdb3ac05f9850dfbeb8e46d06ee3377bc61cc4",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "development/art/rx33/metal.png",
+      "provenance": "Generated atlas crop, reindexed and hand-retouched for this project",
+      "rights": "Original project use"
+    },
+    "plastic_base": {
+      "path": "plastic_base.png",
+      "render_key": "plastic_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "58f832295082f27d57e7c00301cf59abe79161b65186b66b32b17624b4f329be",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "development/art/rx33/plastic.png",
+      "provenance": "Generated atlas crop, reindexed and hand-retouched for this project",
+      "rights": "Original project use"
+    },
+    "paper_base": {
+      "path": "paper_base.png",
+      "render_key": "paper_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "17109d0a0dcb389c54e0247d2a7337c73df0c3473b9c3485a6224d494a4a3232",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "development/art/rx33/paper.png",
+      "provenance": "Generated atlas crop, reindexed and hand-retouched for this project",
+      "rights": "Original project use"
+    },
+    "fabric_base": {
+      "path": "fabric_base.png",
+      "render_key": "fabric_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "74aac1799c43800ab1a8a589b2d0ae8a097e3e025ed4376483491a32a983d7e9",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "development/art/rx33/fabric.png",
+      "provenance": "Generated atlas crop, reindexed and hand-retouched for this project",
+      "rights": "Original project use"
+    },
+    "glass_base": {
+      "path": "glass_base.png",
+      "render_key": "glass_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "148bc56d10aa575c95e0d85265925b12a13310f9cb7b589abfb8c496b8e08aae",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "development/art/rx33/glass.png",
+      "provenance": "Generated atlas crop, reindexed and hand-retouched for this project",
+      "rights": "Original project use"
+    },
+    "metal_wear_1": {
+      "path": "metal_wear_1.png",
+      "render_key": "metal_wear_1",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "078107db60974748a3a3e18f9fad1855986e8d471ff37a53da02128def6e0d51",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "game/tools/paint_rx33_specimens.py#MASKS",
+      "provenance": "Hand-painted original project mask",
+      "rights": "Original project use"
+    },
+    "metal_wear_2": {
+      "path": "metal_wear_2.png",
+      "render_key": "metal_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "970a582334b1fb03a30b4692a6ba30edf670c11aaf6b6c2aed50dcda30e0db0c",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "game/tools/paint_rx33_specimens.py#MASKS",
+      "provenance": "Hand-painted original project mask",
+      "rights": "Original project use"
+    },
+    "metal_wear_3": {
+      "path": "metal_wear_3.png",
+      "render_key": "metal_wear_3",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "32b23827c796b9f99fe556e2d5f5aad17e0cca3c54a595fca08ab2e795ef02f1",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "game/tools/paint_rx33_specimens.py#MASKS",
+      "provenance": "Hand-painted original project mask",
+      "rights": "Original project use"
+    },
+    "metal_wear_4": {
+      "path": "metal_wear_4.png",
+      "render_key": "metal_wear_4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "3ad5ac8554773f72f1121738ae0b6b74d05fd6fa6a850f50fd9fdeec1d6559a6",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "game/tools/paint_rx33_specimens.py#MASKS",
+      "provenance": "Hand-painted original project mask",
+      "rights": "Original project use"
+    },
+    "plastic_wear_2": {
+      "path": "plastic_wear_2.png",
+      "render_key": "plastic_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "a46aa9dc99901eee709e03514723c6023ccf9b3d109d484410b5ccbac19f9d54",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "game/tools/paint_rx33_specimens.py#MASKS",
+      "provenance": "Hand-painted original project mask",
+      "rights": "Original project use"
+    },
+    "paper_wear_4": {
+      "path": "paper_wear_4.png",
+      "render_key": "paper_wear_4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "e86af5c4d8dcc802fe4682f48ed87f6a03213752f4b85ffff72048d0d2cc4ac9",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "game/tools/paint_rx33_specimens.py#MASKS",
+      "provenance": "Hand-painted original project mask",
+      "rights": "Original project use"
+    },
+    "fabric_wear_2": {
+      "path": "fabric_wear_2.png",
+      "render_key": "fabric_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "70e16fe46d918c4d8c001bc6cf736b1cd8264453b3f6b0cf6c87525eda37505c",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "game/tools/paint_rx33_specimens.py#MASKS",
+      "provenance": "Hand-painted original project mask",
+      "rights": "Original project use"
+    },
+    "glass_wear_2": {
+      "path": "glass_wear_2.png",
+      "render_key": "glass_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "bf27f1928b09f0530e9f5ea7b46f03de0f46dacac2e50f0565c48a62c17f808c",
+      "source": "game/tools/paint_rx33_specimens.py",
+      "editable_source": "game/tools/paint_rx33_specimens.py#MASKS",
+      "provenance": "Hand-painted original project mask",
+      "rights": "Original project use"
+    }
+  }
+}

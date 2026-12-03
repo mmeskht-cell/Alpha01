@@ -1,0 +1,52 @@
+{
+  "assets": {
+    "counter.png": {
+      "source_ref": "860986fd788321e5d45a2f035680cb7075f4dbd1",
+      "editable_source": "development/rx35_d0/layers/D00_counter_background_640.png",
+      "source_notes": "Existing RX3 scene art with the approved D0 composited window and palette. D0 glass uses generated reference imagery.",
+      "rights_basis": "Project-owned or already approved project art as recorded in the D0 design review. No external asset added in D1.",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "logical_scale": 2,
+      "sha256": "072a78507be2718d460b89f441495a1318669e3a0c49e1e2af7a19c6db6a35bd"
+    },
+    "workroom.png": {
+      "source_ref": "860986fd788321e5d45a2f035680cb7075f4dbd1",
+      "editable_source": "development/rx35_d0/layers/D00_workroom_background_640.png",
+      "source_notes": "Existing RX3 scene art with the approved D0 composited window and palette. D0 glass uses generated reference imagery.",
+      "rights_basis": "Project-owned or already approved project art as recorded in the D0 design review. No external asset added in D1.",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "logical_scale": 2,
+      "sha256": "bbbc43b05d6e0f4155737ac89b1e9282379f82516ef8faa29dd3bcbefdd34ef4"
+    },
+    "window_masks.png": {
+      "source_ref": "860986fd788321e5d45a2f035680cb7075f4dbd1",
+      "editable_source": "development/rx35_d0/layers/D00_window_masks_640.png",
+      "source_notes": "Authored D0 pane masks. Counter in the upper 360 pixels, workshop in the lower 360 pixels.",
+      "rights_basis": "Project-owned or already approved project art as recorded in the D0 design review. No external asset added in D1.",
+      "size": [
+        640,
+        720
+      ],
+      "pivot": [
+        0,
+        0
+      ],
+      "logical_scale": 2,
+      "sha256": "1a761ff7744d00e391e7f1d3b228169ea5c1798ddb173e9a72b69bb3a03c14b8"
+    }
+  }
+}

@@ -1,11 +1,11 @@
 {
-  "source": "game/tools/paint_rx3_pixel_art.py",
-  "provenance": "Original pixel-coordinate layers authored for EXIT NOT INCLUDED. No external art sources.",
+  "source": "Per-entry production metadata. Prior RX3 art remains in repository history.",
+  "provenance": "Original artwork commissioned within this project. Production classifications are per asset.",
   "screen_grid": [
     640,
     360
   ],
-  "palette": {
+  "procedural_palette": {
     "ink": "#171c20",
     "deep": "#242b2d",
     "coal": "#343b3a",
@@ -37,10 +37,17 @@
     "skin": "#b18063",
     "skin_lit": "#d2a884"
   },
+  "public_variants": {
+    "portable_radio:R003": "radio_r003"
+  },
+  "profile_rear_models": [
+    "fictional_watch_p2"
+  ],
   "assets": {
     "intro_port": {
       "path": "intro_port.png",
-      "sha256": "452041088ecd221b3828474d7c746f93d764949a1edc28a329df239d66d9391a",
+      "render_key": "intro_port",
+      "sha256": "3023e189492edd624f99842d3b1f22b4ab2923d322f1d80f1e339e4d500244dc",
       "size": [
         640,
         360
@@ -49,11 +56,19 @@
         0.5,
         0.5
       ],
-      "role": "intro harbor"
+      "role": "intro harbor",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "30cdcc05cb149abcd92069c3bb5284b0e50ebe9a6d70bd1623b17bb2282ae4d0",
+        "editable_source": "game/assets/art/rx3/intro_port.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "title_shop": {
       "path": "title_shop.png",
-      "sha256": "25fb8b984bb32abd11153b24aa846a681ef7c60a9759677f4cfeade602fbd6c9",
+      "render_key": "title_shop",
+      "sha256": "f9b1876353426496e7f537ee0bd3341792c683046009cbd3da3d4c309709b5a7",
       "size": [
         640,
         360
@@ -62,11 +77,19 @@
         0.5,
         0.5
       ],
-      "role": "title"
+      "role": "title",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "96ce91809375d0d313330c5afb1285639e1fa406e2c9fc60f935c85d13e8274e",
+        "editable_source": "game/assets/art/rx3/title_shop.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "shop_rear": {
       "path": "shop_rear.png",
-      "sha256": "5d952d2cb6af23cbd1d00dd35fdb63ddb9ad7bac0b30523732080dc22c921e50",
+      "render_key": "shop_rear",
+      "sha256": "0f8245ca5d4d7f7ad8601f6c479f3ba5726b54a7f2f0b46c2fc94c392f9b38b5",
       "size": [
         640,
         360
@@ -75,11 +98,19 @@
         0.5,
         0.5
       ],
-      "role": "shop rear"
+      "role": "shop rear",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "7b840114ef2131aa3d9526ae9cbca7a1f80a98cf75d647cbafa0310ba7b44180",
+        "editable_source": "game/assets/art/rx3/shop_rear.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "shop_counter": {
       "path": "shop_counter.png",
-      "sha256": "10f628ce108ee0d36bd124766b7225f16db0ff2787074e28a0f6eacfeb310457",
+      "render_key": "shop_counter",
+      "sha256": "8e50141a24d1edbc6beaf972535bb379a258f374214996425ae8a47fe8f8aa1d",
       "size": [
         640,
         360
@@ -88,11 +119,19 @@
         0.5,
         0.5
       ],
-      "role": "shop foreground"
+      "role": "shop foreground",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "0fc53cf79faae1d1db340decd7052d16ae1e57153b9c03d18adde383515e41b5",
+        "editable_source": "game/assets/art/rx3/shop_counter.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "work_room": {
       "path": "work_room.png",
-      "sha256": "9a993c6967ff2aa9b62673bccc873510c3ee60704aa825e891344eca84eebcaa",
+      "render_key": "work_room",
+      "sha256": "2c415a15f3dc7326aae42e6f98244aa33b8f6703447a60b8e3865a9a121f380d",
       "size": [
         640,
         360
@@ -101,11 +140,19 @@
         0.5,
         0.5
       ],
-      "role": "office, inventory, evening"
+      "role": "office, inventory, evening",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "facd840ff492be7839709613a3b77fc6c72c082eee1b2b3a6413789db78052f5",
+        "editable_source": "game/assets/art/rx3/work_room.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "intro_clinic": {
       "path": "intro_clinic.png",
-      "sha256": "b082eb80b5b7e474f4bb94fdda1a0472c11a417a7c5ce8d692055af9dfd1fee8",
+      "render_key": "intro_clinic",
+      "sha256": "cbd7bb4acedc65feb0560a9809d54a4167aba05de91e2f64294c4147444fee6b",
       "size": [
         640,
         360
@@ -114,11 +161,19 @@
         0.5,
         0.5
       ],
-      "role": "medical desk"
+      "role": "medical desk",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "2b917753ac783589c4bd149d6aa9c6931043bf9995459b8f8dca9d90a4c50375",
+        "editable_source": "game/assets/art/rx3/intro_clinic.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G01": {
       "path": "actors/G01.png",
-      "sha256": "4877fd72c3e403948a348e0ffcf52e3d29820e50d30ef2ce9b54d0a98517f1db",
+      "render_key": "G01",
+      "sha256": "1c303fe0e2ee7a376e7f3e4e97373a0d7657e1356e47ddb0ff1ec4d7fa556b8e",
       "size": [
         132,
         163
@@ -127,11 +182,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "48fdc25b3ae68bb7473ae253fc1097614f546558d75c7f05fcc34a507b64ef3f",
+        "editable_source": "game/assets/art/rx3/actors/G01.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G02": {
       "path": "actors/G02.png",
-      "sha256": "882426bb481b0ec976d9c617cb8e1ad18300ad7673ac40dc5482c3d3fcb1c7c5",
+      "render_key": "G02",
+      "sha256": "0830a5b3ad3b58b27c8a7328d09e26d6d76d4cffd42a6626e4a7cddc87a7120b",
       "size": [
         132,
         163
@@ -140,11 +203,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "b816276a5c95c4f8bf19749e74cacd5aac5fe45e5732ad922147395cb32c9a87",
+        "editable_source": "game/assets/art/rx3/actors/G02.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G03": {
       "path": "actors/G03.png",
-      "sha256": "2108dec2ee97d106d786202399f6baed371291623d1f9fbc2b28b949121b0e1f",
+      "render_key": "G03",
+      "sha256": "e02a087d42cd50df25e95b52d71d3b18f4378c5af5b588878e2302df2cc26ec9",
       "size": [
         132,
         163
@@ -153,11 +224,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "b95a473f7d71fc27608084a1602aad35d33d6765c2ca541b814d0fd2e16c9af9",
+        "editable_source": "game/assets/art/rx3/actors/G03.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G04": {
       "path": "actors/G04.png",
-      "sha256": "700c3e00fc7cdfe733157f854175893ad84082b9ef148d600c1040517e070789",
+      "render_key": "G04",
+      "sha256": "742d0741586b636fd90e8247e18c3c7e9227fe83e0e9c19e6be4cd782b27e4b9",
       "size": [
         132,
         163
@@ -166,11 +245,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "89a01ebc917032aef96129905d104dff33523d4e7ecb626c7c43d5e68320d1ce",
+        "editable_source": "game/assets/art/rx3/actors/G04.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G05": {
       "path": "actors/G05.png",
-      "sha256": "fa85c15cbe3148c250153d03d92c887d488e4956c42c643c92969a1304dfdc85",
+      "render_key": "G05",
+      "sha256": "3799664cc083eb91457db356e30d9e1964453e33d6bc7beae33240c99fa80e62",
       "size": [
         132,
         163
@@ -179,11 +266,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "5df9f5bc41e03573c31bedf7cc5b9e8180dfdf30c50b93816e784def4c1287d4",
+        "editable_source": "game/assets/art/rx3/actors/G05.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G06": {
       "path": "actors/G06.png",
-      "sha256": "90e18b40d8f31bd9148dde08e37b81bb9b223c272d0b91e523c18b36061c9334",
+      "render_key": "G06",
+      "sha256": "5e15bd4833bef0b7e266fa20842f3b50a72a7410c0334922b84a28f05f4b1f5b",
       "size": [
         132,
         163
@@ -192,11 +287,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "e7e32d2f0e45ecdf17396ad2c75dd90bbea0b7f25c982b161e84213664cee8be",
+        "editable_source": "game/assets/art/rx3/actors/G06.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G07": {
       "path": "actors/G07.png",
-      "sha256": "f58d19a7f199433ff0ad904837cba47d4143cd40ae31499114a425c03673a4c7",
+      "render_key": "G07",
+      "sha256": "a74faa76bb886d1f5c9295a8758b7a10450b307f729bd9c4aabbe6851534a52d",
       "size": [
         132,
         163
@@ -205,11 +308,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "9cfc77b61640c9e0aa77e3ba061503eb26fc01b51ba009c94add39fff795aebd",
+        "editable_source": "game/assets/art/rx3/actors/G07.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G08": {
       "path": "actors/G08.png",
-      "sha256": "e2dcfd094f81ee6da52050c361e90f08f86c08a5321cd1d42c3097bf354c45b9",
+      "render_key": "G08",
+      "sha256": "a4da22f828e6b374a627dbb4338a3b629f2755ad59b8703d86163409208aa44a",
       "size": [
         132,
         163
@@ -218,11 +329,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "4a948c308e7fe794332969982b04def693c01a02e620b958305200c7038d7203",
+        "editable_source": "game/assets/art/rx3/actors/G08.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G09": {
       "path": "actors/G09.png",
-      "sha256": "ec2b3757b9e2d8906d4249753d34e4332f13964bac129b4db972d230ba1cf26e",
+      "render_key": "G09",
+      "sha256": "a7d335416ee53cd22e5efe7cb606450e85e5d0fe66bf3ea06833e357684bacd8",
       "size": [
         132,
         163
@@ -231,11 +350,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "791d59751190443026320a6c0f455a1982e61fbcdf8fa018bd854210aa69e2b6",
+        "editable_source": "game/assets/art/rx3/actors/G09.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G10": {
       "path": "actors/G10.png",
-      "sha256": "93744c4b1dad33f859cd86765387730c8031cdb34120434bc637bde97fd0b317",
+      "render_key": "G10",
+      "sha256": "b1676358d386bd0fbdc1152709872bfcacd21aae47e3ec5a4be5438443cfd8a7",
       "size": [
         132,
         163
@@ -244,11 +371,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "1b525268b59c4f8e3dee042f17b5f190aebc976a110133114a857ea846ec0002",
+        "editable_source": "game/assets/art/rx3/actors/G10.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G11": {
       "path": "actors/G11.png",
-      "sha256": "e10fc389032b095a0f77cf23fc018247fae182cc3aeff977b15b6f637e9c4869",
+      "render_key": "G11",
+      "sha256": "534fd98a6b54b327d4c4392725cf328a65e9ef28a14647dbc80dea859ac4e2bf",
       "size": [
         132,
         163
@@ -257,11 +392,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "0ee68c2f6466bed0853a7edda230fe4986e794d15f8cba1d0d6d678b35a811a1",
+        "editable_source": "game/assets/art/rx3/actors/G11.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/G12": {
       "path": "actors/G12.png",
-      "sha256": "33c590bf3aae8d9b62b7d6478217f71867d4023fe343b95d1669c2c723634af8",
+      "render_key": "G12",
+      "sha256": "272a9b55a2cb18008025cd3a995f14aafb28942a4b0fe63dfe4b62a00b806b7d",
       "size": [
         132,
         163
@@ -270,11 +413,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "2ff9b0b8715e50be32abe0090293fac389e55342d07dc893b7cd97da66b3821d",
+        "editable_source": "game/assets/art/rx3/actors/G12.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/marcus": {
       "path": "actors/marcus.png",
-      "sha256": "d0d16c92e63d930eb9e449878b9c712a6434f9bf434415a1d3d11e07d563bde4",
+      "render_key": "marcus",
+      "sha256": "2d03e8c104f685dd7b8133478cd55efb81e157fc34fc6d364cd93aa5e8cbc3b1",
       "size": [
         132,
         163
@@ -283,11 +434,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "870ebba5de079455e6a0633e001657b6c1509aff2b4e7d5b9fa2f020858d5df8",
+        "editable_source": "game/assets/art/rx3/actors/marcus.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/ian": {
       "path": "actors/ian.png",
-      "sha256": "6f95c5fdf2e4b255ff885686b8118715e03b9b3a0b1040a065d605f2971dffcc",
+      "render_key": "ian",
+      "sha256": "e54eda440a76e6a4fe5ed965ff696a714c7522e808d41e481c835539ec9220c3",
       "size": [
         132,
         163
@@ -296,11 +455,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "3f97e7f22bdca2db0e0d96a5cd04833a2a708fc839756b8526cd5061ea8e9f09",
+        "editable_source": "game/assets/art/rx3/actors/ian.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/alpha_broker": {
       "path": "actors/alpha_broker.png",
-      "sha256": "88028512788b4cf06f6da267ed77bdd5124231025395b933847eeef44c2d154a",
+      "render_key": "alpha_broker",
+      "sha256": "ebb5477f4508c7abb9bd6654e3d3c2729c68454b8b437b188a5d8da93d047e4f",
       "size": [
         132,
         163
@@ -309,11 +476,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "649b0d5b986fff1e8da15541009aa0afb6b1b7fa6e4de160af100a349b10c2bf",
+        "editable_source": "game/assets/art/rx3/actors/alpha_broker.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/jack": {
       "path": "actors/jack.png",
-      "sha256": "c54143ea5d3ffa683ca2b44a021de1baed70e8aea1c09fb0381b849393967a8f",
+      "render_key": "jack",
+      "sha256": "7d8230b140569496a06d76e6ab1fec6eb62c9d071a603b5a4eb9dc0be2421836",
       "size": [
         132,
         163
@@ -322,11 +497,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "547f17b44021cb3b39487b4181a495deabaaa9180608cd94471da812ac23fe70",
+        "editable_source": "game/assets/art/rx3/actors/jack.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/viktor": {
       "path": "actors/viktor.png",
-      "sha256": "ed07416020dc7f667eb6fb7bc529d5c7e7e76ae2047cae205c67fcd6c5a8da22",
+      "render_key": "viktor",
+      "sha256": "79582447962673100e1c391d29bd4adaa546dc2a992e359fc27427946d15e6fb",
       "size": [
         132,
         163
@@ -335,11 +518,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "78bbd605685b5be77d9ccffa6203322591aa8f90aa361478a7fd5dac97b89a27",
+        "editable_source": "game/assets/art/rx3/actors/viktor.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/sora": {
       "path": "actors/sora.png",
-      "sha256": "c488034442f61cc43a2bc5c899f3da048aa00767c09695f7f84ae9d1cedb7c8e",
+      "render_key": "sora",
+      "sha256": "c3afaf88eb4e0af629550131f900254f94e4978a77c216b5cdc6b35d1268a8cf",
       "size": [
         132,
         163
@@ -348,11 +539,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "eefb4e8ca4604fbecf27e690bd7d4e14d02268d8c53cb35f3b6333d721319892",
+        "editable_source": "game/assets/art/rx3/actors/sora.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/tan": {
       "path": "actors/tan.png",
-      "sha256": "9383d6b8cc0e6bec45eb55ad725ad11f2aa0ec6eff19407575d3facf4bbf1da8",
+      "render_key": "tan",
+      "sha256": "c193ed09f1eec436c2f8fdb2aae6acba353e63992ededaa737ce5ba808e3085f",
       "size": [
         132,
         163
@@ -361,11 +560,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "ae4ae22dbd244ec659d1c5a6afd1cf87ab72e4174b8571a614afa36b623f89c5",
+        "editable_source": "game/assets/art/rx3/actors/tan.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "actors/alexei": {
       "path": "actors/alexei.png",
-      "sha256": "d45b4872449eb1a852e378bac66213688ca7d01c90837c3f8bab0730587a6051",
+      "render_key": "alexei",
+      "sha256": "3b6c60cdc83c9daa725735fe1555eeab7e27be09da6be98842bd5007422996fd",
       "size": [
         132,
         163
@@ -374,11 +581,19 @@
         0.5,
         1.0
       ],
-      "role": "visitor portrait"
+      "role": "visitor portrait",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "bac42c47a535f402e9f66f550d35063b6fc76607129418c6aae386737ee7e98d",
+        "editable_source": "game/assets/art/rx3/actors/alexei.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/portable_radio": {
       "path": "items/portable_radio.png",
-      "sha256": "aedc2f130845bba57c26ed5d06b297da4670bdc07a6963a4638677b1562b540f",
+      "render_key": "portable_radio",
+      "sha256": "28613feb329938665918cdf1a19247cbb763ba0d5e20cb454656237d9501eacb",
       "size": [
         122,
         86
@@ -387,11 +602,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "d154005f4ba46a275a2ba7379438532def0a02d699c2b3cfb112fd1038e02baf",
+        "editable_source": "game/assets/art/rx3/items/portable_radio.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/radio_r003": {
       "path": "items/radio_r003.png",
-      "sha256": "712b6e8bf93da238f5d649590d114059d575268a0ab5b7807386d73546b97da8",
+      "render_key": "radio_r003",
+      "sha256": "60960f65d06e8e7a293c737e6059d2ed4cb35069a152e82376c043ec781a9738",
       "size": [
         122,
         86
@@ -400,7 +623,14 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "6212754406185f505a179a7eabdf2f02b587bcac97c32a8bafab6060cd08585d",
+        "editable_source": "game/assets/art/rx3/items/radio_r003.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/portable_radio_back": {
       "path": "items/portable_radio_back.png",
@@ -413,11 +643,18 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "render_key": "portable_radio_back",
+      "production": {
+        "kind": "rx3_archived",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing legacy art, no live RX3.1 rear tool route"
+      }
     },
     "items/fictional_watch_p2": {
       "path": "items/fictional_watch_p2.png",
-      "sha256": "22b6a02bbc513dfbb7d95308b7756d744848d858528354be25919b17c69f0807",
+      "render_key": "fictional_watch_p2",
+      "sha256": "89738ada7ec03ab24ca05f27092c7306cec7e0b0e4bb9d17062bc14c01c2e04b",
       "size": [
         122,
         86
@@ -426,11 +663,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "eb331cd116f242f1fdcf78166a7bc0c564af8dc78bd88abf2caaff110f3e658d",
+        "editable_source": "game/assets/art/rx3/items/fictional_watch_p2.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/fictional_watch_p2_back": {
       "path": "items/fictional_watch_p2_back.png",
-      "sha256": "2b9f26afe303c63cd57d64c9f5aef2a9fb0533f838351125deb2e4bdcf0b8f06",
+      "render_key": "fictional_watch_p2_back",
+      "sha256": "647ad7143a5ae7897987da5f2dd8619c07c723c6515052545426c1885dd235f6",
       "size": [
         122,
         86
@@ -439,11 +684,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "42c126d5dcd406d340747b60aaf5f4446245a8ded2bef2a0aa600d8ecc1fe490",
+        "editable_source": "game/assets/art/rx3/items/fictional_watch_p2_back.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_01_field_radio": {
       "path": "items/utility_01_field_radio.png",
-      "sha256": "b16a4d2b62ccdc92e1aae454a8574766402b429c848e35bcde6276574cfb2337",
+      "render_key": "utility_01_field_radio",
+      "sha256": "bfa7613c8a41e59b7d3d3daba6c41bf63e1f43d4742972ca8496b248890d59d3",
       "size": [
         122,
         86
@@ -452,11 +705,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "fce544783e6a7f5e6f32ba27fd232b2318befae95bf7695c3e4822998d21fc93",
+        "editable_source": "game/assets/art/rx3/items/utility_01_field_radio.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_10_control_module": {
       "path": "items/utility_10_control_module.png",
-      "sha256": "c526a9e769305c7ced27f53ce90ff1cfd9bdd0ca8f9c60665f0742e43ab9dd65",
+      "render_key": "utility_10_control_module",
+      "sha256": "ad4c5aa915724753989ca03e99f60b1c28d4b42ad8011a87adb7053362e9b312",
       "size": [
         122,
         86
@@ -465,11 +726,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "b940ea60805e20f72111f8f396bfe25873806548675f36bb01d28eb4f4a1e206",
+        "editable_source": "game/assets/art/rx3/items/utility_10_control_module.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/abstract_module_a": {
       "path": "items/abstract_module_a.png",
-      "sha256": "68617a89b7d036d8b4837886b424fae6687e18d11af09a3e8631cabe78132b7a",
+      "render_key": "abstract_module_a",
+      "sha256": "19fc8714c28b84af5265c93cee75739dfa4d67e489bb28698b8cbbc7b632ae74",
       "size": [
         122,
         86
@@ -478,11 +747,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "f2be0880d187a90ed0bd6c1ce4fefd32a3e421276f0f154c5a794655c5052ea6",
+        "editable_source": "game/assets/art/rx3/items/abstract_module_a.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/abstract_module_b": {
       "path": "items/abstract_module_b.png",
-      "sha256": "9ea770964b02a84737ede48dbb621a29de3a7115c032524121540cfce1cda8df",
+      "render_key": "abstract_module_b",
+      "sha256": "13415a01c9dfc338caa6762fddb827e53b5c0ccb9a3d219b940b427f6fc621df",
       "size": [
         122,
         86
@@ -491,11 +768,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "3c53c96c50db84d308a009fc68ab349fe5ce54329096fd6f1154d783f39d76e6",
+        "editable_source": "game/assets/art/rx3/items/abstract_module_b.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/canned_food": {
       "path": "items/canned_food.png",
-      "sha256": "555118b78017d78f0b2064b262408eefc3918fcaa944bd82a38a07d4a4f102c6",
+      "render_key": "canned_food",
+      "sha256": "fe6c06ae65ea7ee690a6e8937ba7a31cb4518f152d0c7a9428de34071d41b73a",
       "size": [
         122,
         86
@@ -504,11 +789,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "caf6798d9004f7a6406f9c20f61c261f3b6da88e7b6bc2a70f646e77f45c7992",
+        "editable_source": "game/assets/art/rx3/items/canned_food.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/watch": {
       "path": "items/watch.png",
-      "sha256": "16dd604f3682865a3a9d4600a5b32d83971d259459405f22ebc00a6b009353be",
+      "render_key": "watch",
+      "sha256": "0e728db2873301c803485122fceedfcaac6ae59639e57da213b984fbfb393b4b",
       "size": [
         122,
         86
@@ -517,11 +810,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "1c36f7a97abc6f46f5301dbf95e1c3ff2557935d7d0390fb58c1693ac87d134a",
+        "editable_source": "game/assets/art/rx3/items/watch.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/rad1": {
       "path": "items/rad1.png",
-      "sha256": "fce3093686d53a159370f8aa22a874ac6032ea0e4e1cf7bf38899c6573dba2e4",
+      "render_key": "rad1",
+      "sha256": "9b3eaa3a2709c19bad255dec4ba8765b954a25cdccb3f14f51d8a234ed2829fd",
       "size": [
         122,
         86
@@ -530,11 +831,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "189cae26d2362af93525c648aa554f59c3d23a7bab6fb1860e57efcc5a8d60ea",
+        "editable_source": "game/assets/art/rx3/items/rad1.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/demo_tool": {
       "path": "items/demo_tool.png",
-      "sha256": "3efbaa4d2fd8ff3afd3bdd8509b22cb5ee1d621406b42ec64de1d07df7058f9f",
+      "render_key": "demo_tool",
+      "sha256": "9dfaaf4514ae56c8947d6b6c06b6aa6bbbd987725f6b5eb8063dacf83037918c",
       "size": [
         122,
         86
@@ -543,11 +852,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "c84a5e67296b2b12148a46ff5fe47c0e9c37d2943b04d80bc30fcf2e2df1f7bf",
+        "editable_source": "game/assets/art/rx3/items/demo_tool.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/demo_electronics": {
       "path": "items/demo_electronics.png",
-      "sha256": "e03c796286aacf0d61474d6d7b7e0f4b4781157ca3922fa88b58e5b9998e19d6",
+      "render_key": "demo_electronics",
+      "sha256": "1d3ca86d298cdc99e62e5c0b09bba7bc70cacbd4564970ddfebbd6d96dbb8505",
       "size": [
         122,
         86
@@ -556,11 +873,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "0db5731f9b92e76fc9b12afd8cc21cd5b81917c52c6cb8495d6e72fce3173244",
+        "editable_source": "game/assets/art/rx3/items/demo_electronics.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/fictional_gear": {
       "path": "items/fictional_gear.png",
-      "sha256": "7855f7db3c536e8319f69b1b9ff39729ade3b395ebcaab03929a152e93ed9230",
+      "render_key": "fictional_gear",
+      "sha256": "3f8002a65a9242e3d26388f8e5d42d028d0a2223e91efc182642369a48a40b60",
       "size": [
         122,
         86
@@ -569,11 +894,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "a711f5a4659b630566c613369b9e82dae3bfe2eac414a1edfa09b9aadfa23034",
+        "editable_source": "game/assets/art/rx3/items/fictional_gear.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/demo_service_10": {
       "path": "items/demo_service_10.png",
-      "sha256": "852bf035c474d3afa1fd2461c43ba4c9c825d3a22db56454c4bfe289055d7b1f",
+      "render_key": "demo_service_10",
+      "sha256": "cdc0b20ef02b2210fc1dee7c5f88c08a4fb66fdb588091cf69ecd72ffb50abdf",
       "size": [
         122,
         86
@@ -582,11 +915,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "559728f0e27dfa5b8ae0aa0bb8f226961dc5d27dd72454e9df3f906816f0f784",
+        "editable_source": "game/assets/art/rx3/items/demo_service_10.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/demo_service_5": {
       "path": "items/demo_service_5.png",
-      "sha256": "20507eb9bc7cb4ad76054634f5b428fcf08a09d3554c7d3093f189f629547ad5",
+      "render_key": "demo_service_5",
+      "sha256": "7a7876e40d182278f54aed92eeb8f4d96f3e105c830b7820a63083f04d736105",
       "size": [
         122,
         86
@@ -595,11 +936,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "7a1f04f3962fb2d666551a1964cf494c70a6f5085a27ece36a2692c8b681a3f0",
+        "editable_source": "game/assets/art/rx3/items/demo_service_5.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/f3_module_a": {
       "path": "items/f3_module_a.png",
-      "sha256": "1741200b6c5d70ab8219d67ed96d94c34a331b845e9511f5baa06b18752e7153",
+      "render_key": "f3_module_a",
+      "sha256": "481cc75c9c654b95de500846e346c1d12e4065620887ac055d6f4a9430aa060b",
       "size": [
         122,
         86
@@ -608,11 +957,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "8adf2e4cb08ecc5e77dd9eb48ba3fd327ec95fea508f914480f67220e25b1acd",
+        "editable_source": "game/assets/art/rx3/items/f3_module_a.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/battery": {
       "path": "items/battery.png",
-      "sha256": "ccf4dcb07537b9c0c2c66f03cb64d89f5dc5fbe0511e099462e7032f4db3e972",
+      "render_key": "battery",
+      "sha256": "79c8a2207a9d719aef3417acf5fa46ec3c640c6dae7f6e45947edaa86ef895e2",
       "size": [
         122,
         86
@@ -621,11 +978,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "35b760e6d2cca62bcf9e00c40de126a57a04c5b62b8ea51e4fbca05c3e158c59",
+        "editable_source": "game/assets/art/rx3/items/battery.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/demo_hygiene": {
       "path": "items/demo_hygiene.png",
-      "sha256": "7c90d53d8cc5a581830c839f7217eda17ca173a0494f42b64a5b0588639272bd",
+      "render_key": "demo_hygiene",
+      "sha256": "8e4ea38e773ee62c438b331704340ca9bb6c07b773ccb6dbe2c56113df3f7898",
       "size": [
         122,
         86
@@ -634,11 +999,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "c7f3ca4f83c8bebd8c8ca6d62fe895ad7c617683143110bb2010e1fcd51a7085",
+        "editable_source": "game/assets/art/rx3/items/demo_hygiene.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_01_sardines": {
       "path": "items/food_01_sardines.png",
-      "sha256": "f72c745696f3019ee393c363ac7ff1a5f96c3d95fda3b95680c1e3e590114b72",
+      "render_key": "food_01_sardines",
+      "sha256": "ec1daf60e186f2bf74596784172b5425781512d196bf63948ab4e80bf4d65316",
       "size": [
         122,
         86
@@ -647,11 +1020,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "d573e5682f7a6c39f9ba4f3b9d81aad0b16b0c3e89fccc05295b4e4bb770bdb6",
+        "editable_source": "game/assets/art/rx3/items/food_01_sardines.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_02_canned_meat": {
       "path": "items/food_02_canned_meat.png",
-      "sha256": "f5d70e11cb1c756ad2d026d4732db87c0bc8b20e74d3c603a298551269186db3",
+      "render_key": "food_02_canned_meat",
+      "sha256": "1ee749fff9ed2ec8bc97745990c84e71b165378e87af821b86ed643824e6b80e",
       "size": [
         122,
         86
@@ -660,11 +1041,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "275fe1e13cd457de8e7c127e6eb36621b81d5bf1f27b517d17e6e4609e3cf5a8",
+        "editable_source": "game/assets/art/rx3/items/food_02_canned_meat.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_03_hardtack": {
       "path": "items/food_03_hardtack.png",
-      "sha256": "de1b2c1987054226ca8df164d59762cc472f9429fbfc3413da0d2b17effc3666",
+      "render_key": "food_03_hardtack",
+      "sha256": "ccdce0b0d3d1fd89355aa1b68941c761bedc6683faca64502098cf122929775d",
       "size": [
         122,
         86
@@ -673,11 +1062,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "674ffd277108c301710b861cb45210eb06142e7be98c5127fc47f879f7e30221",
+        "editable_source": "game/assets/art/rx3/items/food_03_hardtack.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_04_canned_beans": {
       "path": "items/food_04_canned_beans.png",
-      "sha256": "75848449340f7baae4ee7a48b8f1550ffb5524704e8e785014f535d7f617ada0",
+      "render_key": "food_04_canned_beans",
+      "sha256": "6f48f4b92333e8817a7784e745f3b547ee4421f8e6a951ce5ebebb3d2074ea7e",
       "size": [
         122,
         86
@@ -686,11 +1083,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "ba81fffdb4637a9f6065419a2073b19a1a3d2c0cf23fc82ae1e3a99c9d321aaf",
+        "editable_source": "game/assets/art/rx3/items/food_04_canned_beans.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_05_oats": {
       "path": "items/food_05_oats.png",
-      "sha256": "0f67d22031660b97d26595b3d01aa3fcd855b6cbe25998e073b38d4526650e4a",
+      "render_key": "food_05_oats",
+      "sha256": "beadbb279e80c24146ffefa445e87da8052955188dcfae44561f966c88372f4d",
       "size": [
         122,
         86
@@ -699,11 +1104,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "75546dd1d590bc6a5e519b444dd14828c0df8b78f7888a14fcad0a95302b4cff",
+        "editable_source": "game/assets/art/rx3/items/food_05_oats.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_06_pasta": {
       "path": "items/food_06_pasta.png",
-      "sha256": "1fe3ea42af837443d78ec003c410192eedf5b4f526293adaf4cc297fa1505604",
+      "render_key": "food_06_pasta",
+      "sha256": "95f097d6112101f4031d36fdb3dc9a569dab22238120374c11cb01f89929ac1e",
       "size": [
         122,
         86
@@ -712,11 +1125,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "ba9140789222ad02869dd32132f125ca6a46dd7c4d1285b793aebbca56521546",
+        "editable_source": "game/assets/art/rx3/items/food_06_pasta.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_07_instant_soup": {
       "path": "items/food_07_instant_soup.png",
-      "sha256": "a879d51f9fba052c37080f4f6884fdc2a23f6a205f3ecb6317ecea24a948e8a7",
+      "render_key": "food_07_instant_soup",
+      "sha256": "543e31475d92c3598033a6fdffe7a9510c28716bff5fa3e9fd414d373e22a14e",
       "size": [
         122,
         86
@@ -725,11 +1146,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "34e3b787356768ad5d7b8f6ddf5365fb351094c03ad76db87003c68f32392061",
+        "editable_source": "game/assets/art/rx3/items/food_07_instant_soup.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_08_pickled_vegetables": {
       "path": "items/food_08_pickled_vegetables.png",
-      "sha256": "d5161bc7ed184d7fbf08cc47ab99abd9888297cac7df5fe482653b90f54da85b",
+      "render_key": "food_08_pickled_vegetables",
+      "sha256": "858d65d595d274a328102b98a0f3eec50c872ff579ebb208c572fbe0eccbfe70",
       "size": [
         122,
         86
@@ -738,11 +1167,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "920b39a497cce9e7b8820d353dcbc2663180503384f759b75acdc97d9bce4473",
+        "editable_source": "game/assets/art/rx3/items/food_08_pickled_vegetables.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_09_milk_powder": {
       "path": "items/food_09_milk_powder.png",
-      "sha256": "b4e53f47e50cecb50db2a2441ddb3ea81e9631c3c98809cffebef67bfb47801b",
+      "render_key": "food_09_milk_powder",
+      "sha256": "5cf0460de91dd1aa3006a4d9f9baa63a50b62cbb3d616980cac177df71f1fb52",
       "size": [
         122,
         86
@@ -751,11 +1188,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "b756af0682f8899e32782b244f0cdcf93f3fe2b1070832593be3efc7b5264424",
+        "editable_source": "game/assets/art/rx3/items/food_09_milk_powder.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/food_10_instant_coffee": {
       "path": "items/food_10_instant_coffee.png",
-      "sha256": "e982cd3ec282e5d175b376db71ee3dc1b8cbc33592d36686c5a4e58cfa9af7a2",
+      "render_key": "food_10_instant_coffee",
+      "sha256": "8c74ce7be3d524edd00b899cac6f1ddb62172ef6f8cb269218a0a4d08b73c907",
       "size": [
         122,
         86
@@ -764,11 +1209,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "fd7dfb38369d0ebe647b469bb07cd29424d7eeaf6446c9ad49134150dcb7a590",
+        "editable_source": "game/assets/art/rx3/items/food_10_instant_coffee.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_01_field_bandage": {
       "path": "items/medical_01_field_bandage.png",
-      "sha256": "ba5e327a2041d1c4c556074bc2bf2f705431c16d3e85f98a73ad5dfe1dbae56e",
+      "render_key": "medical_01_field_bandage",
+      "sha256": "3017d00de207ea4514b35ccf7f8262e8061e5be4ec875f5c876434c2eaf0da9b",
       "size": [
         122,
         86
@@ -777,11 +1230,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "d19d687cb3db0f27e0c531bd2ac197ceca9ee0a29b941d6bf8e5167a116a2068",
+        "editable_source": "game/assets/art/rx3/items/medical_01_field_bandage.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_02_first_aid_kit": {
       "path": "items/medical_02_first_aid_kit.png",
-      "sha256": "45ab32ac4dd21969fff930bd9ce99a1e996bbfdd2ebf3687b87901034520f162",
+      "render_key": "medical_02_first_aid_kit",
+      "sha256": "85c5c0600735dbd58bb468676a54e6207a75737f1fe14228cfce588051c8d2a4",
       "size": [
         122,
         86
@@ -790,11 +1251,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "c1237e23c4cb55832a0c7f8270f226cac34141c9af0bfbeaddb7a233adfcec8b",
+        "editable_source": "game/assets/art/rx3/items/medical_02_first_aid_kit.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_03_painkillers": {
       "path": "items/medical_03_painkillers.png",
-      "sha256": "fa4f76cbfc5fb38db33b34d03a178dd8c0d15e5c91581db5484c8ee1b4535414",
+      "render_key": "medical_03_painkillers",
+      "sha256": "edc3d81c14c2befd0b62bf29e6546387a734f1325ae6993543cbfefb3aec0c66",
       "size": [
         122,
         86
@@ -803,11 +1272,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "1321e16724d0a6bc895a65db76b3a8f34e5c5468d022906b9687f0660d3ccdf6",
+        "editable_source": "game/assets/art/rx3/items/medical_03_painkillers.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_04_antiseptic": {
       "path": "items/medical_04_antiseptic.png",
-      "sha256": "9e5799c250eb7a169fb8a1bce7399be4539e04780dcc9c2e3fc4d1e86fd9ddd3",
+      "render_key": "medical_04_antiseptic",
+      "sha256": "18f7c41624a15844312f9bea70f7842cdc6e6c85bc86bdc109033d9750b617bd",
       "size": [
         122,
         86
@@ -816,11 +1293,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "d9f9a1946940ee20383eb6cad47d5ccaa3b5e1a779f1afd754398974e91d443d",
+        "editable_source": "game/assets/art/rx3/items/medical_04_antiseptic.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_05_syringe_kit": {
       "path": "items/medical_05_syringe_kit.png",
-      "sha256": "ac53b0abc377c25564ccbcba0a792bf3fecae3df436844a4db1c5b616a416004",
+      "render_key": "medical_05_syringe_kit",
+      "sha256": "f823557767ad215b55e75d0ce0196f2e2c1cbe5ca33a782c152ec8d90b18f503",
       "size": [
         122,
         86
@@ -829,11 +1314,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "b590fd04fefb200dff2ee6065262132ba3aa9886a5d8478a7d2a3877a7c9d292",
+        "editable_source": "game/assets/art/rx3/items/medical_05_syringe_kit.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_06_soap": {
       "path": "items/medical_06_soap.png",
-      "sha256": "1d8dd5f2e5a2a3bcf30a3c079f5faabfe8fd7e0f9c9148ae79b5dec4839183ca",
+      "render_key": "medical_06_soap",
+      "sha256": "5a9b3692af5f18478c2797ded475098df456d280755e3f6b91b30547c8d105d0",
       "size": [
         122,
         86
@@ -842,11 +1335,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "084118019912a382295758d21dd385e8746380bbd2d73db320fd7cb686d3a0fd",
+        "editable_source": "game/assets/art/rx3/items/medical_06_soap.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_07_matches": {
       "path": "items/medical_07_matches.png",
-      "sha256": "cba4370cb9f3fc3b46db599f2471afe3d81d1575fb01016bac991cf6b1083bbb",
+      "render_key": "medical_07_matches",
+      "sha256": "607ccccc200fde75d79399a625a9dc84dcdfb9700f2aea2cd2473ea953618f31",
       "size": [
         122,
         86
@@ -855,11 +1356,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "79322c98c3425d24a1a7de2d10e70bffc9f236e4f8f6a4094f8e2a2ab27dac9d",
+        "editable_source": "game/assets/art/rx3/items/medical_07_matches.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_08_candles": {
       "path": "items/medical_08_candles.png",
-      "sha256": "de1b2c1987054226ca8df164d59762cc472f9429fbfc3413da0d2b17effc3666",
+      "render_key": "medical_08_candles",
+      "sha256": "7801b60650da749082497116261fb0ffe06c6261ff7d5546b59213b6d336fb00",
       "size": [
         122,
         86
@@ -868,11 +1377,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "45336ced27375c4b5f45c27b85a9e370f99275b0c7f90983d84b00eeb70cd8ed",
+        "editable_source": "game/assets/art/rx3/items/medical_08_candles.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_09_tooth_powder": {
       "path": "items/medical_09_tooth_powder.png",
-      "sha256": "f72c745696f3019ee393c363ac7ff1a5f96c3d95fda3b95680c1e3e590114b72",
+      "render_key": "medical_09_tooth_powder",
+      "sha256": "83610933b127fa28f9c0ef191d2d233ca13a8be2769757952586ca62dc33a160",
       "size": [
         122,
         86
@@ -881,11 +1398,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "16b245b88b340c2aecebca3d17c367852aa6ce90c14d0732c8c8ef83600e8e95",
+        "editable_source": "game/assets/art/rx3/items/medical_09_tooth_powder.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/medical_10_water_tablets": {
       "path": "items/medical_10_water_tablets.png",
-      "sha256": "462732a78bef49c9081f29591d1e51b1a28c9211931681a659991447c2bf66aa",
+      "render_key": "medical_10_water_tablets",
+      "sha256": "a1bd2faf0b7b9f25e42d1ce736ad01cb4eaeddf43b7e2201904c8844b97d658b",
       "size": [
         122,
         86
@@ -894,11 +1419,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "ba91f98500ccb7ae0eb39e2d160ce45449d17ca927069344898e5bb06ddc9614",
+        "editable_source": "game/assets/art/rx3/items/medical_10_water_tablets.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_02_flashlight": {
       "path": "items/utility_02_flashlight.png",
-      "sha256": "3a148060225f7426fca59f0d394b18fe05b1921e912dc37ed31ed289bc7da29c",
+      "render_key": "utility_02_flashlight",
+      "sha256": "c74b16f83044940825913154a2c324d2c253b4fd4c009a7117f85ef26b19b2c7",
       "size": [
         122,
         86
@@ -907,11 +1440,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "26e73f1aebdfcea3bdda30619750109f5faffc8e4773e0a6bd3b8056a030ea81",
+        "editable_source": "game/assets/art/rx3/items/utility_02_flashlight.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_03_aa_batteries": {
       "path": "items/utility_03_aa_batteries.png",
-      "sha256": "a9684696d9dbdcff5bbe75dda6765b3ee4a179817db4d9608fa477546521034a",
+      "render_key": "utility_03_aa_batteries",
+      "sha256": "6fd27e489e9e0bde693803880359d36b2a3b04e99177b59c196b5decf36fc7d1",
       "size": [
         122,
         86
@@ -920,11 +1461,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "3ee4bd4e33a33a1dd3136f9244cb8d29e5b0cbb729e73bcfb95adca0ed8b7080",
+        "editable_source": "game/assets/art/rx3/items/utility_03_aa_batteries.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_04_power_bank": {
       "path": "items/utility_04_power_bank.png",
-      "sha256": "81078e9c2d033040761a6880e9e661114386e2ba0fba9abe4e6cdb735be822f3",
+      "render_key": "utility_04_power_bank",
+      "sha256": "b12185dbd74a00f28d65e8f80a554ae5ac00fe434f5dcde7133d681fd72702f8",
       "size": [
         122,
         86
@@ -933,11 +1482,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "e30c1df51dad194c6eb565532822d85152da1ef1d9846ca595b200bb39ae0fc3",
+        "editable_source": "game/assets/art/rx3/items/utility_04_power_bank.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_05_wrench": {
       "path": "items/utility_05_wrench.png",
-      "sha256": "3efbaa4d2fd8ff3afd3bdd8509b22cb5ee1d621406b42ec64de1d07df7058f9f",
+      "render_key": "utility_05_wrench",
+      "sha256": "8c6e14204308679ee2e06c74736a430dac1037541cf178aee091777bcccbbdc9",
       "size": [
         122,
         86
@@ -946,11 +1503,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "f0b7443e09fe1bd82ac2038eabb5839855a0149ba89bcbe23ffcd314cbed7078",
+        "editable_source": "game/assets/art/rx3/items/utility_05_wrench.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_06_pliers": {
       "path": "items/utility_06_pliers.png",
-      "sha256": "b2289aaa1bab8dcc4321c32fa3c900479e92ffe11a08e8bc424a01750d36915b",
+      "render_key": "utility_06_pliers",
+      "sha256": "98b3ba7977bb6e1bf5c75a6882c1393f622a80c3342871d1b442ab92f33d4379",
       "size": [
         122,
         86
@@ -959,11 +1524,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "5e732f1ddffd106bd4d401efbc98128d2921f084db7365f3600843ace0f321d5",
+        "editable_source": "game/assets/art/rx3/items/utility_06_pliers.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_07_electrical_tape": {
       "path": "items/utility_07_electrical_tape.png",
-      "sha256": "b9bee2daabfab6b8216bd470f1bc04dab6438a9f925e886bdf7eb0cc015ee214",
+      "render_key": "utility_07_electrical_tape",
+      "sha256": "7bf308df5620bac791fafa967090e20bf7dc56ce90b6767dc00ddcdf27798cb7",
       "size": [
         122,
         86
@@ -972,11 +1545,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "9c05c10790ab81fb5d3dc9dd27ee495a5558328b810067671e8ae5780e01d80c",
+        "editable_source": "game/assets/art/rx3/items/utility_07_electrical_tape.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_08_multimeter": {
       "path": "items/utility_08_multimeter.png",
-      "sha256": "e03c796286aacf0d61474d6d7b7e0f4b4781157ca3922fa88b58e5b9998e19d6",
+      "render_key": "utility_08_multimeter",
+      "sha256": "140cc857cb7af3de39bf779419691d0423a1fbbbfd67c4f1bf41469727bf9637",
       "size": [
         122,
         86
@@ -985,11 +1566,19 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "92de77b1ef14b915146b4ea0488820ddaaff16575c39b0d14c6469c7f3fde369",
+        "editable_source": "game/assets/art/rx3/items/utility_08_multimeter.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "items/utility_09_recorder": {
       "path": "items/utility_09_recorder.png",
-      "sha256": "ee45c6b2ee41d8e6565197ad0bc75264c30afd345e75ae63396cbc65e372d743",
+      "render_key": "utility_09_recorder",
+      "sha256": "410ca8af3cb3fb99907c778b0cc503c7875f708d1a68689de870408c06e6ae1e",
       "size": [
         122,
         86
@@ -998,59 +1587,98 @@
         0.5,
         0.5
       ],
-      "role": "public model art"
+      "role": "public model art",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "05a5dae007349a0a2c03b065a45cd19db244fb9293d436b9c3c3406312e9b331",
+        "editable_source": "game/assets/art/rx3/items/utility_09_recorder.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "lens": {
       "path": "lens.png",
-      "sha256": "1a33d1c749a53d41601610e232ab9a8c4dccb16ff84493a142ee5bbdc361614b",
+      "render_key": "lens",
+      "sha256": "2e69a2f02407f8871087f9a2d2facde63765dd609e89b3b2e4a9d29bdbae07f4",
       "size": [
-        65,
-        58
+        122,
+        86
       ],
       "pivot": [
         0.5,
         0.5
       ],
-      "role": "inspection tool"
+      "role": "inspection tool",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "bb70edf8378aa5887556bcc2251ac893ded4e9f87e0979c0d53a343ed9e813a9",
+        "editable_source": "game/assets/art/rx3/lens.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "guide": {
       "path": "guide.png",
-      "sha256": "de6578cae3e815ab77c6404284effbd652ccbca9fa0a5b70604ca6775ddc72f7",
+      "render_key": "guide",
+      "sha256": "f6a7e80973d81a49c1106e24c243a4d24031aa5ac915d51b7c91d0b05cbd20c8",
       "size": [
-        70,
-        54
+        122,
+        86
       ],
       "pivot": [
         0.5,
         0.5
       ],
-      "role": "open reference"
+      "role": "open reference",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "e329efcc181b8e6b28475ec39de386c52278e1fbfba9a1ada30d5edac6e8bb31",
+        "editable_source": "game/assets/art/rx3/guide.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "paper_slip": {
       "path": "paper_slip.png",
-      "sha256": "2d56acb84e4b15a54bf7ed3912784086c60f25a1d9c3cad1761b05274eb00028",
+      "render_key": "paper_slip",
+      "sha256": "10631c8e56bc3983cbdb23f9b36d9004fe533d1f2b0b503c1eaf7f6960b7c77a",
       "size": [
-        71,
-        88
+        122,
+        86
       ],
       "pivot": [
         0.5,
         0.5
       ],
-      "role": "unlettered receipt"
+      "role": "unlettered receipt",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "a285e02edd12a43c371210f4b14773ab349cd5123eae2cc2b6c15360d03cd378",
+        "editable_source": "game/assets/art/rx3/paper_slip.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "phone": {
       "path": "phone.png",
-      "sha256": "d847e5dfe69472b8a3abf68ba27badd52b14a6627d7a55bc9968faa677030b70",
+      "render_key": "phone",
+      "sha256": "1dc62bb4d0b9ff2dcbc6ff3bf0befb37ff16c6bfac1edb9a5845552bd31f8025",
       "size": [
-        70,
-        48
+        122,
+        86
       ],
       "pivot": [
         0.5,
         0.5
       ],
-      "role": "contact terminal"
+      "role": "contact terminal",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "63aa1f667ea28457c12a7899f3ccf824384569d5d9ee4c2471b08027e4644c4c",
+        "editable_source": "game/assets/art/rx3/phone.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     },
     "stock_cell": {
       "path": "stock_cell.png",
@@ -1063,7 +1691,13 @@
         0.5,
         0.5
       ],
-      "role": "grid cell"
+      "role": "grid cell",
+      "render_key": "stock_cell",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "tray_cell": {
       "path": "tray_cell.png",
@@ -1076,7 +1710,13 @@
         0.5,
         0.5
       ],
-      "role": "grid cell"
+      "role": "grid cell",
+      "render_key": "tray_cell",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/metal_base": {
       "path": "surfaces/metal_base.png",
@@ -1089,7 +1729,13 @@
         0.5,
         0.5
       ],
-      "role": "observation and guide base"
+      "role": "observation and guide base",
+      "render_key": "metal_base",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/metal_wear_1": {
       "path": "surfaces/metal_wear_1.png",
@@ -1102,7 +1748,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "metal_wear_1",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/metal_wear_2": {
       "path": "surfaces/metal_wear_2.png",
@@ -1115,7 +1767,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "metal_wear_2",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/metal_wear_3": {
       "path": "surfaces/metal_wear_3.png",
@@ -1128,7 +1786,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "metal_wear_3",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/metal_wear_4": {
       "path": "surfaces/metal_wear_4.png",
@@ -1141,7 +1805,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "metal_wear_4",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/plastic_base": {
       "path": "surfaces/plastic_base.png",
@@ -1154,7 +1824,13 @@
         0.5,
         0.5
       ],
-      "role": "observation and guide base"
+      "role": "observation and guide base",
+      "render_key": "plastic_base",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/plastic_wear_1": {
       "path": "surfaces/plastic_wear_1.png",
@@ -1167,7 +1843,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "plastic_wear_1",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/plastic_wear_2": {
       "path": "surfaces/plastic_wear_2.png",
@@ -1180,7 +1862,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "plastic_wear_2",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/plastic_wear_3": {
       "path": "surfaces/plastic_wear_3.png",
@@ -1193,7 +1881,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "plastic_wear_3",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/plastic_wear_4": {
       "path": "surfaces/plastic_wear_4.png",
@@ -1206,7 +1900,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "plastic_wear_4",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/paper_base": {
       "path": "surfaces/paper_base.png",
@@ -1219,7 +1919,13 @@
         0.5,
         0.5
       ],
-      "role": "observation and guide base"
+      "role": "observation and guide base",
+      "render_key": "paper_base",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/paper_wear_1": {
       "path": "surfaces/paper_wear_1.png",
@@ -1232,7 +1938,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "paper_wear_1",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/paper_wear_2": {
       "path": "surfaces/paper_wear_2.png",
@@ -1245,7 +1957,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "paper_wear_2",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/paper_wear_3": {
       "path": "surfaces/paper_wear_3.png",
@@ -1258,7 +1976,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "paper_wear_3",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/paper_wear_4": {
       "path": "surfaces/paper_wear_4.png",
@@ -1271,7 +1995,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "paper_wear_4",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/fabric_base": {
       "path": "surfaces/fabric_base.png",
@@ -1284,7 +2014,13 @@
         0.5,
         0.5
       ],
-      "role": "observation and guide base"
+      "role": "observation and guide base",
+      "render_key": "fabric_base",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/fabric_wear_1": {
       "path": "surfaces/fabric_wear_1.png",
@@ -1297,7 +2033,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "fabric_wear_1",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/fabric_wear_2": {
       "path": "surfaces/fabric_wear_2.png",
@@ -1310,7 +2052,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "fabric_wear_2",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/fabric_wear_3": {
       "path": "surfaces/fabric_wear_3.png",
@@ -1323,7 +2071,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "fabric_wear_3",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/fabric_wear_4": {
       "path": "surfaces/fabric_wear_4.png",
@@ -1336,7 +2090,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "fabric_wear_4",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/glass_base": {
       "path": "surfaces/glass_base.png",
@@ -1349,7 +2109,13 @@
         0.5,
         0.5
       ],
-      "role": "observation and guide base"
+      "role": "observation and guide base",
+      "render_key": "glass_base",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/glass_wear_1": {
       "path": "surfaces/glass_wear_1.png",
@@ -1362,7 +2128,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "glass_wear_1",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/glass_wear_2": {
       "path": "surfaces/glass_wear_2.png",
@@ -1375,7 +2147,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "glass_wear_2",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/glass_wear_3": {
       "path": "surfaces/glass_wear_3.png",
@@ -1388,7 +2166,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "glass_wear_3",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/glass_wear_4": {
       "path": "surfaces/glass_wear_4.png",
@@ -1401,7 +2185,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "glass_wear_4",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/neutral_base": {
       "path": "surfaces/neutral_base.png",
@@ -1414,7 +2204,13 @@
         0.5,
         0.5
       ],
-      "role": "observation and guide base"
+      "role": "observation and guide base",
+      "render_key": "neutral_base",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/neutral_wear_1": {
       "path": "surfaces/neutral_wear_1.png",
@@ -1427,7 +2223,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "neutral_wear_1",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/neutral_wear_2": {
       "path": "surfaces/neutral_wear_2.png",
@@ -1440,7 +2242,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "neutral_wear_2",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/neutral_wear_3": {
       "path": "surfaces/neutral_wear_3.png",
@@ -1453,7 +2261,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "neutral_wear_3",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/neutral_wear_4": {
       "path": "surfaces/neutral_wear_4.png",
@@ -1466,7 +2280,13 @@
         0.5,
         0.5
       ],
-      "role": "deterministic observed marks and comparison"
+      "role": "deterministic observed marks and comparison",
+      "render_key": "neutral_wear_4",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/parallel_base": {
       "path": "surfaces/parallel_base.png",
@@ -1479,7 +2299,13 @@
         0.5,
         0.5
       ],
-      "role": "observation and guide base"
+      "role": "observation and guide base",
+      "render_key": "parallel_base",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
     },
     "surfaces/cross_base": {
       "path": "surfaces/cross_base.png",
@@ -1492,7 +2318,76 @@
         0.5,
         0.5
       ],
-      "role": "observation and guide base"
+      "role": "observation and guide base",
+      "render_key": "cross_base",
+      "production": {
+        "kind": "procedural",
+        "editable_source": "game/tools/paint_rx3_pixel_art.py",
+        "origin": "Existing original EXIT NOT INCLUDED coordinate art"
+      }
+    },
+    "intro_ledger": {
+      "path": "intro_ledger.png",
+      "render_key": "intro_ledger",
+      "sha256": "55597ab3e287ea5218b3fbf84aba9f5a34283b23a71e164f5d368354c885035b",
+      "size": [
+        640,
+        360
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "full canvas scene plate",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "162bfc4789ca823d1cc18918b2d686d7a8ed49d9c8bdc50067ffe9cc283e5e6d",
+        "editable_source": "game/assets/art/rx3/intro_ledger.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
+    },
+    "items/f3_receiver_v1": {
+      "path": "items/f3_receiver_v1.png",
+      "render_key": "f3_receiver_v1",
+      "sha256": "e069423c63b15d230085ca456a45c71ed04b640fc8de1e8da0916666198b44a9",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model appearance",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "029574f1d91ac5e3bd656c8a5f050c7e2274417d3a0104ddd04c0195d95074f8",
+        "editable_source": "game/assets/art/rx3/items/f3_receiver_v1.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
+    },
+    "items/f3_module_b": {
+      "path": "items/f3_module_b.png",
+      "render_key": "f3_module_b",
+      "sha256": "49dfaec96396d9049106d47816cc79e487f165dfd423005669e55a9d3e84a6a9",
+      "size": [
+        122,
+        86
+      ],
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "public model appearance",
+      "production": {
+        "kind": "rx31_individually_generated_and_prepared",
+        "origin": "Original image generation for EXIT NOT INCLUDED. No imported artwork or reference image.",
+        "raw_source_sha256": "05b234ccdc119ef9d61184504cf4fdfbf8d704a313393404c6ef0cfb4cc98302",
+        "editable_source": "game/assets/art/rx3/items/f3_module_b.png",
+        "layers": "flattened indexed raster; no separate editable layer file"
+      }
     }
   }
 }

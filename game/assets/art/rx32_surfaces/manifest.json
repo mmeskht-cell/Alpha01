@@ -1,0 +1,404 @@
+{
+  "assets": {
+    "metal_base": {
+      "path": "metal_base.png",
+      "render_key": "metal_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "96999a45c1255d6815391339ed9950dd6d5899d64d041eebf78e1c0a89c81a7b",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "material"
+    },
+    "metal_wear_1": {
+      "path": "metal_wear_1.png",
+      "render_key": "metal_wear_1",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "036fc40baca63e845736b1a7be8c41cf56da7aa09bde37dd5189aad66f165add",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "metal_wear_2": {
+      "path": "metal_wear_2.png",
+      "render_key": "metal_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "4b26c7d5f47f9cfb4173f9b3fc1dacba21f7bd2c17ee6072714ca725dabe4d5d",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "metal_wear_3": {
+      "path": "metal_wear_3.png",
+      "render_key": "metal_wear_3",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "eac5202d068b8bf87a6a3d4ded3e1dec8f6505e71cf68d73bc31bd1e09928209",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "metal_wear_4": {
+      "path": "metal_wear_4.png",
+      "render_key": "metal_wear_4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "c4c89f64259e5c84617406b266f9cdbc6130970f31cd6c555991d662e079dc3e",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "plastic_base": {
+      "path": "plastic_base.png",
+      "render_key": "plastic_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "094ddc2a32f93e89f3404bd247ce34297f4139d0a9d9058f7026b57cc7f457b1",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "material"
+    },
+    "plastic_wear_1": {
+      "path": "plastic_wear_1.png",
+      "render_key": "plastic_wear_1",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "1316eeb511f969493bd592b1194cc8d9f178e71dbf5adfb5a40f4142d9b0fbbb",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "plastic_wear_2": {
+      "path": "plastic_wear_2.png",
+      "render_key": "plastic_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "9341f7077603d66c34ecce5ac98a4227c47b6f47d98e22208368cf04565a3e69",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "plastic_wear_3": {
+      "path": "plastic_wear_3.png",
+      "render_key": "plastic_wear_3",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "c5936e2c550605a2eed3188521697de97c957629ee5e83acd66982ec225a33e8",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "plastic_wear_4": {
+      "path": "plastic_wear_4.png",
+      "render_key": "plastic_wear_4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "74182a46b78e0f3135442302fdbe32a2abe2feca3c9661c7235cf2355ae32c43",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "paper_base": {
+      "path": "paper_base.png",
+      "render_key": "paper_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "2ced976736ab3e46398debde92738c323ebc29cd0f25973b09f7e8bc18f92de3",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "material"
+    },
+    "paper_wear_1": {
+      "path": "paper_wear_1.png",
+      "render_key": "paper_wear_1",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "396af4917e280a4cca447bea9823382e9007b1ddd7d2524aa99539d967920e7b",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "paper_wear_2": {
+      "path": "paper_wear_2.png",
+      "render_key": "paper_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "f779ab52c50c15b815cb6d4ca825a6cf337dad1b2d7ed2655ac160f7687fca1b",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "paper_wear_3": {
+      "path": "paper_wear_3.png",
+      "render_key": "paper_wear_3",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "b4b0f174ab01baf85a8b6e16da12a881d00a14d15f206f0ac1a601be1de10eea",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "paper_wear_4": {
+      "path": "paper_wear_4.png",
+      "render_key": "paper_wear_4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "f4d64cdf308b39977e32695367ce9532ea17604aa78dd72604c94e5ec8fb64dc",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "fabric_base": {
+      "path": "fabric_base.png",
+      "render_key": "fabric_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "e847924b7d06d29547d825724df5fbe20b4487f3b0084e9126abb3fe7c6d8fac",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "material"
+    },
+    "fabric_wear_1": {
+      "path": "fabric_wear_1.png",
+      "render_key": "fabric_wear_1",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "7b35e9d11cb0a9b0ca488f4d52bec3420730a6baade16ae82a6d2dd370bd374f",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "fabric_wear_2": {
+      "path": "fabric_wear_2.png",
+      "render_key": "fabric_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "0c3f1485ee92294b13be915e6f57998926c4f7d086b59bfac34d399ccc32b23e",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "fabric_wear_3": {
+      "path": "fabric_wear_3.png",
+      "render_key": "fabric_wear_3",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "bf5706d65010aa0f2f6bdcb4e872ba6a0f6034b311314abe5366a846756aee96",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "fabric_wear_4": {
+      "path": "fabric_wear_4.png",
+      "render_key": "fabric_wear_4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "96c43dc635d681db50683f021cfe057cee8ccd6605fff8542dffd95e882d3ce8",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "glass_base": {
+      "path": "glass_base.png",
+      "render_key": "glass_base",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "7e07f445ca3f6ddf118396689dc95659df935c8fda66b513e5d10798052624be",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "material"
+    },
+    "glass_wear_1": {
+      "path": "glass_wear_1.png",
+      "render_key": "glass_wear_1",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "8278d6ac58d36d70e308355bf47d83a7a06fa7c6b95a9dc0fdaa0467d8c976e4",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "glass_wear_2": {
+      "path": "glass_wear_2.png",
+      "render_key": "glass_wear_2",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "f4faa9346ef165ed4f9d340e807652a402cd25f6fe7e5d0e5466e36b040edd04",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "glass_wear_3": {
+      "path": "glass_wear_3.png",
+      "render_key": "glass_wear_3",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "c1c53d37848415f20ecd227c0aec9525fd7898d6f260c629b2ee5035b7a14a63",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    },
+    "glass_wear_4": {
+      "path": "glass_wear_4.png",
+      "render_key": "glass_wear_4",
+      "size": [
+        96,
+        96
+      ],
+      "pivot": [
+        48,
+        48
+      ],
+      "sha256": "eb49f5b6be3a6be26d2f3df96299db76dfa31dc73a3822b36285a8f9c67e7afb",
+      "source": "game/tools/paint_rx32_surface_plates.py",
+      "rights": "Original project artwork",
+      "kind": "wear"
+    }
+  }
+}
