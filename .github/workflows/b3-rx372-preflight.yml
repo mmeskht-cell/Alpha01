@@ -1,0 +1,94 @@
+name: RX372 bounded parse and representative route diagnostics
+on:
+  push:
+    branches: ['diagnostics/b3-rx372-preflight-20261203']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/rx372-public-fixture
+      - name: Parse all six new scripts before any native matrix
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          for script in b3_rx37_card_price_test b3_rx371_deck_authority_test b3_rx372_card_dialogue_test b3_rx37_card_price_window b3_rx371_deck_window b3_rx372_card_dialogue_window; do
+            rc=0
+            timeout 60s "$ZT_ENGINE" --headless --path game --check-only --script "res://tests/$script.gd" 2>&1 | tee "evidence/parse-$script.log" || rc=$?
+            if [ "$rc" -ne 0 ] || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:' "evidence/parse-$script.log"; then failed=1; fi
+          done
+          exit "$failed"
+      - name: Execute all three new authority checks
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          probe() {
+            local label="$1" marker="$2" script="$3" rc=0
+            timeout 300s "$ZT_ENGINE" --headless --path game --script "res://tests/$script.gd" -- "$GITHUB_WORKSPACE/evidence/$label.json" "$GITHUB_SHA" 2>&1 | tee "evidence/$label.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! test -s "evidence/$label.json" || ! grep -Eq "$marker" "evidence/$label.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "evidence/$label.log"; then failed=1; fi
+          }
+          probe rx37 '^B3_RX37_CARD_PRICE: [1-9][0-9]* checks, 0 failures' b3_rx37_card_price_test
+          probe rx371 '^B3_RX371_DECK_AUTHORITY: [1-9][0-9]* checks, 0 failures' b3_rx371_deck_authority_test
+          probe rx372 '^B3_RX372_CARD_DIALOGUE: [1-9][0-9]* checks, 0 failures' b3_rx372_card_dialogue_test
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rx372-preflight-authority
+          path: evidence/
+          retention-days: 3
+  representative-native:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - resolution: 720
+            locale: ko
+            scale: 100
+          - resolution: 1080
+            locale: en
+            scale: 150
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/rx372-public-fixture
+      - name: Representative legacy and default product paths
+        shell: bash
+        env:
+          RES: ${{ matrix.resolution }}
+          LANG_CODE: ${{ matrix.locale }}
+          SCALE: ${{ matrix.scale }}
+        run: |
+          set -uo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          failed=0
+          probe() {
+            local label="$1" marker="$2" script="$3" rc=0
+            local dest="$GITHUB_WORKSPACE/evidence/$label"
+            mkdir -p "$dest"
+            timeout 600s xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script "res://tests/$script.gd" -- "$dest" "$RES" "$LANG_CODE" "$SCALE" "$GITHUB_SHA" 2>&1 | tee "$dest/window.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then failed=1; fi
+          }
+          probe rx37 '^B3_RX37_CARD_PRICE_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx37_card_price_window
+          probe rx371 '^B3_RX371_DECK_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx371_deck_window
+          probe rx372 '^B3_RX372_CARD_DIALOGUE_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx372_card_dialogue_window
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: rx372-representative-${{ matrix.resolution }}-${{ matrix.locale }}-${{ matrix.scale }}
+          path: evidence/
+          retention-days: 3

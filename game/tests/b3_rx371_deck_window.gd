@@ -51,7 +51,7 @@ func _touch(id: String) -> bool:
 	for down: bool in [true,false]:
 		var event := InputEventScreenTouch.new()
 		event.index = 0
-		event.position = at
+		event.position = root.get_screen_transform()*at
 		event.pressed = down
 		Input.parse_input_event(event)
 	await frames()
@@ -78,8 +78,8 @@ func _guide_to_deck(size: Vector2i) -> bool:
 		and not plate.get_global_rect().intersects(observed.get_global_rect()),"216px observation and independent 192px print"): return false
 	var before_drag: Dictionary = host.session.snapshot()
 	await capture("rx371_book_and_observation",size)
-	if not await drag_with_result(_control("rx371_surface_exterior"),_control("rx_specimen"),false)
-		or not check(host.session.snapshot()==before_drag,"the actual item is a wrong drop target for a private card"):
+	if (not await drag_with_result(_control("rx371_surface_exterior"),_control("rx_specimen"),false)
+		or not check(host.session.snapshot()==before_drag,"the actual item is a wrong drop target for a private card")):
 		return false
 	if not await rx_press("rx371_turn_grade"): return false
 	var reference := _control("rx371_surface_exterior")

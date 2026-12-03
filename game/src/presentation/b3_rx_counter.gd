@@ -1639,8 +1639,8 @@ func _draw_card_price() -> void:
 	var terms: Dictionary = _view.card_price
 	var currency := str(terms.currency)
 	_label(_offer,"rx37_base",_copy("%s · %d %s · %d일차","%s · %d %s · D%d")%[
-		_card_word(str(terms.source)),terms.base,currency,terms.day],15)
-	_label(_offer,"rx37_current",_copy("현재가  %d %s","Current  %d %s")%[terms.amount,currency],24,true).visible = not exchange_busy()
+		_card_word(str(terms.source)),terms.base,currency,terms.day],14)
+	_label(_offer,"rx37_current",_copy("현재가  %d %s","Current  %d %s")%[terms.amount,currency],20,true).visible = not exchange_busy()
 	if exchange_busy():
 		_label(_offer,"rx371_listening",_copy("손님과 이야기하는 중","Speaking with the customer"),15,true)
 	elif _guide_deck_active() and _view.has("exchange"):
@@ -1654,7 +1654,7 @@ func _draw_card_price() -> void:
 		if last.has("value"): reason += " · "+_card_value(str(last.slot),str(last.value))
 		var caption := "%s · %s · %s"%[_card_word(str(last.response)),reason,change]
 		if last.response=="withdrawn": caption = "%s · %s"%[_card_word("withdrawn"),change]
-		_label(_offer,"rx37_price_change",caption,15,true)
+		_label(_offer,"rx37_price_change",caption,14,true)
 	if _view.card_statement_limit:
 		var limit := _copy("발언 한도에 도달했습니다.","Statement limit reached.")
 		if not _guide_deck_active(): limit = _copy("이 방문의 발언 한도에 도달했습니다.","This visit's statement limit has been reached.")

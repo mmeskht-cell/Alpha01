@@ -65,7 +65,7 @@ func _touch_card_category(id: String) -> bool:
 	for down: bool in [true,false]:
 		var event := InputEventScreenTouch.new()
 		event.index = 0
-		event.position = at
+		event.position = root.get_screen_transform()*at
 		event.pressed = down
 		Input.parse_input_event(event)
 	await frames()
@@ -100,7 +100,7 @@ func _card_route(resolution: Vector2i,location: String,sha: String) -> bool:
 		and host.session.snapshot()==open,"browsing the printed specimens never changes data"):
 		return false
 	await capture("rx37_appraisal_guide",resolution)
-	if not await _touch_card_category("rx37_category_exterior") or not visible_action("rx_judge_exterior_moderate"): return false
+	if not check(await _touch_card_category("rx37_category_exterior") and visible_action("rx_judge_exterior_moderate"),"touch opens exterior choices at native resolution"): return false
 	_control("rx_judge_exterior_moderate").grab_focus()
 	await counter_key(KEY_ENTER)
 	if not check(host.session.snapshot()==open and visible_action("rx_place_judgment_exterior"),

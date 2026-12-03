@@ -129,8 +129,8 @@ func _speech_and_replay() -> void:
 		and _hypothesis(shop,"exterior","severe"),"CP03 independently observed wear and function"): return
 	var a: Dictionary = shop.alpha_view().appraisal
 	var inspected: Dictionary = a.cards.filter(func(row: Dictionary)->bool:return row.slot=="function_detail")[0]
-	var signal := str(inspected.value)
-	var function_rate := 10 if signal=="serviceable" else -25
+	var observed_function := str(inspected.value)
+	var function_rate := 10 if observed_function=="serviceable" else -25
 	var start: Dictionary = shop.snapshot()
 	var alternative := Play.fresh(source)
 	if not _check(alternative!=null and alternative.restore(start),"CP03 alternate order same opening state"): return
@@ -145,12 +145,12 @@ func _speech_and_replay() -> void:
 		and _price(shop).last.delta==int(_price(shop).amount)-before_function,"CP03 function and exterior are independent")
 	_check(_speak(alternative,"fact","function_detail") and _speak(alternative,"hypothesis","exterior")
 		and _price(shop).amount==_price(alternative).amount,"CP03 same final elements in different orders")
-	var wrong := "inoperable" if signal=="serviceable" else "serviceable"
+	var wrong := "inoperable" if observed_function=="serviceable" else "serviceable"
 	var current := int(_price(shop).amount)
 	_check(_hypothesis(shop,"function_detail",wrong) and _price(shop).amount==current,
 		"CP04 private correction preserves the existing public price")
 	_check(_speak(shop,"hypothesis","function_detail","correct") and _price(shop).last.response=="rebutted"
-		and _price(shop).last.value==signal and _price(shop).amount==CardPrice.amount(base,-25),
+		and _price(shop).last.value==observed_function and _price(shop).amount==CardPrice.amount(base,-25),
 		"CP05 correction is disputed by the disclosed reading and replaces the old price contribution")
 	_check(_speak(shop,"hypothesis","exterior","withdraw") and _price(shop).amount==base
 		and shop.alpha_view().appraisal.public_statements.size()==4,"CP04 withdrawal reverses price and retains history")
