@@ -3,6 +3,7 @@ render_mode unshaded;
 
 uniform sampler2D panes : filter_nearest, repeat_disable;
 uniform bool workshop = false;
+uniform bool separate_counter = false;
 uniform float light_step = 0.0;
 uniform int effect = 0;
 uniform vec4 figure_a;
@@ -37,5 +38,9 @@ void fragment() {
 	} else if (effect > 0) {
 		change = -max(figure(p, figure_a), max(figure(p, figure_b), figure(p, figure_c))) * 10.0;
 	}
-	COLOR = vec4(mix(source, mottled + vec3(change / 255.0), glass), COLOR.a);
+	// The front projection alone owns these source rows. Its edge uses
+	// the same pixel grid and corner so coverage joins during the whole tilt.
+	float corner = max(0.0, min((14.0 - min(p.x, 639.0 - p.x)) * 0.8, 12.0));
+	float alpha = separate_counter ? COLOR.a * (1.0 - step(235.0 + corner, p.y)) : COLOR.a;
+	COLOR = vec4(mix(source, mottled + vec3(change / 255.0), glass), alpha);
 }

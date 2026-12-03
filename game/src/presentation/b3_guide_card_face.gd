@@ -129,3 +129,40 @@ static func stamp_color(card: Dictionary) -> Color:
 		"fact": return Color("#63755b")
 		"record": return Color("#627477")
 		_: return Color("#9a6c3e")
+
+static func rule(parent: Control, ink: Color, rect: Rect2) -> void:
+	var line := ColorRect.new()
+	line.color = ink
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(line)
+	line.position = rect.position
+	line.size = rect.size
+
+static func form_plate(parent: Control, card: Dictionary, area: Rect2) -> void:
+	var slot := str(card.slot)
+	var color := stamp_color(card)
+	if card.kind=="fact":
+		rule(parent,color.darkened(0.14),area)
+	elif slot=="exterior":
+		rule(parent,Color("#aa9174"),area)
+		rule(parent,color,Rect2(area.position.x,area.end.y-5,area.size.x,3))
+	elif slot=="identity":
+		rule(parent,Color("#b9ae91"),area)
+		for y in range(int(area.position.y+7),int(area.end.y)-4,8):
+			rule(parent,Color("#aaa085"),Rect2(area.position.x+4,y,area.size.x-8,1))
+	elif slot=="material":
+		rule(parent,Color("#9a9c85"),area)
+	else:
+		rule(parent,Color("#b4a37d"),area)
+		rule(parent,color,Rect2(area.end.x-5,area.position.y,3,area.size.y))
+	specimen(parent,card,area.grow(-4))
+
+static func print_block(parent: Control, line: String, points: int, start: Vector2, width: float) -> Label:
+	var label := caption(parent,line,points,Rect2(start,Vector2(width,1)),true)
+	label.size.y = print_height(label,line,points,width)
+	return label
+
+static func print_height(control: Control, line: String, points: int, width: float) -> float:
+	var flags := TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE
+	var font := control.get_theme_font("font","Label")
+	return ceilf(font.get_multiline_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,width,points,-1,flags).y)+4.0

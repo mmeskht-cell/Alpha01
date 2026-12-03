@@ -45,7 +45,9 @@ func _rebuild_stage() -> void:
 	if not is_instance_valid(_counter_room):
 		return
 	var phase := "" if _intro or _blocked or session==null else str(session.alpha_view().phase)
-	if phase != "CUSTOMER_ACTIVE":
+	if not _rx_mounted:
+		var actor_on_stage := phase in ["CUSTOMER_ENTER","CUSTOMER_ACTIVE","CUSTOMER_EXIT"]
+		_counter_room.sync_portrait_visibility(actor_on_stage and is_instance_valid(standing_actor) and standing_actor.visible)
 		_counter_room.look(false, true, Callable())
 	_counter_room.present(phase, phase.is_empty() or drawer not in ["", "stock"],
 		reduce_motion, phase == "EVENING_WORK" or drawer == "stock", phase == "CUSTOMER_ACTIVE")
@@ -86,6 +88,9 @@ func _counter(v: Dictionary) -> void:
 		rx_counter.model_requested.connect(_rx_open_model)
 		rx_counter.gaze_requested.connect(_look_at_counter)
 	_rx_mounted = true
+	if is_instance_valid(_counter_room):
+		# The parent has just resolved phase and legacy overhead visibility.
+		_counter_room.sync_portrait_visibility(is_instance_valid(standing_actor) and standing_actor.visible)
 	rx_counter.show()
 	var model := _rx_view(v)
 	rx_counter.bind(model)

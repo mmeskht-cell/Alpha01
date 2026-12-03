@@ -42,9 +42,13 @@ static func frame(model: String,side: String,target: String,texture: Texture2D) 
 	inset.filter_clip = true
 	return {"texture":inset,"placement":entry[1]}
 
-static func mount(sample: TextureRect,context: Dictionary) -> void:
+static func mount(sample: TextureRect,context: Dictionary,inside_lens: bool=false) -> void:
 	if context.is_empty(): return
-	var destination: Rect2i = context.placement
+	var destination := Rect2(context.placement)
+	if inside_lens:
+		# Keep the same public sprite reference within the circular glass.
+		var ratio := 52.0/destination.size.x
+		destination = Rect2(Vector2(22,14),destination.size*ratio)
 	var edge := TextureRect.new()
 	edge.name = "rx_observed_context"
 	edge.texture = context.texture

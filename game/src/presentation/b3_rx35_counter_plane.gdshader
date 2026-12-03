@@ -2,12 +2,13 @@ shader_type canvas_item;
 render_mode unshaded;
 
 uniform float gaze : hint_range(0.0, 1.0) = 0.0;
+uniform float rise = 0.0;
 uniform bool mat_visible = false;
 
 void fragment() {
 	vec2 p = floor(UV * vec2(640.0, 360.0));
 	// Both views project the same authored counter edge and wood pixels.
-	float back_edge = mix(235.0, 57.0, gaze);
+	float back_edge = 235.0 - rise;
 	float wood_end = mix(316.0, 344.0, gaze);
 	float source_y = p.y < wood_end
 		? mix(235.0, 316.0, (p.y - back_edge) / (wood_end - back_edge))

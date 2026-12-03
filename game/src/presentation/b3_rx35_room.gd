@@ -18,6 +18,8 @@ var _portrait: TextureRect
 var _counter: TextureRect
 var _workspace: TextureRect
 var _portrait_home := Vector2.ZERO
+var _portrait_requested := false
+var _rear_home := Vector2.ZERO
 var _move_article: Callable
 var _plane: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
@@ -47,12 +49,12 @@ func mount_room(rear: TextureRect, portrait: TextureRect, counter: TextureRect, 
 		return
 	if rear != _rear:
 		_rear = rear
-		_portrait = portrait
+		_rear_home = rear.position
 		_counter = counter
-		if is_instance_valid(portrait):
-			_portrait_home = portrait.position
 		rear.texture = WORK if evening else FRONT
-		rear.material = _pane_material(evening)
+		var rear_material := _pane_material(evening)
+		rear_material.set_shader_parameter("separate_counter", not evening)
+		rear.material = rear_material
 		_plane = null
 		counter.visible = not evening
 		if not evening:
@@ -60,7 +62,15 @@ func mount_room(rear: TextureRect, portrait: TextureRect, counter: TextureRect, 
 			_plane = ShaderMaterial.new()
 			_plane.shader = COUNTER
 			counter.material = _plane
+	if portrait != _portrait:
+		_portrait = portrait
+		_portrait_requested = is_instance_valid(portrait) and portrait.visible
+		if _portrait_requested: _portrait_home = portrait.position
 	_apply_gaze(gaze)
+
+func sync_portrait_visibility(wanted: bool) -> void:
+	_portrait_requested = wanted
+	_apply_portrait(-2.0*roundf(LOOK_TRAVEL*0.5*gaze))
 
 func mount_workspace(workspace: TextureRect) -> void:
 	_workspace = workspace
@@ -112,15 +122,26 @@ func look(down: bool, reduced: bool, move_article: Callable) -> void:
 
 func _apply_gaze(value: float) -> void:
 	gaze = value
+	# The original back edge is at source row 235. The counter shader and
+	# cropped rear meet at that same row after this exact pixel displacement.
+	var rise := roundf(LOOK_TRAVEL*0.5*value) if is_instance_valid(_plane) else 0.0
 	if is_instance_valid(_rear):
-		_rear.position.y = -roundf(LOOK_TRAVEL * value) if is_instance_valid(_plane) else 0.0
-	if is_instance_valid(_portrait):
-		_portrait.position = _portrait_home - Vector2(0.0, roundf(LOOK_TRAVEL * value))
+		_rear.position = _rear_home-Vector2(0.0,2.0*rise)
+	_apply_portrait(-2.0*rise)
 	if is_instance_valid(_plane):
-		_plane.set_shader_parameter("gaze", value)
+		_plane.set_shader_parameter("rise",rise)
+		_plane.set_shader_parameter("gaze",value)
 	if _move_article.is_valid():
 		_move_article.call(value)
 	_paint_window()
+
+func _apply_portrait(offset: float) -> void:
+	if not is_instance_valid(_portrait): return
+	_portrait.position = _portrait_home+Vector2(0,offset)
+	_portrait.visible = _portrait_requested and gaze<0.97
+	var tint := _portrait.self_modulate
+	tint.a = 1.0-smoothstep(0.62,0.97,gaze)
+	_portrait.self_modulate = tint
 
 func _process(delta: float) -> void:
 	if _covered or _reduced or not get_window().has_focus():

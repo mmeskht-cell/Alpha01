@@ -126,11 +126,16 @@ func _extract_witness(size: Vector2i) -> bool:
 
 func _pile_keys() -> Array[String]:
 	var keys: Array[String] = []
-	var pile := _control("rx373_document_stack")
+	var pile := _control("rx373_document_stack") as Stack
 	if pile:
-		for node in pile.get_children():
-			if node.has_meta("card_kind"): keys.append(str(node.get_meta("card_key")))
+		for id: String in pile.get("_order"):
+			var page := pile.get_node_or_null("FanLeaves/"+id) as Button
+			if page: keys.append(str(page.get_meta("card_key")))
 	return keys
+
+func _raised() -> Button:
+	var pile := _control("rx373_document_stack") as Stack
+	return pile.raised_document() if pile else null
 
 func _read_documents(size: Vector2i) -> bool:
 	var initial: Dictionary = host.session.snapshot()
@@ -161,16 +166,19 @@ func _read_documents(size: Vector2i) -> bool:
 	var exterior := _control(EXTERIOR)
 	var neighbor := _control(IDENTITY)
 	if not check(exterior!=null and neighbor!=null,"F03 two independent native tab targets"): return false
-	var neighbors := [exterior.get_global_rect(),neighbor.get_global_rect()]
+	var home := exterior.get_transform()
+	var neighbor_home := neighbor.get_transform()
 	await _pointer(Vector2(480,625))
-	await create_timer(0.20).timeout
+	await create_timer(0.34).timeout
 	await capture("rx373_04_counter_pile",size)
-	if not await _pointer(_point(exterior)): return false
+	var exposed := _document_point(exterior)
+	if not check(exposed.is_finite(),"F03 real exposed point on the rotated exterior document"): return false
+	if not await _pointer(exposed): return false
 	await create_timer(0.19).timeout
-	var leaf := _control("rx373_open_document")
-	if not check(leaf!=null and leaf.get_meta("card_key")==exterior.get_meta("card_key")
-		and leaf.get_index()>neighbor.get_index() and neighbor.get_global_rect()==neighbors[1] and exterior.get_global_rect()==neighbors[0],
-		"F03 hovered leaf advances while its tab and neighbor stay put"): return false
+	var leaf := _raised()
+	if not check(leaf==exterior and leaf.get_transform()!=home and leaf.get_index()>neighbor.get_index()
+		and neighbor.get_transform()==neighbor_home,
+		"F03 the original hovered paper advances and the neighbor stays put"): return false
 	if not _detail_fits(): return false
 	var article := _control("rx_specimen")
 	var price := _control("rx37_current")
@@ -180,29 +188,34 @@ func _read_documents(size: Vector2i) -> bool:
 		if not check(protected_control!=null and not leaf.get_global_rect().intersects(protected_control.get_global_rect()),
 			"F04 document clears article, dialogue, price and transaction controls"): return false
 	await capture("rx373_05_pointer_detail",size)
-	if not await _pointer(_point(_control("rx373_document_face"))): return false
+	if not await _pointer(_point(leaf)): return false
 	await create_timer(0.20).timeout
-	if not check(is_instance_valid(leaf) and _control("rx373_open_document")==leaf,"F03 crossing from tab to exposed sheet does not flicker"): return false
-	if not await _pointer(_point(neighbor)): return false
-	await create_timer(0.19).timeout
-	if not check(not is_instance_valid(leaf) and _control("rx373_open_document").get_meta("card_key")==neighbor.get_meta("card_key"),
-		"F03 exactly one temporary sheet and a different exposed tab can take over"): return false
+	if not check(_raised()==leaf,"F03 crossing from the old position to the sheet does not flicker"): return false
 	await _pointer(Vector2(480,625))
-	await create_timer(0.20).timeout
-	if not check(_control("rx373_open_document")==null,"F03 a departed pointer restores the pile"): return false
+	await create_timer(0.35).timeout
+	if not check(_raised()==null and exterior.get_transform().is_equal_approx(home),
+		"F03 pointer exit returns the same paper to its exact transform"): return false
+	var neighbor_point := _document_point(neighbor)
+	if not check(neighbor_point.is_finite(),"F03 the neighboring exposed paper has its own hit area"): return false
+	if not await _pointer(neighbor_point): return false
+	await create_timer(0.19).timeout
+	if not check(_raised()==neighbor and exterior.get_transform().is_equal_approx(home),
+		"F03 exactly one physical paper opens at a time"): return false
+	await _pointer(Vector2(480,625))
+	await create_timer(0.35).timeout
 	exterior.grab_focus()
 	await create_timer(0.18).timeout
-	if not check(_control("rx373_open_document").get_meta("card_key")==exterior.get_meta("card_key"),
+	if not check(_raised().get_meta("card_key")==exterior.get_meta("card_key"),
 		"F08 keyboard focus reveals the same exact document"): return false
 	await capture("rx373_06_focus_detail",size)
 	if not await _touch(FACT): return false
 	await create_timer(0.18).timeout
-	var fact_leaf := _control("rx373_open_document")
+	var fact_leaf := _raised()
 	if not check(fact_leaf!=null and fact_leaf.get_meta("card_key")=="fact/wear_detail/surface_observed"
 		and host.session.snapshot()==initial,"F08 tapping a distinct fact reads exact evidence and only picks it up"): return false
 	await capture("rx373_07_touch_detail",size)
 	await counter_key(KEY_ESCAPE)
-	if not check(_control("rx373_open_document")==null and host.session.snapshot()==initial,
+	if not check(_raised()==null and host.session.snapshot()==initial,
 		"F07 reading, focus, touch, locale, gaze and cancel change no authority"): return false
 	if not await _touch(EXTERIOR): return false
 	_control(IDENTITY).grab_focus()
@@ -214,9 +227,13 @@ func _read_documents(size: Vector2i) -> bool:
 
 func _detail_fits() -> bool:
 	var label_ids := ["rx373_document_kind","rx373_document_title","rx373_document_detail"]
-	return _layout(label_ids,[]) and check(
-		_control("rx373_open_document").get_global_rect()==_control("rx373_document_face").get_global_rect(),
-		"F04 visible leaf and active hit area share the same transform")
+	var leaf := _raised()
+	if not check(leaf!=null,"F04 has a raised document"): return false
+	var paper := leaf.get_node("Paper") as Control
+	return _layout(label_ids,[]) and check(leaf.get_global_rect().is_equal_approx(paper.get_global_rect())
+		and leaf.is_ancestor_of(_control("rx373_document_detail"))
+		and leaf.get_global_rect().encloses(_control("rx373_document_detail").get_global_rect()),
+		"F04 paper face, complete detail and input use the same live transform")
 
 func _detail_rejects_hidden() -> bool:
 	var counter: Control = host.rx_counter
@@ -267,22 +284,21 @@ func _dense_pile() -> bool:
 	pile.mount(states,pile.size,roundi(host.reading_scale*0.16),true,"Appraisal folder",
 		func(_id: String)->void: pass,Callable(),Callable(),Callable())
 	var okay := true
-	var bounds: Array[Rect2] = []
+	for id: String in pile.get("_order"):
+		var document := pile.get_node("FanLeaves/"+id) as Control
+		okay = check(_folio_point(document).is_finite(),"F08 every overlapped resting document has an exclusive hit point "+id) and okay
 	for i in 18:
-		var tab := pile.get_node("dense_%d"%i) as Control
-		if i==0: tab.grab_focus()
+		var document := pile.get_node("FanLeaves/dense_%d"%i) as Control
+		if i==0: document.grab_focus()
 		else: await counter_key(KEY_TAB)
-		var face := pile.get_node_or_null("rx373_open_document") as Control
-		var area := tab.get_global_rect()
-		okay = check(pile.get_global_rect().encloses(area) and root.gui_get_focus_owner()==tab
-			and face!=null and face.get_meta("card_key")=="dense/%d"%i,
-			"F08 dense exposed tab %d is focusable within the original folder"%i) and okay
-		for earlier: Rect2 in bounds:
-			okay = check(not earlier.intersects(area),"F08 no colliding or unreachable dense hit strips") and okay
-		bounds.append(area)
+		var face := pile.raised_document()
+		okay = check(pile.get_global_rect().encloses(document.get_global_rect()) and root.gui_get_focus_owner()==document
+			and face==document and face.get_meta("card_key")=="dense/%d"%i,
+			"F08 each dense paper is its own focusable raised face %d"%i) and okay
 		if face:
 			var printed := face.find_child("rx373_document_detail",true,false) as Label
 			okay = _typeset(printed,printed.text,printed.size) and okay
+			okay = check(face.get_global_rect().encloses(printed.get_global_rect()),"F04 full long detail lies inside the paper") and okay
 	root.remove_child(pile)
 	pile.queue_free()
 	await frames()

@@ -47,7 +47,8 @@ func _open_deck_counter(location: String,preferences: Dictionary) -> bool:
 func _touch(id: String) -> bool:
 	var control := _control(id)
 	if not check(control!=null and control.is_visible_in_tree(),"real tap source "+id): return false
-	var at := control.get_global_transform_with_canvas()*(control.size*0.5)
+	var at := _document_point(control)
+	if not check(at.is_finite(),"exposed physical touch point "+id): return false
 	for down: bool in [true,false]:
 		var event := InputEventScreenTouch.new()
 		event.index = 0
@@ -254,3 +255,42 @@ func _present_with_keyboard(id: String) -> bool:
 	await counter_key(KEY_ENTER)
 	await frames()
 	return true
+
+# Rotated leaves overlap by design. Find a point that belongs to the actual
+# top paper for touch and use the raised face for the inherited native drag.
+func _document_point(control: Control) -> Vector2:
+	var transform := control.get_global_transform_with_canvas()
+	if not str(control.name).begins_with("rx371_deck_"):
+		return transform*(control.size*0.5)
+	return _folio_point(control)
+
+func _folio_point(control: Control) -> Vector2:
+	var transform := control.get_global_transform_with_canvas()
+	var siblings := control.get_parent().get_children()
+	for y in range(9,int(control.size.y)-10,8):
+		for x in range(10,int(control.size.x)-10,8):
+			var candidate := transform*Vector2(x,y)
+			var owned := true
+			for n in range(control.get_index()+1,siblings.size()):
+				var top := siblings[n] as Control
+				if top and top.is_visible_in_tree() and Rect2(Vector2.ZERO,top.size).has_point(
+						top.get_global_transform_with_canvas().affine_inverse()*candidate):
+					owned = false
+					break
+			if owned: return candidate
+	return Vector2.INF
+
+func rx_press(id: String) -> bool:
+	if id.begins_with("rx371_deck_"):
+		var paper := _control(id)
+		if paper:
+			paper.grab_focus()
+			await create_timer(0.17).timeout
+	return await super.rx_press(id)
+
+func drag_with_result(source: Control,target: Control,expected: bool) -> bool:
+	for node: Control in [source,target]:
+		if is_instance_valid(node) and str(node.name).begins_with("rx371_deck_"):
+			node.grab_focus()
+			await create_timer(0.17).timeout
+	return await super.drag_with_result(source,target,expected)

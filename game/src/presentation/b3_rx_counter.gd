@@ -396,7 +396,8 @@ func _draw() -> void:
 	for layer: Control in [_lens_nav,_plates,_evidence]:
 		layer.visible = working
 	_book_backing.visible = detail_open and not card_spread
-	_observation_backing.visible = working and not detail_open and _view.observations.get(_slot,{}).get("texture")!=null
+	_observation_backing.visible = working and not guide_deck and not detail_open and _view.observations.get(_slot,{}).get("texture")!=null
+	_occupy(_plates, Layout.GUIDE_OBSERVATION if guide_deck and working else Layout.LENS_PLATES)
 	_book_spread.visible = working and (guide_deck or _guide) and not detail_open
 	_guide_page.visible = _book_spread.visible
 	_variants.visible = _book_spread.visible
@@ -473,7 +474,8 @@ func move_with_gaze(amount: float) -> void:
 	# The stock/news/management shortcuts occupy the lower tool rack while looking down.
 	# Restore them only on the upright counter, after the moving tools clear the shelf.
 	_shelf.visible = not looking_down() and amount <= 0.001
-	_occupy(_article, _interpolate_rect(Layout.ARTICLE_AREA, Layout.FOCUSED_ARTICLE, amount))
+	var article_focus := Layout.GUIDE_FOCUSED_ARTICLE if _guide_deck_active() else Layout.FOCUSED_ARTICLE
+	_occupy(_article, _interpolate_rect(Layout.ARTICLE_AREA, article_focus, amount))
 	_occupy(_look_control, _interpolate_rect(Layout.LOOK_CONTROL, Layout.LOWERED_LOOK_CONTROL, amount))
 	_occupy(_tools, _interpolate_rect(Layout.TOOL_RACK, Layout.LOWERED_TOOLS, amount))
 	_occupy(_guide_prop, _interpolate_rect(Layout.CLOSED_GUIDE, Layout.LOWERED_CLOSED_GUIDE, amount))
@@ -600,12 +602,14 @@ func _fit_article_pixels(image: TextureRect, amount: float) -> void:
 	if image.texture == null:
 		return
 	var pixels := image.texture.get_size()
-	var width := lerpf(292.0, 392.0, amount)
-	var baseline := lerpf(158.0, 234.0, amount)
+	var document_view := _guide_deck_active()
+	var width := lerpf(292.0,264.0 if document_view else 392.0,amount)
+	var baseline := lerpf(158.0,149.0 if document_view else 234.0,amount)
 	var factor := minf(width/pixels.x,(baseline-1.0)/pixels.y)
 	# Keep both axes on the 640 px art grid while the hit target stays logical.
 	var extent := ((pixels*factor)*0.5).floor()*2.0
-	var center := lerpf(Layout.ARTICLE_AREA.size.x, Layout.FOCUSED_ARTICLE.size.x, amount)*0.5
+	var focus_width := Layout.GUIDE_FOCUSED_ARTICLE.size.x if document_view else Layout.FOCUSED_ARTICLE.size.x
+	var center := lerpf(Layout.ARTICLE_AREA.size.x,focus_width,amount)*0.5
 	var x := floorf(center-extent.x*0.5)
 	var shadow := image.get_parent().get_node("rx_article_contact") as Panel
 	shadow.show()
@@ -1394,7 +1398,7 @@ func _draw_observation_source(slot: String,observation: Dictionary) -> void:
 			lens.shader = LENS_GLASS
 			sample_image.material = lens
 			sample_image.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-			SurfaceContext.mount(sample_image,observation.get("context",{}))
+			SurfaceContext.mount(sample_image,observation.get("context",{}),true)
 	else:
 		_reference_card(_plates,id,card,Vector2(214,62))
 	_label(_evidence,"rx_observation",str(observation.caption),14,true)
@@ -1478,9 +1482,7 @@ func _draw_guide_deck(parent: Control,working: bool) -> void:
 		_deposit_target.size = Vector2(area.size.x-10,39)
 		_deposit_target.set_drag_forwarding(Callable(),_accept_guide_drop.bind("",""),_queue_guide_drop.bind("",""))
 	elif not _trade_cards.is_empty():
-		_customer_target = _document_target(_present_target,"rx371_customer_target",_copy("손님 앞에 놓기","Lay before the customer"),_place_held_document)
-		Paper.desk_card(_customer_target,false,false)
-		_customer_target.set_drag_forwarding(Callable(),_accept_present_drop,_queue_present_drop)
+		_mount_receiving_spot()
 
 func _describe_document(card: Dictionary,working: bool) -> void:
 	var slot := str(card.slot)
@@ -1525,6 +1527,35 @@ func _document_target(parent: Control,id: String,caption: String,invoke: Callabl
 	target.add_theme_color_override("font_color",Color("#2d2116"))
 	return target
 
+func _mount_receiving_spot() -> void:
+	_customer_target = _button(_present_target,"rx371_customer_target","",_place_held_document)
+	_customer_target.flat = true
+	_customer_target.accessibility_name = _copy("손님 앞 서류 놓는 자리","Place document before the customer")
+	_customer_target.tooltip_text = _customer_target.accessibility_name
+	_customer_target.set_meta("counter_receiving_spot",true)
+	var mark := Control.new()
+	mark.name = "ReceivingMark"
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_customer_target.add_child(mark)
+	var ink := Color("#dfc497")
+	var width := Layout.GUIDE_CUSTOMER_TARGET.size.x
+	for edge: float in [6.0,width-19.0]:
+		CardFace.rule(mark,ink,Rect2(edge,12,13,2))
+		CardFace.rule(mark,ink,Rect2(edge,37,13,2))
+		var x := edge if edge<20.0 else edge+11.0
+		CardFace.rule(mark,ink,Rect2(x,12,2,11))
+		CardFace.rule(mark,ink,Rect2(x,28,2,11))
+	CardFace.rule(mark,ink,Rect2(width*0.5-13,36,26,2))
+	CardFace.rule(mark,ink,Rect2(width*0.5-8,41,16,2))
+	_customer_target.set_drag_forwarding(Callable(),_accept_present_drop,_queue_present_drop)
+	_mark_receiving_spot(false)
+
+func _mark_receiving_spot(armed: bool) -> void:
+	if not is_instance_valid(_customer_target): return
+	var mark := _customer_target.get_node("ReceivingMark") as Control
+	mark.modulate.a = 1.0 if armed else 0.48
+	_customer_target.set_meta("receiving_armed",armed)
+
 func _drag_document(at: Vector2,id: String,source: Button) -> Variant:
 	return _physical_drag(at,"deck_to_customer",id,source)
 
@@ -1535,7 +1566,7 @@ func _document_focus_changed(id: String) -> void:
 func _disarm_document() -> void:
 	_held_document.clear()
 	_documents.pin("")
-	if is_instance_valid(_customer_target): Paper.desk_card(_customer_target,false,false)
+	_mark_receiving_spot(false)
 
 func _document_pressed(id: String) -> void:
 	if looking_down():
@@ -1553,7 +1584,7 @@ func _document_pressed(id: String) -> void:
 	_held_document = {} if _held_document==packet else packet
 	_documents.pin(id if not _held_document.is_empty() else "")
 	if is_instance_valid(_customer_target):
-		Paper.desk_card(_customer_target,false,not _held_document.is_empty())
+		_mark_receiving_spot(not _held_document.is_empty())
 		if not _held_document.is_empty(): _customer_target.grab_focus()
 
 func _place_held_document() -> void:
@@ -1610,8 +1641,8 @@ func _physical_drag(_at: Vector2,type: String,id: String,source: Button) -> Vari
 	var cards := _book_cards if type=="guide_to_deck" else _trade_cards
 	if not cards.has(id): return null
 	var card: Dictionary = cards[id]
-	var landing := _deposit_target if type=="guide_to_deck" else _customer_target
-	if is_instance_valid(landing): Paper.desk_card(landing,false,true)
+	if type=="guide_to_deck" and is_instance_valid(_deposit_target):
+		Paper.desk_card(_deposit_target,false,true)
 	var ghost := Control.new()
 	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ghost.scale = Vector2.ONE*get_global_transform_with_canvas().get_scale().x
@@ -1620,15 +1651,14 @@ func _physical_drag(_at: Vector2,type: String,id: String,source: Button) -> Vari
 	if type=="deck_to_customer" and is_instance_valid(_documents):
 		_disarm_document()
 		_documents.start_drag(id)
-		if is_instance_valid(landing): Paper.desk_card(landing,false,true)
+		_mark_receiving_spot(true)
 	return _deck_packet(type,id,card)
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_DRAG_END:
 		if is_instance_valid(_deposit_target):
 			Paper.ink_action(_deposit_target,true)
-		if is_instance_valid(_customer_target):
-			Paper.desk_card(_customer_target,false,not _held_document.is_empty())
+		_mark_receiving_spot(not _held_document.is_empty())
 
 func _pick_reference(id: String) -> void:
 	if not looking_down() or not _book_cards.has(id): return
