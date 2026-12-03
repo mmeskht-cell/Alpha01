@@ -179,11 +179,12 @@ func _run() -> void:
 	var feedback: Control = scene.get("_commit_feedback")
 	check(feedback.diagnostic_view().music_tracks == 1 and feedback.diagnostic_view().music_starts == 1, "single original master, single start")
 	var score: AudioStreamOggVorbis = feedback.get("_score")
-	if not require(score != null, "Cadence v3.6 master loaded"):
+	if not require(score != null, "User-selected EXIT NOT INCLUDED master loaded"):
 		return
-	check(score.loop and is_zero_approx(score.loop_offset), "complete score loops including cadence and silence")
-	check(absf(score.get_length() - 136.25) < 0.02, "approved master duration")
-	check(score.resource_path.is_empty() or score.resource_path.ends_with("Before_the_Shutters_Cadence_v36.ogg"), "approved score resource")
+	check(score.loop and is_zero_approx(score.loop_offset), "complete selected score loops from the beginning")
+	check(absf(score.get_length() - 124.4) <= 0.15, "approved master duration")
+	check(score.resource_path.is_empty() or score.resource_path == "res://assets/audio/Exit_Not_Included_Main_Theme.ogg", "approved score resource")
+	check(FileAccess.get_sha256("res://assets/audio/Exit_Not_Included_Main_Theme.ogg") == "7ee941b4ba57e6865ab24629b0d2dc1badcb5765b70843531532a3c601c8b595", "approved score bytes unchanged")
 	var observed: Dictionary = feedback.diagnostic_view()
 	check(observed.last_cue == "observation" and observed.played > 0 and observed.motions > 0, "fresh observation triggers audiovisual cue")
 	check(not feedback.committed("inspect_radio", read_view().revision - 1, read_view().revision, true) and feedback.diagnostic_view() == observed, "duplicate committed revision silent")

@@ -39,8 +39,8 @@ if not TARGET.exists() or not valid(TARGET.read_bytes()):
 print("ZT_FONT_OK", SIZE, BLOB)
 
 # Verify the adopted compressed master before Godot import. No rendering dependency.
-SCORE = ROOT / "assets/audio/Before_the_Shutters_Cadence_v36.ogg"
-SCORE_SHA256 = "d220b6ddfa9e9270d9abc17f8cc880b6a6217e678302704c01e0ac41c1eb11e2"
+SCORE = ROOT / "assets/audio/Exit_Not_Included_Main_Theme.ogg"
+SCORE_SHA256 = "7ee941b4ba57e6865ab24629b0d2dc1badcb5765b70843531532a3c601c8b595"
 if not SCORE.is_file() or hashlib.sha256(SCORE.read_bytes()).hexdigest() != SCORE_SHA256:
-    raise SystemExit("Cadence v3.6 score missing or hash mismatch")
+    raise SystemExit("Approved EXIT NOT INCLUDED main theme missing or hash mismatch")
 print("ZT_OST_MASTER_OK", SCORE_SHA256)

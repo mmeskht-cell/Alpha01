@@ -54,6 +54,7 @@ func _scroll(column: VBoxContainer, content: VBoxContainer) -> ScrollContainer:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
+	scroll.focus_mode = Control.FOCUS_ALL
 	column.add_child(scroll)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(content)
@@ -200,6 +201,7 @@ func _show_terms(draft: Dictionary) -> void:
 	var command := str(draft.command)
 	var dispatch := command=="alpha_salvage_dispatch"
 	body(sheet,_copy("발주 초안","Order draft") if dispatch else _copy("취소 초안","Cancellation draft"),20).name = "pending_order_title"
+	sheet.add_child(HSeparator.new())
 	body(sheet,str(draft.body)).name = "pending_order_terms"
 	var valid: bool = int(draft.revision)==revision and options.any(func(option: Dictionary)->bool:
 		return option.id==id and option.actor==selected and option.command==command)
@@ -227,6 +229,7 @@ func _show_receipts() -> void:
 	for receipt: Dictionary in receipts:
 		sheet.add_child(HSeparator.new())
 		for section: Dictionary in receipt.sections:
-			body(sheet,str(section.heading),17)
+			var heading := body(sheet,str(section.heading),17)
+			heading.add_theme_color_override("font_color",Color("#4d513f"))
 			var record := body(sheet,str(section.body),16)
 			record.name = str(section.key)

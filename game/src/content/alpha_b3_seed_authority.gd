@@ -3,6 +3,8 @@ extends RefCounted
 ## recovered from CHECKSUM-VALID A/B generations before session creation.
 ## The complete save is later validated by GameSession's strict command replay.
 ## This reader never deletes, repairs, or overwrites old save files.
+const Campaign = preload("res://src/content/b3_integrated_campaign_seed.gd")
+const CardPrice = preload("res://src/domain/b3_card_price.gd")
 const RX2 = preload("res://src/domain/b3_rx2_policy.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
@@ -51,6 +53,8 @@ static func _saved_seed(path: String, slot: String) -> Dictionary:
 		result["binding"] = snapshot.alpha_shop.binding
 	elif profile.has("rx_policy"):
 		return {}
+	if profile.has(CardPrice.PROFILE) and (slot!=PRODUCT_SLOT or not CardPrice.source_valid(profile)):
+		return {}
 	if slot==PRODUCT_SLOT:
 		if not Rules.integer(profile.get("integrated_catalog"),1,1) or profile.has("civilian_supply"):
 			return {}
@@ -59,6 +63,8 @@ static func _saved_seed(path: String, slot: String) -> Dictionary:
 		if not Rules.integer(planner,1,3) or (profile.has("visit_plan_policy") and int(planner)==1):
 			return {}
 		result["campaign_version"] = int(planner)
+		if CardPrice.enabled(profile):
+			result["campaign_version"] = Campaign.GUIDE_DECK_VERSION if CardPrice.guide_deck(profile) else Campaign.CARD_PRICE_VERSION
 		result["binding"] = snapshot.alpha_shop.binding
 	return result
 

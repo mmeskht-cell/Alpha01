@@ -6,7 +6,7 @@ const CURRENCIES := ["VKC","USD"]
 static func project(state: Dictionary, day: int) -> Dictionary:
 	var shop: Dictionary = state.alpha_shop
 	var result := {"cash_in":money(),"cash_out":money(),"margin":money(),"margin_missing":money(),"merchandise_sales":0,
-		"work_paid":money(),"shelf":shop.displayed.size(),"stock":0,"custody":0}
+		"last_sale":{},"work_paid":money(),"shelf":shop.displayed.size(),"stock":0,"custody":0}
 	var counted := {}
 	for receipt: Dictionary in state.ledger:
 		if int(receipt.game_minutes/1440)+1!=day: continue
@@ -14,6 +14,7 @@ static func project(state: Dictionary, day: int) -> Dictionary:
 		_post(result,counted,receipt.event_id,receipt.amounts,receipt.from=="player")
 		if receipt.to=="player" and not receipt.root_ids.is_empty() and state.visits.get(receipt.visit_id,{}).get("scope",{}).get("kind")=="ordinary":
 			result.merchandise_sales += 1
+			result.last_sale = receipt
 			for currency: String in CURRENCIES:
 				if receipt.basis[currency]==null:
 					result.margin_missing[currency]+=1

@@ -18,7 +18,9 @@ const IntegratedCatalog = preload("res://src/domain/b3_integrated_catalog.gd")
 const F3Receipt = preload("res://src/domain/receipt_primitives.gd")
 const MAX_OFFERS: int = 3
 const MAX_OBSERVATIONS: int = 8
-const ACTIONS: Array = ["alpha_inspect", "alpha_card_toggle", "alpha_price_offer", "alpha_hypothesis", "alpha_statement_retract", "alpha_statement_reaffirm", "alpha_claim_challenge","alpha_composite_consent","alpha_rx2_accept_counter"]
+const CardPrice = preload("res://src/domain/b3_card_price.gd")
+const Disclosure = preload("res://src/domain/alpha_disclosure.gd")
+const ACTIONS: Array = ["alpha_inspect", "alpha_card_toggle", "alpha_price_offer", "alpha_hypothesis", "alpha_statement_retract", "alpha_statement_reaffirm", "alpha_claim_challenge","alpha_composite_consent","alpha_rx2_accept_counter",Disclosure.ACTION]
 
 static func config() -> Dictionary:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH))
@@ -123,6 +125,8 @@ static func _tool_rows(state: Dictionary, item_id: String) -> Array:
 	if F3Trial.enabled(state.alpha_shop.profile) and item.def_id==F3Trial.MODEL:
 		options.append({"id":"function_detail","text_key":"b2.inspect.function_detail","kind":"fact"})
 		var consent:Dictionary=state.alpha_shop.appraisal.visits.get(state.alpha_shop.active,{}).get("composite_consent",{})
+		if CardPrice.enabled(state.alpha_shop.profile) and (active.seller=="player" or consent.get("granted",false)):
+			options.append({"id":"f3_configuration","text_key":"b2.inspect.f3_configuration","kind":"fact"})
 		if consent.get("granted",false):
 			for slot:String in ["f3_part_a","f3_part_b"]:
 				options.append({"id":slot,"text_key":"b2.inspect."+slot,"kind":"fact"})
@@ -159,6 +163,8 @@ static func _reading(state: Dictionary, item_id: String, slot: String) -> Dictio
 		return {"slot":slot,"value":F3Trial.signal_value(state,item_id),"kind":"fact","version":item.field_versions.duplicate(true)}
 	if F3Trial.enabled(state.alpha_shop.profile) and item.def_id==F3Trial.MODEL and slot in ["f3_part_a","f3_part_b"]:
 		return {"slot":slot,"value":F3Trial.part_signal(state,item_id,slot),"kind":"fact","version":item.field_versions.duplicate(true)}
+	if slot=="f3_configuration":
+		return {"slot":slot,"value":F3Trial.configuration_value(state,item_id),"kind":"fact","version":item.field_versions.duplicate(true)}
 	var trial_readings := RX2Surface.readings(RX2Surface.surface(state.alpha_shop.profile,item_id,item))
 	if trial_readings.has(slot):
 		return {"slot":slot,"value":trial_readings[slot].value,"kind":"fact","version":item.field_versions.duplicate(true)}
@@ -192,6 +198,7 @@ static func _row(state: Dictionary, context: Dictionary) -> Dictionary:
 ## explicit subsequent statements. "Heard before" never means "still endorsed".
 ## offer_count is the bounded causal ordering key; no clocks or new save root.
 static func public_history(row: Dictionary) -> Dictionary:
+	if Disclosure.has_direct(row): return Disclosure.fact_standing(Disclosure.fold(row))
 	var ever: Array = []
 	var active: Array = []
 	var actions: Array = row.get("statements",[])
@@ -260,7 +267,197 @@ static func _catalog_counteroffer(state: Dictionary,context: Dictionary,row: Dic
 		return basis>offered and basis-offered<=margin and (damaged or (function_current and function_fact.get("value")=="inoperable"))
 	return offered>basis and offered-basis<=margin and function_current and function_fact.get("value")=="serviceable"
 
-static func apply(state: Dictionary, command: Dictionary, market: Dictionary={}) -> String:
+## Commands refer to the current source receipt, never to a client reading.
+static func _statement_reading(context: Dictionary,row: Dictionary,kind: String,slot: String,tools: Array) -> Dictionary:
+	if kind=="hypothesis":
+		var note := str(row.get("hypotheses",{}).get(slot,"unknown"))
+		if note=="unknown": return {}
+		if not SURFACE_CHOICES.has(slot) and not tools.any(func(tool:Dictionary)->bool:return tool.id==slot):
+			return {}
+		return {"value":note}
+	var fact: Dictionary = row.observed.get(slot,{})
+	if fact.is_empty() or fact.get("kind")!="fact" or fact.get("version")!=context.item.field_versions:
+		return {}
+	return fact if tools.any(func(tool:Dictionary)->bool:return tool.id==slot) else {}
+
+static func _statement_commands(state: Dictionary,context: Dictionary,row: Dictionary,speech: Dictionary,kind: String,slot: String,reading: Dictionary) -> Array:
+	var mutable: bool = row.accepted.is_empty() and row.get("statements",[]).size()<Disclosure.MAX_STATEMENTS
+	if not mutable: return []
+	var source := Disclosure.source_id(state.alpha_shop.commands,kind,slot) if not reading.is_empty() else ""
+	return Disclosure.actions(context,speech,kind,slot,reading,source)
+
+static func _statement_reply(context: Dictionary,slot: String,reading: Dictionary) -> Dictionary:
+	if reading.is_empty() or not reading.has("value"): return {}
+	# Repeat only the customer's already authored statement for this encounter
+	# when it conflicts with what was actually said. No hidden-state comparison.
+	for claim: Dictionary in _claims().get("claims",[]):
+		if claim.visit_id==context.visit_id and claim.item_id==context.item_id and claim.actor_id==context.visit.seller \
+			and claim.get("asserted_slot")==slot and claim.get("asserted_value")!=reading.value:
+			return {"claim_key":claim.visit_id,"text_key":claim.text_key}
+	return {}
+
+static func _speak(state: Dictionary,context: Dictionary,row: Dictionary,command: Dictionary) -> String:
+	var p: Dictionary = command.payload
+	if not Rules.keys(p,["visit_id","item_id","statement_kind","slot","source_id","previous_id","op"]):
+		return "alpha_statement_shape"
+	if p.visit_id!=context.visit_id or p.item_id!=context.item_id or p.statement_kind not in ["fact","hypothesis"] or not Rules.identifier(p.slot):
+		return "alpha_statement_scope"
+	if row.get("statements",[]).size()>=Disclosure.MAX_STATEMENTS: return "alpha_statement_limit"
+	var speech := Disclosure.fold(row)
+	var reading := _statement_reading(context,row,p.statement_kind,p.slot,_tool_rows(state,context.item_id))
+	var commands := _statement_commands(state,context,row,speech,p.statement_kind,p.slot,reading)
+	return Disclosure.append(row,command,commands,speech,reading,_statement_reply(context,p.slot,reading))
+
+## Newly disclosed facts count as the same existing evidence input, once.
+## Keep the old toggle path for replay, and never feed hypotheses into price.
+static func _add_statement_basis(context: Dictionary,row: Dictionary,selected: Array) -> Dictionary:
+	var active := {}
+	if not Disclosure.has_direct(row): return active
+	var speech := Disclosure.fold(row)
+	for event: Dictionary in speech.active.values():
+		if event.kind=="offer" or not event.has("source_id"): continue
+		if event.statement_kind=="fact":
+			if event.reading.get("version")!=context.item.field_versions or row.observed.get(event.slot)!=event.reading: continue
+			if not selected.has(event.slot): selected.append(event.slot)
+		active[event.action_id] = event
+	return active
+
+static func _contains_fact(statement_basis: Dictionary,fact: Dictionary) -> bool:
+	for event: Dictionary in statement_basis.values():
+		if event.statement_kind=="fact" and event.reading==fact: return true
+	return false
+
+
+static func _card_base(state: Dictionary,context: Dictionary) -> Dictionary:
+	return CardPrice.base(state.alpha_shop.profile,context,int(state.alpha_shop.day))
+
+static func _card_slots(tools: Array,model: String) -> Dictionary:
+	var slots := {}
+	var found_function := false
+	for tool: Dictionary in tools:
+		var slot := str(tool.id)
+		match slot:
+			"identity": slots[slot] = []
+			"wear_detail","display_damage_detail":
+				slots["exterior"] = SURFACE_CHOICES.exterior
+				slots["material"] = SURFACE_CHOICES.material
+			"material_detail": slots["material"] = SURFACE_CHOICES.material
+			"function_detail","condition_detail","basic_function_v1":
+				if not found_function: slots[slot] = ["unknown","serviceable","inoperable"]
+				found_function = true
+			"batch_detail":
+				var candidates := CardPrice.batch_candidates(model)
+				if not candidates.is_empty(): slots[slot] = candidates
+			"f3_configuration": slots[slot] = ["unknown","complete","missing"]
+			"f3_part_a","f3_part_b": slots[slot] = ["unknown","serviceable","inoperable"]
+	return slots
+
+static func _priced_reading(context: Dictionary,row: Dictionary,kind: String,slot: String,tools: Array) -> Dictionary:
+	if kind=="hypothesis" and _card_slots(tools,str(context.item.def_id)).has(slot):
+		var note := str(row.get("hypotheses",{}).get(slot,"unknown"))
+		return {} if note=="unknown" else {"value":note}
+	if kind!="fact": return {}
+	return _statement_reading(context,row,kind,slot,tools)
+
+static func _card_evidence(context: Dictionary,row: Dictionary,slot: String,tools: Array) -> Dictionary:
+	var options := [slot]
+	if slot=="exterior": options = ["wear_detail","display_damage_detail"]
+	if slot=="material": options = ["material_detail","wear_detail","display_damage_detail"]
+	for related: String in options:
+		var fact := _priced_reading(context,row,"fact",related,tools)
+		if not fact.is_empty(): return fact
+	return {}
+
+static func _card_public_reading(reading: Dictionary) -> Dictionary:
+	var result := reading.duplicate()
+	if result.get("slot") in SurfaceProfiles.SLOTS:
+		if result.get("value") not in SurfaceProfiles.FAMILIES:
+			result["value"] = "surface_observed"
+	return result
+
+static func _priced_actions(state: Dictionary,context: Dictionary,row: Dictionary,kind: String,slot: String,tools: Array) -> Array:
+	if row.get("statements",[]).size()>=Disclosure.MAX_STATEMENTS: return []
+	var reading := _card_public_reading(_priced_reading(context,row,kind,slot,tools))
+	var evidence := _card_evidence(context,row,slot,tools) if kind=="hypothesis" else {}
+	var previous: Dictionary = CardPrice.standing(row.get("statements",[])).get(CardPrice.element(slot),{})
+	var base := {"visit_id":context.visit_id,"item_id":context.item_id,"statement_kind":kind,
+		"slot":slot,"previous_id":str(previous.get("action_id",""))}
+	var actions: Array = []
+	if not previous.is_empty() and previous.kind!="withdraw" and previous.statement_kind==kind and previous.slot==slot:
+		var withdrawal := base.duplicate()
+		withdrawal.merge({"op":"withdraw","source_id":"","evidence_id":""})
+		actions.append(withdrawal)
+	if reading.is_empty() or (kind=="fact" and CardPrice.guide_deck(state.alpha_shop.profile) and slot not in row.selected):
+		return actions
+	var source := Disclosure.source_id(state.alpha_shop.commands,kind,slot)
+	if source.is_empty(): return actions
+	var evidence_id := "" if evidence.is_empty() else Disclosure.source_id(state.alpha_shop.commands,"fact",str(evidence.slot))
+	var sources := [""] if evidence_id.is_empty() else [evidence_id,""]
+	for support: String in sources:
+		var same: bool = (previous.get("statement_kind")==kind and previous.get("slot")==slot
+			and previous.get("reading")==reading and previous.get("evidence_id","")==support)
+		if same and previous.kind!="withdraw": continue
+		var op := "present" if previous.is_empty() else ("reaffirm" if same else "correct")
+		var presentation := base.duplicate()
+		presentation.merge({"op":op,"source_id":source,"evidence_id":support})
+		actions.append(presentation)
+	return actions
+
+static func _published_evidence(context: Dictionary,row: Dictionary,slot: String,tools: Array) -> Dictionary:
+	var ordered: Array = row.get("statements",[]).duplicate()
+	ordered.reverse()
+	var withdrawn: Array = []
+	var withdrawn_ids: Array = []
+	for event: Dictionary in ordered:
+		if event.kind=="withdraw":
+			withdrawn_ids.append(str(event.previous_id))
+			if event.statement_kind=="fact": withdrawn.append(str(event.slot))
+			continue
+		var fact_slot := str(event.slot) if event.statement_kind=="fact" else str(event.get("card_result",{}).get("evidence_slot",""))
+		if CardPrice.element(fact_slot)!=CardPrice.element(slot) or fact_slot in withdrawn or event.action_id in withdrawn_ids: continue
+		var live := _priced_reading(context,row,"fact",fact_slot,tools)
+		var published: Dictionary = event.reading if event.statement_kind=="fact" else event.get("card_result",{}).get("evidence",{})
+		if not live.is_empty() and _card_public_reading(live)==published: return live
+	return {}
+
+static func _speak_card_price(state: Dictionary,context: Dictionary,row: Dictionary,command: Dictionary) -> String:
+	var p: Dictionary = command.payload
+	if not Rules.keys(p,["visit_id","item_id","statement_kind","slot","source_id","previous_id","op","evidence_id"]):
+		return "alpha_statement_shape"
+	if p.visit_id!=context.visit_id or p.item_id!=context.item_id or p.statement_kind not in ["fact","hypothesis"] or not Rules.identifier(p.slot):
+		return "alpha_statement_scope"
+	if row.get("statements",[]).size()>=Disclosure.MAX_STATEMENTS: return "alpha_statement_limit"
+	var tools := _tool_rows(state,context.item_id)
+	var actions := _priced_actions(state,context,row,p.statement_kind,p.slot,tools)
+	if p not in actions: return "alpha_statement_reference"
+	var previous: Dictionary = CardPrice.standing(row.get("statements",[])).get(CardPrice.element(p.slot),{})
+	var reading := _priced_reading(context,row,p.statement_kind,p.slot,tools)
+	var support := _card_evidence(context,row,p.slot,tools) if not str(p.evidence_id).is_empty() else {}
+	if support.is_empty() and p.statement_kind=="hypothesis":
+		support = _published_evidence(context,row,p.slot,tools)
+	var claim := _statement_reply(context,str(p.slot),reading)
+	if claim.is_empty() and not support.is_empty():
+		claim = _statement_reply(context,str(support.slot),reading)
+	var response := {"response":"withdrawn","reason":"withdrawn"} if p.op=="withdraw" else CardPrice.response(str(p.statement_kind),str(p.slot),reading,support,claim)
+	if not support.is_empty() and p.op!="withdraw":
+		response["evidence_slot"] = str(support.slot)
+		response["evidence"] = _card_public_reading(support)
+	return Disclosure.append(row,command,actions,{},_card_public_reading(reading),{},response,previous)
+
+static func settled_card_statements(row: Dictionary) -> Array:
+	var result: Array = []
+	var public := CardPrice.standing(row.get("statements",[]))
+	for event: Dictionary in row.get("statements",[]):
+		if not event.has("card_result") or event.kind=="withdraw": continue
+		if public.get(CardPrice.element(event.slot),{}).get("action_id")!=event.action_id: continue
+		result.append(Disclosure.public_entry(event))
+	return result
+
+static func price_terms(state: Dictionary) -> Dictionary:
+	var context := _visit_context(state)
+	return {} if context.is_empty() else CardPrice.project(_card_base(state,context),_row(state,context).get("statements",[]))
+
+static func apply(state: Dictionary, command: Dictionary, market: Dictionary={},definitions: Dictionary={}) -> String:
 	var context: Dictionary = _visit_context(state)
 	if context.is_empty():
 		return "alpha_appraisal_context"
@@ -270,7 +467,11 @@ static func apply(state: Dictionary, command: Dictionary, market: Dictionary={})
 	if not row.accepted.is_empty():
 		return "alpha_appraisal_already_accepted"
 	var trial := RX2.eligible(state,context)
+	var card_pricing := not _card_base(state,context).is_empty()
 	match command.type:
+		Disclosure.ACTION:
+			var speech_error := _speak_card_price(state,context,row,command) if card_pricing else _speak(state,context,row,command)
+			if not speech_error.is_empty(): return speech_error
 		"alpha_rx2_accept_counter":
 			var failure := _accept_trial_counter(state,context,row,command,market) if trial else "alpha_appraisal_action"
 			if not failure.is_empty(): return failure
@@ -299,8 +500,11 @@ static func apply(state: Dictionary, command: Dictionary, market: Dictionary={})
 			if row.observed.has(p.slot): row.selected.erase(p.slot)
 			row.observed[p.slot] = observed
 		"alpha_card_toggle":
+			if card_pricing and not CardPrice.guide_deck(a.profile): return "alpha_card_price_only"
 			if not Rules.keys(p,["slot","selected"]) or not Rules.identifier(p.slot) or not p.selected is bool or not row.observed.has(p.slot):
 				return "alpha_card_shape"
+			if card_pricing and p.selected and _priced_reading(context,row,"fact",str(p.slot),_tool_rows(state,context.item_id)).is_empty():
+				return "alpha_card_source_stale"
 			if RX2.enabled(a.profile) and p.selected and _rx2_reobserve(a.profile,str(p.slot),row.observed[p.slot],context.item):
 				return "alpha_rx2_observation_stale"
 			var included: bool = p.slot in row.selected
@@ -319,6 +523,10 @@ static func apply(state: Dictionary, command: Dictionary, market: Dictionary={})
 			for option: Dictionary in _tool_rows(state,context.item_id):
 				if option.id == p.slot and p.slot in ["function_detail","condition_detail"] and p.judgment in ["serviceable","inoperable","unknown"]:
 					guess_allowed = true
+			if card_pricing:
+				var candidates := _card_slots(_tool_rows(state,context.item_id),str(context.item.def_id))
+				guess_allowed = candidates.has(p.slot) and (p.judgment in candidates[p.slot]
+					or (p.slot=="identity" and (p.judgment=="unknown" or definitions.has(p.judgment))))
 			if not guess_allowed:
 				return "alpha_hypothesis_slot"
 			var hypotheses: Dictionary = row.get("hypotheses",{})
@@ -333,6 +541,7 @@ static func apply(state: Dictionary, command: Dictionary, market: Dictionary={})
 			else:
 				row["hypotheses"] = hypotheses
 		"alpha_statement_retract", "alpha_statement_reaffirm":
+			if card_pricing: return "alpha_card_price_only"
 			if not Rules.keys(p,["slot"]) or not Rules.identifier(p.slot) or not row.observed.has(p.slot):
 				return "alpha_statement_shape"
 			var public: Dictionary = public_history(row)
@@ -340,11 +549,14 @@ static func apply(state: Dictionary, command: Dictionary, market: Dictionary={})
 			var has_been_public: bool = p.slot in public.known_slots
 			if not has_been_public or (command.type == "alpha_statement_retract" and not currently_public) or (command.type == "alpha_statement_reaffirm" and currently_public):
 				return "alpha_statement_status"
+			if Disclosure.has_direct(row):
+				var origin := Disclosure.latest(Disclosure.fold(row),"fact",p.slot)
+				if origin.has("source_id"): return "alpha_statement_reference"
 			var source_offer: String = _source_offer_action(row,p.slot)
 			if source_offer.is_empty():
 				return "alpha_statement_origin"
 			var statement_actions: Array = row.get("statements",[])
-			if statement_actions.size() >= 8:
+			if statement_actions.size() >= Disclosure.MAX_STATEMENTS:
 				return "alpha_statement_limit"
 			statement_actions.append({"action_id":command.action_id,
 				"kind":"withdraw" if command.type == "alpha_statement_retract" else "reaffirm",
@@ -375,31 +587,41 @@ static func apply(state: Dictionary, command: Dictionary, market: Dictionary={})
 				"seller_statement":claim.asserted_value,"verified_reading":checked.value,
 				"evidence_kind":checked.kind}]
 		"alpha_price_offer":
+			if card_pricing: return "alpha_card_price_only"
 			if not Rules.keys(p,["amount"]) or not Rules.integer(p.amount,1) or row.offers.size() >= (RX2.offer_limit() if trial else MAX_OFFERS):
 				return "alpha_offer_shape_or_limit"
+			var selected: Array = row.selected.duplicate()
+			var statement_basis := _add_statement_basis(context,row,selected)
 			for old: Dictionary in row.offers:
-				if old.amount == p.amount and old.selected == row.selected:
-					return "alpha_offer_duplicate"
+				if old.amount!=p.amount: continue
+				if old.selected==selected: return "alpha_offer_duplicate"
+				if (old.has("statement_ids") or not statement_basis.is_empty()) and old.selected.size()==selected.size():
+					if selected.all(func(slot:Variant)->bool:return slot in old.selected): return "alpha_offer_duplicate"
 			var visit: Dictionary = context.visit
 			var base: Dictionary = visit.prices[context.item_id]
 			var currency: String = "VKC" if int(base.VKC)>0 and int(base.USD)==0 else ("USD" if int(base.USD)>0 and int(base.VKC)==0 else "")
 			if currency.is_empty():
 				return "alpha_offer_currency"
 			var response: Dictionary
+			var pricing := row.duplicate()
+			pricing.selected = selected
 			if trial:
-				response = RX2.evaluate(state,context,row,market,int(p.amount),currency)
+				response = RX2.evaluate(state,context,pricing,market,int(p.amount),currency)
 			else:
-				response = _legacy_response(state,context,row,int(p.amount),currency,int(base[currency]))
+				response = _legacy_response(state,context,pricing,int(p.amount),currency,int(base[currency]))
 			var accepted: bool = response.response=="accepted"
 			var revealed: Array = []
 			for slot: String in row.selected:
 				if row.observed.has(slot) and not _rx2_reobserve(a.profile,slot,row.observed[slot],context.item):
-					revealed.append(row.observed[slot].duplicate(true))
+					var observation: Dictionary = row.observed[slot]
+					if not _contains_fact(statement_basis,observation):
+						revealed.append(observation.duplicate(true))
 			var outcome: Dictionary = {
 				"action_id": command.action_id, "amount": p.amount, "currency": currency,
-				"selected": row.selected.duplicate(), "revealed": revealed,
+				"selected": selected, "revealed": revealed,
 				"response":response.response
 			}
+			if not statement_basis.is_empty(): outcome["statement_ids"] = statement_basis.keys()
 			if trial: outcome.opening_quote = int(base[currency])
 			if response.has("counter_amount"): outcome.counter_amount = response.counter_amount
 			var assessment := {}
@@ -423,6 +645,8 @@ static func apply(state: Dictionary, command: Dictionary, market: Dictionary={})
 	return ""
 
 static func _same_disclosed_fact(row: Dictionary,fact: Dictionary) -> bool:
+	if Disclosure.has_direct(row):
+		return Disclosure.latest(Disclosure.fold(row),"fact",str(fact.slot)).get("reading")==fact
 	for i: int in range(row.offers.size()-1,-1,-1):
 		for seen: Dictionary in row.offers[i].get("revealed",[]):
 			if seen.slot==fact.slot: return seen==fact
@@ -495,6 +719,8 @@ static func prior_disclosures(state: Dictionary,item_id: String,current_visit: S
 					fact["current"]=not item.is_empty() and _catalog_observation_current(item,observation)
 				facts.append(fact)
 			var record:Dictionary={"amount":offer.amount,"currency":offer.currency,"response":offer.response,"facts":facts,"assessment":offer.get("private_assessment",{}).duplicate(),"observed_slots":offer.get("observed_slots",[]).duplicate()}
+			var direct := Disclosure.direct_snapshot(row,offer)
+			if not direct.is_empty(): record["statement_basis"] = direct
 			if ordered:
 				var rev:int=F3Receipt.receipt_revision(state,offer.get("action_id",""))
 				var journal:Array=state.alpha_shop.commands
@@ -507,11 +733,32 @@ static func prior_disclosures(state: Dictionary,item_id: String,current_visit: S
 		records.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return int(a.revision)<int(b.revision))
 	return records
 
+## Read-only statements, including a visit which closed without a price.
+static func prior_statements(state: Dictionary,item_id: String,current_visit: String) -> Array:
+	var result: Array = []
+	for visit_id: String in state.alpha_shop.get("appraisal",{}).get("visits",{}):
+		var notes: Dictionary = state.alpha_shop.appraisal.visits[visit_id]
+		if visit_id==current_visit or notes.item_id!=item_id: continue
+		for event: Dictionary in notes.get("statements",[]):
+			if not event.has("statement_kind"): continue
+			var revision := F3Receipt.receipt_revision(state,event.action_id)
+			if revision<1: continue
+			var entry := Disclosure.public_entry(event)
+			entry["revision"] = revision
+			result.append(entry)
+	result.sort_custom(func(a:Dictionary,b:Dictionary)->bool:return a.revision<b.revision)
+	return result
+
 static func trade_gate(state: Dictionary, payload: Dictionary) -> String:
 	var context: Dictionary = _visit_context(state)
 	if context.is_empty():
 		return "alpha_appraisal_context"
 	var row: Dictionary = _row(state,context)
+	var terms := CardPrice.project(_card_base(state,context),row.get("statements",[]))
+	if not terms.is_empty():
+		if payload.get("item_id")==context.item_id and payload.get("currency")==terms.currency and payload.get("amount")==terms.amount:
+			return ""
+		return "alpha_card_price_changed"
 	var accepted: Dictionary = row.accepted
 	if accepted.is_empty() or payload.get("amount") != accepted.amount or payload.get("currency") != accepted.currency:
 		return "alpha_offer_not_accepted"
@@ -524,6 +771,8 @@ static func view(state: Dictionary) -> Dictionary:
 	var profile: Dictionary = state.alpha_shop.profile
 	var row: Dictionary = _row(state,context)
 	var tools: Array = _tool_rows(state,context.item_id)
+	var price := CardPrice.project(_card_base(state,context),row.get("statements",[]))
+	var priced := not price.is_empty()
 	var surface_facts: Dictionary = {}
 	var options: Array = []
 	for tool: Dictionary in tools:
@@ -533,6 +782,8 @@ static func view(state: Dictionary) -> Dictionary:
 			surface_facts[tool.id] = row.observed[tool.id]
 	var cards: Array = []
 	var public: Dictionary = public_history(row)
+	var speech := Disclosure.fold(row)
+	var statement_actions := {"fact":{},"hypothesis":{}}
 	for slot: String in row.observed:
 		var observation: Dictionary = row.observed[slot]
 		var value_signal: String = _value_signal(slot, observation.value)
@@ -554,11 +805,33 @@ static func view(state: Dictionary) -> Dictionary:
 				if tool.id==slot and tool.has("surface_side"):
 					card["surface_side"] = tool.surface_side
 					break
+		var current := _statement_reading(context,row,"fact",slot,tools)
+		if priced and CardPrice.guide_deck(profile): card["deck_current"] = not current.is_empty()
+		var actions := _priced_actions(state,context,row,"fact",slot,tools) if priced else _statement_commands(state,context,row,speech,"fact",slot,current)
+		if not actions.is_empty(): statement_actions.fact[slot] = actions
 		cards.append(card)
+	for slot: String in row.get("hypotheses",{}):
+		var note := _statement_reading(context,row,"hypothesis",slot,tools)
+		var actions := _priced_actions(state,context,row,"hypothesis",slot,tools) if priced else _statement_commands(state,context,row,speech,"hypothesis",slot,note)
+		if not actions.is_empty(): statement_actions.hypothesis[slot] = actions
+	var public_statements: Array = []
+	var price_elements := CardPrice.standing(row.get("statements",[])) if priced else {}
+	for event: Dictionary in row.get("statements",[]):
+		if not event.has("statement_kind"): continue
+		var public_event := Disclosure.public_entry(event)
+		var latest: Dictionary = price_elements.get(CardPrice.element(event.slot),{}) if priced else Disclosure.latest(speech,event.statement_kind,event.slot)
+		public_event["active"] = latest.get("action_id")==event.action_id and event.kind!="withdraw"
+		public_statements.append(public_event)
+		# A previously spoken judgment may still be withdrawn after being deferred.
+		if event.statement_kind=="hypothesis" and not statement_actions.hypothesis.has(event.slot):
+			var actions := _priced_actions(state,context,row,"hypothesis",str(event.slot),tools) if priced else _statement_commands(state,context,row,speech,"hypothesis",str(event.slot),{})
+			if not actions.is_empty(): statement_actions.hypothesis[event.slot] = actions
 	var history: Array = []
 	for offer: Dictionary in row.offers:
 		var public_reply := {"amount":offer.amount,"currency":offer.currency,
 			"response":offer.response,"public_cards":offer.revealed.duplicate(true)}
+		var basis := Disclosure.direct_snapshot(row,offer)
+		if not basis.is_empty(): public_reply["statement_basis"] = basis
 		if offer.response=="countered":
 			public_reply.counter_amount = offer.counter_amount
 			public_reply.offer_action_id = offer.action_id
@@ -590,7 +863,18 @@ static func view(state: Dictionary) -> Dictionary:
 		"customer_claims":claims,"statements":row.get("statements",[]).duplicate(true),
 		"claim_challenges":row.get("claim_challenges",[]).duplicate(true),
 		"commitments":[],"public_standing":public,
+		"statement_actions":statement_actions,"public_statements":public_statements,
 		"accepted":row.accepted.duplicate(true)}
+	if priced:
+		result["card_price"] = price
+		if CardPrice.guide_deck(profile): result["guide_deck"] = true
+		result["card_slots"] = _card_slots(tools,str(context.item.def_id))
+		var available_evidence := {}
+		for slot: String in result.card_slots:
+			var evidence := _card_evidence(context,row,slot,tools)
+			if not evidence.is_empty(): available_evidence[slot] = str(evidence.slot)
+		result["card_evidence"] = available_evidence
+		result["card_statement_limit"] = row.get("statements",[]).size()>=Disclosure.MAX_STATEMENTS
 	if RX2.eligible(state,context):
 		var opening: int = int(terms[currency]) if row.offers.is_empty() else int(row.offers[0].opening_quote)
 		result["rx2_quote"] = {"amount":opening,"currency":currency}

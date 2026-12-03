@@ -4,6 +4,7 @@ extends RefCounted
 const Policy = preload("res://src/domain/b3_rx2_policy.gd")
 const Receipts = preload("res://src/domain/receipt_primitives.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
+const Disclosure = preload("res://src/domain/alpha_disclosure.gd")
 static var _book: Dictionary
 
 static func guide(model: String,direction: String,currency: String) -> Dictionary:
@@ -48,8 +49,23 @@ static func settled_offer(state: Dictionary, receipt: Dictionary) -> Dictionary:
 		if counter and (offer.response!="countered" or offer.counter_amount!=trade.amount): continue
 		if not counter and (offer.response!="accepted" or offer.amount!=trade.amount): continue
 		var facts: Array = []
+		var seen := {}
 		for fact: Dictionary in offer.revealed:
+			if seen.has(fact.slot): continue
+			seen[fact.slot] = true
 			facts.append({"slot":fact.slot,"value":str(fact.value)})
+		# Direct disclosure is an immutable offer reference, not a new
+		# price rule. Resolve only facts explicitly active in this offer.
+		# Never read current standing, a private judgment, or a later speech.
+		for event: Dictionary in Disclosure.direct_snapshot(row,offer):
+			if event.statement_kind!="fact" or event.kind not in ["present","correct","reaffirm"]: continue
+			if event.slot not in offer.selected or seen.has(event.slot): continue
+			var spoken := _command(state,str(event.action_id),Disclosure.ACTION)
+			if spoken.is_empty() or int(spoken.expected_revision)>=int(source.expected_revision): continue
+			if spoken.payload.get("visit_id")!=receipt.visit_id or spoken.payload.get("item_id")!=article: continue
+			if spoken.payload.get("statement_kind")!="fact" or spoken.payload.get("slot")!=event.slot or spoken.payload.get("op")!=event.kind: continue
+			seen[event.slot] = true
+			facts.append({"slot":event.slot,"value":str(event.value)})
 		return {"offer_id":source_id,"facts":facts,"assessment":offer.get("private_assessment",{}).duplicate(true),
 			"observed_slots":offer.get("observed_slots",[]).duplicate()}
 	return {}

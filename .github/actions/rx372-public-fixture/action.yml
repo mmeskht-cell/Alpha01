@@ -1,0 +1,26 @@
+name: RX372 public fixture setup
+description: Pin source and engine; prepare only public diagnostic fixtures
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+        printf 'public_sha=%s\nsource_tree=%s\nscope=public-source-fixture-diagnostic\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+        test "$(git rev-parse HEAD:game)" = 8f5be0135a71aceb3e5fbaefababb806f45d2b39
+        curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+        echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+        unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+        engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+        chmod +x "$engine"
+        echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+        export XDG_DATA_HOME="$RUNNER_TEMP/zt-data"
+        export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-config"
+        echo "XDG_DATA_HOME=$XDG_DATA_HOME" >> "$GITHUB_ENV"
+        echo "XDG_CONFIG_HOME=$XDG_CONFIG_HOME" >> "$GITHUB_ENV"
+        python3 .github/diagnostics/rx372_public_fixtures.py | tee evidence/fixtures.log
+        python3 game/tools/localization.py | tee evidence/localization.log
+        "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+        if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|Shader compilation failed|^ERROR:|^FAIL:' evidence/import.log; then exit 1; fi
+        git diff --exit-code -- game/src game/tests game/data game/tools

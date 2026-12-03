@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/app/b3_rx_shop.tscn" id="1"]
+[ext_resource type="Script" path="res://tests/fixtures/b3_rx37_source_host.gd" id="2"]
+
+[node name="B3CampaignShop" instance=ExtResource("1")]
+script = ExtResource("2")

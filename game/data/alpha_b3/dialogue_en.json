@@ -236,6 +236,165 @@
     ],
     "return_article": [
       "I bought this here before."
+    ],
+    "card_ack": [
+      "That is a fair point.",
+      "I can see why you read it that way."
+    ],
+    "card_claim_conflict": [
+      "Here's what I said earlier: “{claim}”",
+      "What I knew was this: “{claim}”"
+    ],
+    "card_reading_conflict": [
+      "The reading you showed is ‘{known_value}’.",
+      "The result in front of us says ‘{known_value}’."
+    ],
+    "card_hold": [
+      "I'd need to see more to judge that.",
+      "There isn't enough here to go on."
+    ],
+    "card_correct": [
+      "I'll go by the corrected explanation.",
+      "Let's work from what you've just corrected."
+    ],
+    "card_withdraw": [
+      "Very well. I'll take that point out.",
+      "I understand you've withdrawn that."
+    ],
+    "card_ask_up": [
+      "I'd ask {amount} {currency} with that in mind.",
+      "That brings my asking price up to {amount} {currency}."
+    ],
+    "card_ask_down": [
+      "I can come down to {amount} {currency}.",
+      "My revised ask is {amount} {currency}."
+    ],
+    "card_ask_same": [
+      "My asking price stays where it was.",
+      "I'll keep the ask as it stands."
+    ],
+    "card_bid_up": [
+      "I can raise my bid to {amount} {currency}.",
+      "Taking that into account, I'd offer {amount} {currency}."
+    ],
+    "card_bid_down": [
+      "I'd offer {amount} {currency} in that condition.",
+      "That brings my bid down to {amount} {currency}."
+    ],
+    "card_bid_same": [
+      "My bid stays at the same figure.",
+      "Let's keep talking at the same price."
+    ],
+    "card_remove_up": [
+      "Restoring the earlier deduction brings it to {amount} {currency}.",
+      "Without that discount, it goes back up to {amount} {currency}."
+    ],
+    "card_remove_down": [
+      "Removing the earlier premium brings it to {amount} {currency}.",
+      "Without that addition, it drops to {amount} {currency}."
+    ],
+    "card_player_wear_light": [
+      "I can only see light surface wear.",
+      "Those little marks look like ordinary use to me."
+    ],
+    "card_player_wear_medium": [
+      "There's noticeable wear on the outside.",
+      "Along this edge, it looks like the finish has worn down some."
+    ],
+    "card_player_wear_heavy": [
+      "The surface looks badly worn.",
+      "Look along here. This part looks badly worn."
+    ],
+    "card_player_surface_fact": [
+      "I looked at this under the lens. Look here.",
+      "This is the spot I saw through the loupe."
+    ],
+    "card_player_material_guess": [
+      "From the surface, it looks like {value}.",
+      "Comparing the surface to the guide, I'd say {value}."
+    ],
+    "card_player_model_guess": [
+      "It looks like the {value} in my guide.",
+      "From the shape, I'd put it closer to the {value}."
+    ],
+    "card_player_model_fact": [
+      "I checked the markings. It's a {value}.",
+      "The model I was able to confirm is the {value}."
+    ],
+    "card_player_function_good_guess": [
+      "It seems to be working normally.",
+      "I don't see a fault in how it runs so far."
+    ],
+    "card_player_function_bad_guess": [
+      "It seems to have a fault.",
+      "I don't think it's operating normally."
+    ],
+    "card_player_function_good_fact": [
+      "The function test gave a normal reading.",
+      "It checked out on the test I just ran."
+    ],
+    "card_player_function_bad_fact": [
+      "The function test showed a fault.",
+      "The check I just ran found a fault."
+    ],
+    "card_player_part_guess": [
+      "I'd put the {topic} down as ‘{value}’.",
+      "From what I see, the {topic} looks ‘{value}’."
+    ],
+    "card_player_part_fact": [
+      "I checked the {topic}. It reads ‘{value}’.",
+      "The check on the {topic} came back ‘{value}’."
+    ],
+    "card_player_parts_full_guess": [
+      "The set looks complete.",
+      "I don't see any gaps in the set."
+    ],
+    "card_player_parts_missing_guess": [
+      "It looks like the set is missing parts.",
+      "I don't think this is the whole set."
+    ],
+    "card_player_parts_full_fact": [
+      "I checked inside. The set is complete.",
+      "All the parts I can check are present."
+    ],
+    "card_player_parts_missing_fact": [
+      "I checked the set. Some parts are missing.",
+      "A look inside shows that the set is incomplete."
+    ],
+    "card_player_mark_guess": [
+      "I think this marking reads {value}.",
+      "From its shape, the marking looks closest to {value}."
+    ],
+    "card_player_mark_fact": [
+      "The marking reads {value}.",
+      "The inscription I checked says {value}."
+    ],
+    "card_player_unknown_fact": [
+      "I couldn't get a reading from that check.",
+      "That test didn't give me a readable result."
+    ],
+    "card_player_other_fact": [
+      "I checked the {topic}. It shows ‘{value}’.",
+      "The reading for the {topic} is ‘{value}’."
+    ],
+    "card_player_other_guess": [
+      "My read of the {topic} is ‘{value}’.",
+      "I'd put the {topic} down as ‘{value}’ for now."
+    ],
+    "card_player_correct": [
+      "Let me correct what I said.",
+      "Hold on. I need to put that differently."
+    ],
+    "card_player_reaffirm": [
+      "I'd like to bring that point back.",
+      "Let me go over that point again."
+    ],
+    "card_player_withdraw": [
+      "I'd like to take back what I said about the {topic}.",
+      "Please set aside my earlier point about the {topic}."
+    ],
+    "card_quote_g06_current": [
+      "As far as I know, it still works."
     ]
   },
   "actor_lines": {
@@ -367,6 +526,62 @@
       ],
       "return_article": [
         "I bought this here before."
+      ],
+      "card_ack": [
+        "Oh, I see where you mean now.",
+        "I missed that. Thanks for showing me."
+      ],
+      "card_claim_conflict": [
+        "Do you recall what I said earlier? “{claim}”",
+        "That's a bit different from what I was told: “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "I read ‘{known_value}’ on the test too.",
+        "The result you pointed to earlier was ‘{known_value}’, I thought."
+      ],
+      "card_hold": [
+        "Could we check a little more first?",
+        "I'm not quite sure about that yet."
+      ],
+      "card_correct": [
+        "Ah, I follow you now. I'll go by that.",
+        "So I should go by that correction?"
+      ],
+      "card_withdraw": [
+        "Of course. I'll leave that out.",
+        "I understand. We can set it aside."
+      ],
+      "card_ask_up": [
+        "I'd have to ask {amount} {currency}, if that's all right.",
+        "Taking that into account, my ask would be {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "I could come down to {amount} {currency} for that.",
+        "I'd ask something like {amount} {currency} now."
+      ],
+      "card_ask_same": [
+        "My asking price hasn't moved.",
+        "Could we leave my asking price as it is for now?"
+      ],
+      "card_bid_up": [
+        "In that case I could pay up to {amount} {currency}.",
+        "I think I could raise my offer to {amount} {currency} for that."
+      ],
+      "card_bid_down": [
+        "Then I'd be thinking around {amount} {currency}.",
+        "With that taken into account, I'd offer {amount} {currency} instead."
+      ],
+      "card_bid_same": [
+        "What I'd pay is still what I said before.",
+        "I couldn't add anything for that. My offer is the same."
+      ],
+      "card_remove_up": [
+        "Putting the deduction back would make it {amount} {currency}.",
+        "I think taking away that discount puts it at {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Without the extra from before, it would be {amount} {currency}.",
+        "Leaving that addition out puts the price at {amount} {currency}."
       ]
     },
     "G06": {
@@ -521,6 +736,62 @@
       ],
       "return_article": [
         "Bought it here before."
+      ],
+      "card_ack": [
+        "I see it. Fair.",
+        "Checked. Count it."
+      ],
+      "card_claim_conflict": [
+        "I said this: “{claim}”",
+        "Different from what I heard. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "Slip says ‘{known_value}’.",
+        "Reading: ‘{known_value}’. It's right there."
+      ],
+      "card_hold": [
+        "Not enough proof.",
+        "Show me more. Then I'll judge."
+      ],
+      "card_correct": [
+        "Corrected. Use that.",
+        "Drop the old reading. I'll consider this one."
+      ],
+      "card_withdraw": [
+        "Drop it.",
+        "Withdrawn. Leave it out."
+      ],
+      "card_ask_up": [
+        "New ask: {amount} {currency}.",
+        "I want {amount} {currency} for that."
+      ],
+      "card_ask_down": [
+        "Down to {amount} {currency}.",
+        "My ask is now {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "Same ask.",
+        "I'm holding my price."
+      ],
+      "card_bid_up": [
+        "I can go to {amount} {currency}.",
+        "Raise my bid to {amount} {currency}."
+      ],
+      "card_bid_down": [
+        "Now I'd only offer {amount} {currency}.",
+        "My bid drops to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "Bid's the same.",
+        "No change from me."
+      ],
+      "card_remove_up": [
+        "Undo the discount. {amount} {currency}.",
+        "Without that deduction: {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Take the extra off. {amount} {currency}.",
+        "Undo that increase. Down to {amount} {currency}."
       ]
     },
     "G09": {
@@ -675,6 +946,62 @@
       ],
       "return_article": [
         "Boss, I bought this here before."
+      ],
+      "card_ack": [
+        "We both saw it, boss. That's fair.",
+        "I get the point. We're together on that part."
+      ],
+      "card_claim_conflict": [
+        "Boss, this is what I said to start with: “{claim}”",
+        "That's different from what I heard: “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "What we both just saw was ‘{known_value}’.",
+        "Boss, the slip said ‘{known_value}’."
+      ],
+      "card_hold": [
+        "I'd need a bit more to go on, boss.",
+        "Let's only put the sure things into the price for now."
+      ],
+      "card_correct": [
+        "Fine, let's work it out from what you corrected.",
+        "Right, put the old version aside. We'll talk from here."
+      ],
+      "card_withdraw": [
+        "Let's both leave that one behind.",
+        "You're pulling that point? Let's take it out of the reckoning."
+      ],
+      "card_ask_up": [
+        "Counting that too, boss, I'd ask {amount} {currency}.",
+        "I'd put my ask up to {amount} {currency}, then."
+      ],
+      "card_ask_down": [
+        "Let's see if {amount} {currency} gets us closer.",
+        "Counting the deduction, my ask is {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "Let's leave my ask where it was, boss.",
+        "That point alone won't move my asking price."
+      ],
+      "card_bid_up": [
+        "For that I could go up to {amount} {currency}.",
+        "Okay. I'll put {amount} {currency} on the table."
+      ],
+      "card_bid_down": [
+        "I'd come down to {amount} {currency} on that basis.",
+        "I have to count that against it. My bid is {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "Let's keep what I'd pay unchanged.",
+        "Same price until I see more about that, boss."
+      ],
+      "card_remove_up": [
+        "Let's put back what we took off. That's {amount} {currency}.",
+        "Take that discount out and we're back up to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Take off what we added and we're at {amount} {currency}.",
+        "Remove that premium and let's talk at {amount} {currency}."
       ]
     },
     "G11": {
@@ -805,6 +1132,62 @@
       ],
       "return_article": [
         "I purchased this item from this shop in a prior transaction."
+      ],
+      "card_ack": [
+        "I've reviewed the evidence. That point will be reflected in my terms.",
+        "The explanation is consistent with the evidence presented."
+      ],
+      "card_claim_conflict": [
+        "I have already given my understanding: “{claim}”",
+        "To restate what I said earlier: “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "The recorded reading presented to me is ‘{known_value}’.",
+        "The only confirmed figure we have is ‘{known_value}’."
+      ],
+      "card_hold": [
+        "The present evidence does not resolve that question.",
+        "I'll consider the point again if further evidence is available."
+      ],
+      "card_correct": [
+        "I will consider the corrected statement on its merits.",
+        "You have revised your earlier explanation. I'll take the revision into account."
+      ],
+      "card_withdraw": [
+        "I acknowledge the withdrawal of that statement.",
+        "I will exclude that point from the discussion of terms."
+      ],
+      "card_ask_up": [
+        "My revised asking price is {amount} {currency}.",
+        "I will raise my asking price to {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "I will lower the asking price to {amount} {currency}.",
+        "On reconsideration, the asking price is {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "My asking price has not changed.",
+        "The previously stated ask remains in effect."
+      ],
+      "card_bid_up": [
+        "My revised offer is {amount} {currency}.",
+        "To reflect that point, I will raise the bid to {amount} {currency}."
+      ],
+      "card_bid_down": [
+        "For the condition shown, my bid is {amount} {currency}.",
+        "I will lower my proposed payment to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "My purchase offer is unchanged.",
+        "I will not adjust the bid on that evidence."
+      ],
+      "card_remove_up": [
+        "Reversing the previous deduction produces {amount} {currency}.",
+        "Restoring the deduction raises the price to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Removing the previous addition leaves {amount} {currency}.",
+        "Reversing that premium lowers the price to {amount} {currency}."
       ]
     },
     "G01": {
@@ -935,6 +1318,62 @@
       ],
       "return_article": [
         "I bought this here before. I'd like to sell it back."
+      ],
+      "card_ack": [
+        "Now I see the part you meant.",
+        "That does look like what you described."
+      ],
+      "card_claim_conflict": [
+        "I did tell you this when I came in: “{claim}”",
+        "Hold on. What I understood was “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "The test you showed earlier said ‘{known_value}’, didn't it?",
+        "I saw the same display. It read ‘{known_value}’."
+      ],
+      "card_hold": [
+        "Could we see something else before we count that?",
+        "I'd like a closer look before we go by that."
+      ],
+      "card_correct": [
+        "Ah, that's what you meant instead.",
+        "All right, let's go by your new explanation."
+      ],
+      "card_withdraw": [
+        "Then let's set that aside.",
+        "Right, we can leave that out of the discussion."
+      ],
+      "card_ask_up": [
+        "In that case I'd want {amount} {currency}.",
+        "I'd put the ask up to about {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "I can bring it down to {amount} {currency}.",
+        "Would an ask of {amount} {currency} make more sense?"
+      ],
+      "card_ask_same": [
+        "I'll leave my ask where it is for now.",
+        "I'm keeping the price I gave you before."
+      ],
+      "card_bid_up": [
+        "With that in mind, I could go to {amount} {currency}.",
+        "I'll raise my offer to {amount} {currency}, then."
+      ],
+      "card_bid_down": [
+        "Under those conditions I'd be thinking {amount} {currency}.",
+        "That takes what I'd pay down to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "I'm still looking at the same price.",
+        "We can keep talking at the figure I gave you."
+      ],
+      "card_remove_up": [
+        "Putting back what we knocked off takes it to {amount} {currency}.",
+        "The deduction drops out, so it's back up to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Take off the extra we added and it's {amount} {currency}.",
+        "Without that earlier addition, I'm looking at {amount} {currency}."
       ]
     },
     "G03": {
@@ -1089,6 +1528,62 @@
       ],
       "return_article": [
         "Bought this here before. Take another look."
+      ],
+      "card_ack": [
+        "Yeah, I see that.",
+        "Fine, you've got me on that one."
+      ],
+      "card_claim_conflict": [
+        "Hang on. I told you this: “{claim}”",
+        "That's not how I heard it. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "You just showed me ‘{known_value}’.",
+        "Doesn't it say ‘{known_value}’ right there?"
+      ],
+      "card_hold": [
+        "Can't tell from that.",
+        "Show me more. Talk won't settle it."
+      ],
+      "card_correct": [
+        "So that's your story now?",
+        "Fine. Let's go by what you just fixed."
+      ],
+      "card_withdraw": [
+        "So that's off the table.",
+        "Right, scratch it."
+      ],
+      "card_ask_up": [
+        "Then I want {amount} {currency}.",
+        "My ask just went up to {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "Fine, I'll come down to {amount} {currency}.",
+        "Then I'm asking {amount} {currency} now."
+      ],
+      "card_ask_same": [
+        "I'm asking what I asked before.",
+        "That's not moving my price."
+      ],
+      "card_bid_up": [
+        "For that, I'll put up {amount} {currency}.",
+        "Fine, I'll go up to {amount} {currency}."
+      ],
+      "card_bid_down": [
+        "In that shape? {amount} {currency} from me.",
+        "I'm dropping my offer to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "I'm at the same number.",
+        "What I pay stays put."
+      ],
+      "card_remove_up": [
+        "Put the discount back and you're at {amount} {currency}.",
+        "That discount's gone. Back up to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Take off what we added and it's {amount} {currency}.",
+        "Forget that extra. It's down to {amount} {currency}."
       ]
     },
     "G04": {
@@ -1219,6 +1714,62 @@
       ],
       "return_article": [
         "This is something I bought at this shop before."
+      ],
+      "card_ack": [
+        "Seeing it together, I get what you mean.",
+        "I agree with you on that point."
+      ],
+      "card_claim_conflict": [
+        "This is what I understood: “{claim}”",
+        "What I told you before was “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "The result here says ‘{known_value}’.",
+        "I read ‘{known_value}’ on it too."
+      ],
+      "card_hold": [
+        "I'd like to check that part more closely.",
+        "I'd leave that unresolved on what we've seen so far."
+      ],
+      "card_correct": [
+        "All right, let's use the corrected explanation.",
+        "You've clarified it, so I'll take another look from there."
+      ],
+      "card_withdraw": [
+        "Okay, let's set that aside.",
+        "I understand. We can leave that point out."
+      ],
+      "card_ask_up": [
+        "With that considered, I'd ask around {amount} {currency}.",
+        "I'd need to raise my ask to {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "I'll lower my ask to {amount} {currency} for that.",
+        "Then my asking price would be {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "Let's continue at the same asking price.",
+        "I see your point. The ask stays as it is."
+      ],
+      "card_bid_up": [
+        "In that case I can offer up to {amount} {currency}.",
+        "That gives me room to raise my offer to {amount} {currency}."
+      ],
+      "card_bid_down": [
+        "I'd bring my offer down to {amount} {currency} on what we've seen.",
+        "I can offer {amount} {currency} in the condition we're seeing."
+      ],
+      "card_bid_same": [
+        "I'd keep my offer at the same figure.",
+        "What I'd pay doesn't change on that point."
+      ],
+      "card_remove_up": [
+        "Putting the deduction back brings it up to {amount} {currency}.",
+        "It comes to {amount} {currency} without the discount."
+      ],
+      "card_remove_down": [
+        "Subtract what we added and it comes to {amount} {currency}.",
+        "Leaving out the addition takes it down to {amount} {currency}."
       ]
     },
     "G05": {
@@ -1349,6 +1900,62 @@
       ],
       "return_article": [
         "Bought this here, remember? Take another look."
+      ],
+      "card_ack": [
+        "I see it, boss. That counts.",
+        "You're right about the spot you pointed to."
+      ],
+      "card_claim_conflict": [
+        "Boss, I told you how I understood it: “{claim}”",
+        "What I'd heard was “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "It says ‘{known_value}’ right in front of us.",
+        "The slip reads ‘{known_value}’, boss."
+      ],
+      "card_hold": [
+        "Come on, boss. I'd need another look.",
+        "That's tough to count on someone's word alone."
+      ],
+      "card_correct": [
+        "We're going with the corrected version? Fine.",
+        "I got the correction. Let's start there."
+      ],
+      "card_withdraw": [
+        "Fine, leave that part out.",
+        "All right, put that card aside."
+      ],
+      "card_ask_up": [
+        "Then I'm asking {amount} {currency}.",
+        "Boss, I'd want about {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "I'll do this much: down to {amount} {currency}.",
+        "Seeing that, my new ask is {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "I'm keeping the ask I started with.",
+        "Let's leave that price alone, boss."
+      ],
+      "card_bid_up": [
+        "I could put up {amount} {currency} for that.",
+        "I'll go up to {amount} {currency}, then."
+      ],
+      "card_bid_down": [
+        "I'd have to offer {amount} {currency} for that.",
+        "My offer comes down to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "The amount I'd pay stays put.",
+        "Let's keep my offer where it is, boss."
+      ],
+      "card_remove_up": [
+        "Put back what we knocked off and it's {amount} {currency}.",
+        "With that discount gone, it goes up to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Take off the extra and it's {amount} {currency}.",
+        "Without what we added earlier, you're looking at {amount} {currency}."
       ]
     },
     "G07": {
@@ -1479,6 +2086,62 @@
       ],
       "return_article": [
         "I previously purchased this item here."
+      ],
+      "card_ack": [
+        "That is evidence worth considering.",
+        "I have no objection to the point you've shown."
+      ],
+      "card_claim_conflict": [
+        "My earlier explanation was this: “{claim}”",
+        "What I had been told was “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "The published reading in front of me is ‘{known_value}’.",
+        "I read the confirmed result as ‘{known_value}’."
+      ],
+      "card_hold": [
+        "I'd need more evidence before making a judgment.",
+        "I will reserve judgment on that point."
+      ],
+      "card_correct": [
+        "I will take the corrected explanation into account.",
+        "Let's review it on the basis of your correction."
+      ],
+      "card_withdraw": [
+        "Understood. You have withdrawn that statement.",
+        "Very well. I'll exclude that point from the terms."
+      ],
+      "card_ask_up": [
+        "Accounting for that, I would ask {amount} {currency}.",
+        "I will revise my asking price to {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "I will lower my ask to {amount} {currency}.",
+        "On that basis my asking price is {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "I will maintain the asking price.",
+        "I will leave the asking price as stated."
+      ],
+      "card_bid_up": [
+        "Accounting for that, I can offer {amount} {currency}.",
+        "I will raise my offer to {amount} {currency}."
+      ],
+      "card_bid_down": [
+        "Given the condition shown, I would offer {amount} {currency}.",
+        "I will reduce my bid to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "My offered amount stands.",
+        "I will maintain the figure I offered."
+      ],
+      "card_remove_up": [
+        "Reversing the earlier deduction gives {amount} {currency}.",
+        "I will restore that deduction, bringing it up to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Reversing the addition leaves {amount} {currency}.",
+        "Deducting the extra amount takes it down to {amount} {currency}."
       ]
     },
     "G08": {
@@ -1633,6 +2296,62 @@
       ],
       "return_article": [
         "I bought this here before. Check it first."
+      ],
+      "card_ack": [
+        "I see what you're basing that on.",
+        "I saw that mark too. We can count it."
+      ],
+      "card_claim_conflict": [
+        "This is what I said earlier: “{claim}”",
+        "That clashes with what I know: “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "That result reads ‘{known_value}’ from here.",
+        "Look for yourself. It says ‘{known_value}’."
+      ],
+      "card_hold": [
+        "We haven't confirmed that yet.",
+        "Without more evidence, that's as far as we go."
+      ],
+      "card_correct": [
+        "Right. Let's consider the corrected version.",
+        "That's different. Let's look at the part you just corrected."
+      ],
+      "card_withdraw": [
+        "You're taking it back. Understood.",
+        "Leave it out of the calculation, then."
+      ],
+      "card_ask_up": [
+        "That puts my ask at {amount} {currency}.",
+        "With those terms I'd raise the ask to {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "On that evidence I'll go down to {amount} {currency}.",
+        "In that condition, my asking price is {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "That doesn't change my ask.",
+        "Keep the price I named."
+      ],
+      "card_bid_up": [
+        "That's worth something. I can go up to {amount} {currency}.",
+        "With that shown, I'll raise my offer to {amount} {currency}."
+      ],
+      "card_bid_down": [
+        "In that condition my offer is {amount} {currency}.",
+        "Seeing that, I'd lower my offer to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "I'm not putting that into my offer.",
+        "Same offer. I'll pay for what I can see."
+      ],
+      "card_remove_up": [
+        "Restoring the earlier deduction makes it {amount} {currency}.",
+        "If that discount doesn't apply, it's back up to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Without the increase I put in earlier, it's {amount} {currency}.",
+        "Pull that extra out and it's {amount} {currency}."
       ]
     },
     "G10": {
@@ -1764,6 +2483,62 @@
       ],
       "return_article": [
         "I bought it here before. Take a look."
+      ],
+      "card_ack": [
+        "I checked that part. Take it into account.",
+        "I agree with the part you showed."
+      ],
+      "card_claim_conflict": [
+        "I did tell you this: “{claim}”",
+        "That differs from what I understand: “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "The reading shows ‘{known_value}’.",
+        "The signal we saw was ‘{known_value}’."
+      ],
+      "card_hold": [
+        "It's hard to judge from this alone.",
+        "That part still needs checking."
+      ],
+      "card_correct": [
+        "We can go by what you corrected.",
+        "Understood. I'll look again using the new explanation."
+      ],
+      "card_withdraw": [
+        "Understood. We'll leave it out.",
+        "I'll take that point as withdrawn."
+      ],
+      "card_ask_up": [
+        "I'd now put the asking price at {amount} {currency}.",
+        "The figure I'd now need is {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "I'll lower my ask to {amount} {currency}.",
+        "Under those terms I would come down to {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "Let's keep the ask as it stands.",
+        "I'm still asking the same amount."
+      ],
+      "card_bid_up": [
+        "I'll raise what I'd pay to {amount} {currency}.",
+        "That brings my offer up to {amount} {currency}."
+      ],
+      "card_bid_down": [
+        "For that condition I'd offer {amount} {currency}.",
+        "I'll bring my bid down to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "My offer remains the same.",
+        "Let's go on at the present figure."
+      ],
+      "card_remove_up": [
+        "Cancel the deduction and it's {amount} {currency}.",
+        "Adding back what came off takes it up to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Remove what we added and it's {amount} {currency}.",
+        "Without that premium, it falls to {amount} {currency}."
       ]
     },
     "G12": {
@@ -1918,6 +2693,62 @@
       ],
       "return_article": [
         "Say, I bought this here before."
+      ],
+      "card_ack": [
+        "On that much, I'd say you're right.",
+        "With you pointing it out, I can see the mark."
+      ],
+      "card_claim_conflict": [
+        "Hear what I said before: “{claim}”",
+        "That's different from the account I know: “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "I make this reading ‘{known_value}’.",
+        "The result you showed me is ‘{known_value}’, I'd say."
+      ],
+      "card_hold": [
+        "Let's check that point once more.",
+        "I can't judge it on that evidence yet."
+      ],
+      "card_correct": [
+        "Let's talk it through from your correction.",
+        "So this replaces what you said earlier. I see."
+      ],
+      "card_withdraw": [
+        "Let's put that one aside now.",
+        "If you're taking it back, I'll take it out of the reckoning."
+      ],
+      "card_ask_up": [
+        "Under those conditions I'd ask {amount} {currency}.",
+        "I'd put my asking price up to {amount} {currency}."
+      ],
+      "card_ask_down": [
+        "What if I came down to {amount} {currency}?",
+        "I'd set my ask at {amount} {currency}, then."
+      ],
+      "card_ask_same": [
+        "Let my asking price stand for now.",
+        "I wouldn't change my ask for that alone."
+      ],
+      "card_bid_up": [
+        "I can put up {amount} {currency} for it.",
+        "In that case, I'd raise my offer to {amount} {currency}."
+      ],
+      "card_bid_down": [
+        "After seeing it in that state, I'd offer {amount} {currency}.",
+        "I'd lower what I'm willing to pay to {amount} {currency}."
+      ],
+      "card_bid_same": [
+        "What I would pay hasn't changed.",
+        "Let's stick with what I offered earlier."
+      ],
+      "card_remove_up": [
+        "Put the earlier deduction back and you have {amount} {currency}.",
+        "With the discount gone, it's back up to {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "Take away the extra I allowed and you get {amount} {currency}.",
+        "Without that addition, let's bring it down to {amount} {currency}."
       ]
     }
   }

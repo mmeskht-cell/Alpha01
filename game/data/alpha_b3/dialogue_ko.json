@@ -236,6 +236,165 @@
     ],
     "return_article": [
       "전에 이곳에서 산 물건입니다."
+    ],
+    "card_ack": [
+      "그 부분은 수긍이 갑니다.",
+      "내민 근거를 보니 이해가 됩니다."
+    ],
+    "card_claim_conflict": [
+      "제가 알고 있던 건 이랬습니다. “{claim}”",
+      "아까 말씀드린 건 “{claim}”였습니다."
+    ],
+    "card_reading_conflict": [
+      "제시하신 판독은 ‘{known_value}’입니다.",
+      "보여주신 값은 ‘{known_value}’인데요."
+    ],
+    "card_hold": [
+      "아직 판단할 근거가 부족합니다.",
+      "이 정도로는 결론을 내리기 어렵습니다."
+    ],
+    "card_correct": [
+      "새로 설명하신 조건을 반영하겠습니다.",
+      "정정하신 내용으로 다시 보겠습니다."
+    ],
+    "card_withdraw": [
+      "알겠습니다. 그 점은 빼겠습니다.",
+      "그 말씀은 거두신 것으로 두겠습니다."
+    ],
+    "card_ask_up": [
+      "그렇다면 {amount} {currency}를 받아야겠습니다.",
+      "제가 부르는 값은 {amount} {currency}입니다."
+    ],
+    "card_ask_down": [
+      "{amount} {currency}까지 낮추죠.",
+      "그럼 제 호가는 {amount} {currency}입니다."
+    ],
+    "card_ask_same": [
+      "제가 부른 값은 그대로입니다.",
+      "호가는 두겠습니다."
+    ],
+    "card_bid_up": [
+      "제가 낼 수 있는 값은 이제 {amount} {currency}입니다.",
+      "{amount} {currency}까지 올리겠습니다."
+    ],
+    "card_bid_down": [
+      "그 상태라면 {amount} {currency}를 제시하겠습니다.",
+      "제가 부를 값은 {amount} {currency}로 낮추죠."
+    ],
+    "card_bid_same": [
+      "제가 제시한 금액은 그대로입니다.",
+      "그 값으로 계속 이야기하죠."
+    ],
+    "card_remove_up": [
+      "앞서 깎은 몫을 되돌리면 {amount} {currency}입니다.",
+      "그 감액을 빼고 보니 {amount} {currency}로 오릅니다."
+    ],
+    "card_remove_down": [
+      "앞서 더한 몫을 거두면 {amount} {currency}입니다.",
+      "그 가산을 빼면 {amount} {currency}로 내려갑니다."
+    ],
+    "card_player_wear_light": [
+      "겉면엔 잔흠집 정도만 보입니다.",
+      "이 정도 사용 흔적이면 외관 손상은 가벼운 편입니다."
+    ],
+    "card_player_wear_medium": [
+      "겉면이 제법 닳아 보입니다.",
+      "이 가장자리 쪽 사용 흔적을 보면 마모가 좀 있습니다."
+    ],
+    "card_player_wear_heavy": [
+      "겉면 손상이 꽤 심해 보입니다.",
+      "여기 닳은 자국을 보면 겉면 손상이 꽤 심해 보이는데요."
+    ],
+    "card_player_surface_fact": [
+      "확대해서 본 표면입니다. 이쪽을 보시죠.",
+      "확대경으로 본 자리입니다. 이 부분을 같이 보죠."
+    ],
+    "card_player_material_guess": [
+      "표면을 보니 {value} 재질 같군요.",
+      "도감의 표면과 대조해 보니 {value}로 보입니다."
+    ],
+    "card_player_model_guess": [
+      "도감에서 본 {value} 모델로 보입니다.",
+      "생김새부터 보면 {value} 쪽에 더 가까워 보입니다."
+    ],
+    "card_player_model_fact": [
+      "표식을 대조해 보니 {value} 모델입니다.",
+      "확인한 모형은 {value}입니다."
+    ],
+    "card_player_function_good_guess": [
+      "작동은 정상인 것 같습니다.",
+      "지금으로서는 작동에 이상이 없어 보입니다."
+    ],
+    "card_player_function_bad_guess": [
+      "작동에 문제가 있는 것 같습니다.",
+      "작동 상태가 정상은 아닌 듯합니다."
+    ],
+    "card_player_function_good_fact": [
+      "작동 검사에서 정상 신호가 나왔습니다.",
+      "지금 한 검사에서는 정상으로 확인됐습니다."
+    ],
+    "card_player_function_bad_fact": [
+      "작동 검사에서 이상 신호가 나왔습니다.",
+      "지금 한 검사에서 작동 이상이 확인됐습니다."
+    ],
+    "card_player_part_guess": [
+      "{topic}는 ‘{value}’ 쪽으로 보입니다.",
+      "{topic} 상태는 제 판단엔 ‘{value}’에 가깝습니다."
+    ],
+    "card_player_part_fact": [
+      "{topic}를 검사했더니 ‘{value}’로 나왔습니다.",
+      "{topic}의 판독 결과는 ‘{value}’입니다."
+    ],
+    "card_player_parts_full_guess": [
+      "빠진 구성품은 없어 보입니다.",
+      "제가 보기엔 구성이 갖춰진 것 같습니다."
+    ],
+    "card_player_parts_missing_guess": [
+      "빠진 구성품이 있어 보입니다.",
+      "구성이 완전하지는 않은 것 같습니다."
+    ],
+    "card_player_parts_full_fact": [
+      "안을 확인했는데 빠진 구성품이 없습니다.",
+      "확인할 수 있는 구성품은 모두 들어 있습니다."
+    ],
+    "card_player_parts_missing_fact": [
+      "확인해 보니 빠진 구성품이 있습니다.",
+      "안을 보니 구성이 완전하지 않습니다."
+    ],
+    "card_player_mark_guess": [
+      "이 표식은 {value}로 읽히는 것 같습니다.",
+      "표식 모양으로 보면 {value}에 가까워 보입니다."
+    ],
+    "card_player_mark_fact": [
+      "표식에 {value}라고 적혀 있습니다.",
+      "확인한 표기는 {value}입니다."
+    ],
+    "card_player_unknown_fact": [
+      "이번 검사에서는 판독이 되지 않았습니다.",
+      "이 검사로는 결과를 읽을 수 없었습니다."
+    ],
+    "card_player_other_fact": [
+      "{topic}에서 확인한 값은 ‘{value}’입니다.",
+      "{topic}의 실제 판독은 ‘{value}’입니다."
+    ],
+    "card_player_other_guess": [
+      "지금 본 걸로는 {topic}가 ‘{value}’인 듯합니다.",
+      "제 판단으로는 {topic}를 ‘{value}’로 보는 게 맞겠습니다."
+    ],
+    "card_player_correct": [
+      "앞서 한 말은 정정하겠습니다.",
+      "잠깐, 아까 말씀드린 건 바로잡겠습니다."
+    ],
+    "card_player_reaffirm": [
+      "그 점은 다시 말씀드리겠습니다.",
+      "그 부분은 제가 다시 짚어 보죠."
+    ],
+    "card_player_withdraw": [
+      "{topic}에 대해 제가 한 말은 철회하겠습니다.",
+      "아까 {topic} 쪽에서 한 얘기는 빼 주십시오."
+    ],
+    "card_quote_g06_current": [
+      "지금도 사용 가능한 상태라고 알고 있습니다."
     ]
   },
   "actor_lines": {
@@ -367,6 +526,62 @@
       ],
       "return_article": [
         "이거 전에 여기서 샀던 거예요."
+      ],
+      "card_ack": [
+        "아, 이제 어느 부분인지 알겠어요.",
+        "제가 놓쳤네요. 보여주셔서 고마워요."
+      ],
+      "card_claim_conflict": [
+        "혹시 제가 아까 한 말 기억하세요? “{claim}”",
+        "제가 들은 이야기는 이랬어요. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "저도 판독에서 ‘{known_value}’라고 읽었는데요.",
+        "아까 보여주신 값은 ‘{known_value}’였어요."
+      ],
+      "card_hold": [
+        "확인할 게 조금 더 있으면 좋겠는데요.",
+        "그 점은 아직 잘 모르겠어요."
+      ],
+      "card_correct": [
+        "아, 이제 설명이 이해돼요. 그쪽으로 볼게요.",
+        "고쳐 주신 내용을 기준으로 다시 보면 되죠?"
+      ],
+      "card_withdraw": [
+        "네, 그 말씀은 빼고 생각할게요.",
+        "알겠어요. 그 얘기는 여기까지 할게요."
+      ],
+      "card_ask_up": [
+        "죄송한데 {amount} {currency} 정도는 받고 싶어요.",
+        "그 점을 넣으면 제가 부를 값은 {amount} {currency}예요."
+      ],
+      "card_ask_down": [
+        "그럼 제가 {amount} {currency}까지 낮춰 볼게요.",
+        "{amount} {currency} 정도로 다시 제시할게요."
+      ],
+      "card_ask_same": [
+        "제 호가는 아직 같은 값이에요.",
+        "이 부분은 가격에서 잠시 빼 두면 어떨까요?"
+      ],
+      "card_bid_up": [
+        "그 조건이라면 {amount} {currency}까지 낼게요.",
+        "그럼 제 제안을 {amount} {currency}로 올려도 되겠어요."
+      ],
+      "card_bid_down": [
+        "그렇다면 저는 {amount} {currency} 정도를 생각해요.",
+        "그 부분을 빼면 제가 낼 값은 {amount} {currency}예요."
+      ],
+      "card_bid_same": [
+        "제가 낼 값은 아까 말씀 그대로예요.",
+        "그 점 때문에 더 얹기는 어렵겠어요. 제안은 같아요."
+      ],
+      "card_remove_up": [
+        "전에 뺀 값을 돌리면 {amount} {currency}가 돼요.",
+        "그 감액이 빠지면 {amount} {currency}가 맞겠네요."
+      ],
+      "card_remove_down": [
+        "먼저 더한 값을 빼면 {amount} {currency}가 돼요.",
+        "그만큼 걷고 보니 제안은 {amount} {currency}예요."
       ]
     },
     "G06": {
@@ -521,6 +736,62 @@
       ],
       "return_article": [
         "전에 여기서 샀어."
+      ],
+      "card_ack": [
+        "보이는군. 그건 맞아.",
+        "확인했어. 반영하지."
+      ],
+      "card_claim_conflict": [
+        "내 말은 이거였어. “{claim}”",
+        "듣던 것과 달라. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "표엔 ‘{known_value}’야.",
+        "판독은 ‘{known_value}’. 그게 보여."
+      ],
+      "card_hold": [
+        "근거 부족해.",
+        "더 보여줘야 판단하지."
+      ],
+      "card_correct": [
+        "고쳤군. 새 걸로 보지.",
+        "앞말은 접어. 정정한 걸 봐."
+      ],
+      "card_withdraw": [
+        "그건 뺀다.",
+        "철회했군. 빼지."
+      ],
+      "card_ask_up": [
+        "내 호가 {amount} {currency}. 올려.",
+        "그 조건엔 {amount} {currency} 받아."
+      ],
+      "card_ask_down": [
+        "{amount} {currency}까지 내려.",
+        "내가 부를 건 이제 {amount} {currency}."
+      ],
+      "card_ask_same": [
+        "호가 유지.",
+        "내 값은 그대로."
+      ],
+      "card_bid_up": [
+        "{amount} {currency}까지 낼게.",
+        "내 제안, {amount} {currency}로 올려."
+      ],
+      "card_bid_down": [
+        "이제 {amount} {currency}만 불러.",
+        "내 제안은 {amount} {currency}. 낮춘 값이야."
+      ],
+      "card_bid_same": [
+        "내 제안 그대로.",
+        "내가 내는 값은 같아."
+      ],
+      "card_remove_up": [
+        "깎은 몫 복구. {amount} {currency}.",
+        "그 감액을 없애서 {amount} {currency}."
+      ],
+      "card_remove_down": [
+        "더한 몫 뺀다. {amount} {currency}.",
+        "올린 걸 거둬. {amount} {currency}."
       ]
     },
     "G09": {
@@ -675,6 +946,62 @@
       ],
       "return_article": [
         "사장, 이거 전에 여기서 산 거야."
+      ],
+      "card_ack": [
+        "사장, 그 점은 서로 봤으니 인정하지.",
+        "보여준 건 알겠어. 거긴 같은 생각이야."
+      ],
+      "card_claim_conflict": [
+        "사장, 난 처음 이렇게 말했지. “{claim}”",
+        "그 말이랑 내가 들은 건 다르네. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "방금 같이 본 건 ‘{known_value}’래.",
+        "사장, 종이엔 ‘{known_value}’라고 나왔잖아."
+      ],
+      "card_hold": [
+        "사장, 그 얘긴 조금 더 봐야겠다.",
+        "우선 확실한 것까지만 값에 넣자고."
+      ],
+      "card_correct": [
+        "그래, 고친 얘기로 다시 맞춰보자.",
+        "좋아, 앞말은 바꾸고 지금 말한 데서 계속하지."
+      ],
+      "card_withdraw": [
+        "그러면 그 얘긴 서로 접자고.",
+        "철회하는 거네. 그건 셈에서 빼."
+      ],
+      "card_ask_up": [
+        "그 점까지 치면 사장, {amount} {currency}는 받아야 돼.",
+        "그럼 내 쪽 호가는 {amount} {currency}야."
+      ],
+      "card_ask_down": [
+        "우리 {amount} {currency}까지 낮춰 얘기해 보자고.",
+        "그 부분을 빼서 내 호가는 {amount} {currency}로 하지."
+      ],
+      "card_ask_same": [
+        "사장, 내 값은 아까처럼 두자.",
+        "그 얘기만으론 내 호가는 그대로야."
+      ],
+      "card_bid_up": [
+        "그 정도면 내가 {amount} {currency}까지 올려볼게.",
+        "좋아, 내 쪽에서 {amount} {currency}를 불러 보지."
+      ],
+      "card_bid_down": [
+        "그렇다면 {amount} {currency}로 줄여 부를게.",
+        "그 부분은 빼야겠어. 내 제안 {amount} {currency}야."
+      ],
+      "card_bid_same": [
+        "내가 낼 값은 아까 그대로 가자고.",
+        "사장, 그 얘기 더 듣기 전까진 같은 값이야."
+      ],
+      "card_remove_up": [
+        "그때 깎은 거 돌리자고. {amount} {currency}야.",
+        "그 감액이 빠지니까 다시 {amount} {currency}네."
+      ],
+      "card_remove_down": [
+        "아까 더 얹은 몫 빼면 {amount} {currency}야.",
+        "그 가산을 거두고 {amount} {currency}로 보지."
       ]
     },
     "G11": {
@@ -805,6 +1132,62 @@
       ],
       "return_article": [
         "이전 거래에서 이 상점에서 구입한 물품입니다."
+      ],
+      "card_ack": [
+        "제시된 근거를 확인했습니다. 해당 부분을 반영하겠습니다.",
+        "그 설명은 확인된 자료와 부합합니다."
+      ],
+      "card_claim_conflict": [
+        "제가 이미 밝혀 둔 조건은 이렇습니다. “{claim}”",
+        "제가 앞서 전달한 내용을 다시 말씀드립니다. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "제시된 판독값은 ‘{known_value}’로 기재돼 있습니다.",
+        "확인할 수 있는 값은 ‘{known_value}’입니다."
+      ],
+      "card_hold": [
+        "현재 자료로는 결론을 낼 수 없습니다.",
+        "그 지적은 추가 근거가 있을 때 다시 보겠습니다."
+      ],
+      "card_correct": [
+        "정정한 내용을 기준으로 검토하겠습니다.",
+        "앞선 설명을 수정하셨으니 변경분을 반영하겠습니다."
+      ],
+      "card_withdraw": [
+        "해당 진술을 철회하셨음을 확인했습니다.",
+        "그 지적은 조건에서 제외하겠습니다."
+      ],
+      "card_ask_up": [
+        "이를 반영한 제 호가는 {amount} {currency}입니다.",
+        "제가 부를 금액을 {amount} {currency}로 상향합니다."
+      ],
+      "card_ask_down": [
+        "호가를 {amount} {currency}로 낮춰 제시합니다.",
+        "조건을 재검토한 결과 {amount} {currency}입니다."
+      ],
+      "card_ask_same": [
+        "제가 제시한 호가는 변동 없습니다.",
+        "앞서 제시한 호가를 유지합니다."
+      ],
+      "card_bid_up": [
+        "제가 제안하는 매입액은 {amount} {currency}입니다.",
+        "이 점을 반영해 제안액을 {amount} {currency}로 올립니다."
+      ],
+      "card_bid_down": [
+        "이 조건에 대한 제안은 {amount} {currency}입니다.",
+        "제가 낼 금액을 {amount} {currency}로 낮추겠습니다."
+      ],
+      "card_bid_same": [
+        "제 매입 제안은 종전과 동일합니다.",
+        "이 지적으로 제안금을 조정하지 않겠습니다."
+      ],
+      "card_remove_up": [
+        "이전 감액을 제외한 결과는 {amount} {currency}입니다.",
+        "감액을 원복해 {amount} {currency}로 상향합니다."
+      ],
+      "card_remove_down": [
+        "이전 가산을 제외한 결과는 {amount} {currency}입니다.",
+        "가산을 원복해 {amount} {currency}로 하향합니다."
       ]
     },
     "G01": {
@@ -935,6 +1318,62 @@
       ],
       "return_article": [
         "전에 여기서 산 물건이에요. 다시 내놓으려고요."
+      ],
+      "card_ack": [
+        "확대해서 보니 말씀하신 데가 보이네요.",
+        "그 정도라면 말씀하신 게 맞겠군요."
+      ],
+      "card_claim_conflict": [
+        "제가 처음에 이렇게 말씀드렸는데요. “{claim}”",
+        "잠깐요, 저는 “{claim}”라고 알고 왔습니다."
+      ],
+      "card_reading_conflict": [
+        "아까 보여주신 판독은 ‘{known_value}’였죠.",
+        "저도 봤는데 거기엔 ‘{known_value}’라고 나오던데요."
+      ],
+      "card_hold": [
+        "글쎄요, 확인할 만한 게 더 있을까요?",
+        "그건 조금 더 보고 얘기하면 좋겠군요."
+      ],
+      "card_correct": [
+        "아, 앞의 설명을 그렇게 고치시는군요.",
+        "네, 지금 말씀하신 쪽으로 다시 보죠."
+      ],
+      "card_withdraw": [
+        "그럼 그 얘긴 접어두죠.",
+        "알겠어요. 그 점은 빼고 얘기하죠."
+      ],
+      "card_ask_up": [
+        "그렇다면 저는 {amount} {currency}를 받고 싶군요.",
+        "그 점까지 치면 제 호가는 {amount} {currency} 정도예요."
+      ],
+      "card_ask_down": [
+        "그럼 {amount} {currency}까지 내릴게요.",
+        "제가 {amount} {currency}로 다시 불러 볼까요?"
+      ],
+      "card_ask_same": [
+        "제 쪽 값은 지금 그대로 두죠.",
+        "제가 아까 부른 가격은 유지할게요."
+      ],
+      "card_bid_up": [
+        "그걸 감안하면 {amount} {currency}까지 낼 수 있어요.",
+        "그럼 제 제안은 {amount} {currency}로 올릴게요."
+      ],
+      "card_bid_down": [
+        "그 조건에선 {amount} {currency} 정도겠어요.",
+        "제가 낼 값은 {amount} {currency}로 내려가네요."
+      ],
+      "card_bid_same": [
+        "저는 같은 가격으로 보고 있어요.",
+        "아까 제시한 값이면 계속 얘기할 수 있겠어요."
+      ],
+      "card_remove_up": [
+        "전에 뺀 걸 돌리면 {amount} {currency}가 되네요.",
+        "깎기 전 몫을 더하면 {amount} {currency}예요."
+      ],
+      "card_remove_down": [
+        "전에 올린 걸 빼면 {amount} {currency}예요.",
+        "그때 더했던 값을 걷으면 {amount} {currency}네요."
       ]
     },
     "G03": {
@@ -1089,6 +1528,62 @@
       ],
       "return_article": [
         "전에 여기서 산 거야. 다시 봐줘."
+      ],
+      "card_ack": [
+        "어, 그건 보이네.",
+        "그래. 그 얘긴 인정할게."
+      ],
+      "card_claim_conflict": [
+        "잠깐, 난 이렇게 얘기했잖아. “{claim}”",
+        "내가 아는 건 달라. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "네가 보여준 건 ‘{known_value}’인데?",
+        "거기 ‘{known_value}’라고 나온 거 아냐?"
+      ],
+      "card_hold": [
+        "그걸로는 아직 모르지.",
+        "좀 더 보여줘. 얘기만으론 부족해."
+      ],
+      "card_correct": [
+        "아까 말은 이제 그걸로 바꾸는 거지?",
+        "그래, 고친 말로 다시 보자."
+      ],
+      "card_withdraw": [
+        "그럼 그 말은 없던 거네.",
+        "좋아, 그 건 빼."
+      ],
+      "card_ask_up": [
+        "그럼 {amount} {currency}는 받아야지.",
+        "이번엔 내 쪽 값이 {amount} {currency}야."
+      ],
+      "card_ask_down": [
+        "그래, {amount} {currency}까지 내릴게.",
+        "그럼 {amount} {currency}로 다시 부를게."
+      ],
+      "card_ask_same": [
+        "난 아까 부른 값 그대로야.",
+        "그 얘기로는 내 값 못 바꿔."
+      ],
+      "card_bid_up": [
+        "그거라면 내가 {amount} {currency}까지 낼게.",
+        "좋아, 내 제안 {amount} {currency}로 올려."
+      ],
+      "card_bid_down": [
+        "그 상태에선 {amount} {currency}가 내 값이야.",
+        "그럼 난 {amount} {currency}로 낮출래."
+      ],
+      "card_bid_same": [
+        "난 처음 부른 값이야.",
+        "내가 낼 돈은 그대로."
+      ],
+      "card_remove_up": [
+        "아까 깎은 몫 돌리면 {amount} {currency}야.",
+        "그 감액 빠졌으니까 {amount} {currency}로 돌아가."
+      ],
+      "card_remove_down": [
+        "먼저 더한 몫 빼면 {amount} {currency}야.",
+        "그거 감안 안 하면 {amount} {currency}지."
       ]
     },
     "G04": {
@@ -1219,6 +1714,62 @@
       ],
       "return_article": [
         "전에 이 가게에서 샀던 물건이에요."
+      ],
+      "card_ack": [
+        "같이 보니 말씀하신 부분이 이해됩니다.",
+        "그 점에는 저도 동의해요."
+      ],
+      "card_claim_conflict": [
+        "제가 아는 건 이랬어요. “{claim}”",
+        "앞서 말씀드린 내용은 “{claim}”입니다."
+      ],
+      "card_reading_conflict": [
+        "여기 나온 판독은 ‘{known_value}’예요.",
+        "저도 이 결과는 ‘{known_value}’로 읽었어요."
+      ],
+      "card_hold": [
+        "그 부분은 조금 더 확인해 보면 좋겠어요.",
+        "지금 본 자료만으로는 보류하고 싶어요."
+      ],
+      "card_correct": [
+        "좋아요. 고쳐 주신 내용으로 다시 맞춰보죠.",
+        "말씀을 바로잡으셨으니 그쪽으로 보겠습니다."
+      ],
+      "card_withdraw": [
+        "네, 그 부분은 내려놓죠.",
+        "알겠어요. 그 얘기는 제외할게요."
+      ],
+      "card_ask_up": [
+        "그 조건까지 보면 {amount} {currency}쯤 받고 싶어요.",
+        "제 호가는 {amount} {currency}로 올려야겠어요."
+      ],
+      "card_ask_down": [
+        "그 부분을 감안해 {amount} {currency}로 낮출게요.",
+        "그러면 {amount} {currency}를 불러볼게요."
+      ],
+      "card_ask_same": [
+        "이 가격으로 그대로 이야기를 이어가죠.",
+        "제가 받은 인상은 이해했어요. 호가는 그대로 둘게요."
+      ],
+      "card_bid_up": [
+        "그럼 제가 낼 금액은 {amount} {currency}까지예요.",
+        "그 점을 보면 제 제안을 {amount} {currency}로 올릴게요."
+      ],
+      "card_bid_down": [
+        "그 부분은 감안해야겠네요. {amount} {currency}를 제시할게요.",
+        "제가 지금 제시할 수 있는 건 {amount} {currency}예요."
+      ],
+      "card_bid_same": [
+        "제안은 지금 값 그대로 유지하죠.",
+        "그렇게 보셔도 제가 낼 값은 변함없어요."
+      ],
+      "card_remove_up": [
+        "전에 깎은 몫을 돌려 {amount} {currency}로 볼게요.",
+        "그 감액을 거두면 {amount} {currency}가 됩니다."
+      ],
+      "card_remove_down": [
+        "더했던 조정을 빼면 {amount} {currency}가 남아요.",
+        "그 부분을 걷어서 {amount} {currency}로 낮추죠."
       ]
     },
     "G05": {
@@ -1349,6 +1900,62 @@
       ],
       "return_article": [
         "이거 여기서 산 거잖아요. 다시 봐줘요."
+      ],
+      "card_ack": [
+        "사장, 그건 보여요. 그 점은 쳐요.",
+        "거기 짚어준 건 맞는 말이네요."
+      ],
+      "card_claim_conflict": [
+        "사장, 나 처음에 이렇게 얘기했어요. “{claim}”",
+        "내가 들었던 건 “{claim}”였는데요."
+      ],
+      "card_reading_conflict": [
+        "눈앞에 써 있는 건 ‘{known_value}’잖아요.",
+        "검사표는 ‘{known_value}’라고 하는데요, 사장."
+      ],
+      "card_hold": [
+        "사장, 그건 더 봐야겠어요.",
+        "얘기만 듣고 그걸 치긴 어렵죠."
+      ],
+      "card_correct": [
+        "이제 고친 쪽으로 이야기하는 거죠? 좋아요.",
+        "정정한 건 알아들었어요. 거기부터 보죠."
+      ],
+      "card_withdraw": [
+        "그 얘기는 빼요. 들었어요.",
+        "좋아요, 그 카드는 덮어요."
+      ],
+      "card_ask_up": [
+        "그 조건이면 내 호가는 {amount} {currency}예요.",
+        "사장, {amount} {currency} 정도는 받고 싶어요."
+      ],
+      "card_ask_down": [
+        "이렇게 하죠. {amount} {currency}까지 내릴게요.",
+        "그 상태면 {amount} {currency}로 다시 부를게요."
+      ],
+      "card_ask_same": [
+        "내가 처음 부른 값 그대로예요.",
+        "사장, 그 값은 건들지 맙시다."
+      ],
+      "card_bid_up": [
+        "그거면 {amount} {currency}까지는 내죠.",
+        "나도 {amount} {currency}까지는 올려 볼게요."
+      ],
+      "card_bid_down": [
+        "그러면 {amount} {currency}를 불러야겠어요.",
+        "내 쪽 제안은 {amount} {currency}로 낮추죠."
+      ],
+      "card_bid_same": [
+        "내가 낼 값은 그대로예요.",
+        "사장, 제안은 그냥 그 값으로 하죠."
+      ],
+      "card_remove_up": [
+        "아까 깎은 몫 복구하면 {amount} {currency}예요.",
+        "그 감액을 거두니까 {amount} {currency}로 올라가죠."
+      ],
+      "card_remove_down": [
+        "더했던 거 빼면 {amount} {currency}예요.",
+        "먼저 얹은 몫을 빼고 {amount} {currency}로 보죠."
       ]
     },
     "G07": {
@@ -1479,6 +2086,62 @@
       ],
       "return_article": [
         "이전에 이곳에서 구매한 물품입니다."
+      ],
+      "card_ack": [
+        "그 근거는 고려할 만합니다.",
+        "보여주신 부분에는 이견 없습니다."
+      ],
+      "card_claim_conflict": [
+        "제가 앞서 드린 설명은 이렇습니다. “{claim}”",
+        "제가 전해 들은 내용은 “{claim}”입니다."
+      ],
+      "card_reading_conflict": [
+        "제 앞의 판독 결과는 ‘{known_value}’입니다.",
+        "확인된 값은 ‘{known_value}’로 읽힙니다."
+      ],
+      "card_hold": [
+        "판단하기에는 자료가 더 필요합니다.",
+        "그 부분에 대해서는 결론을 보류하겠습니다."
+      ],
+      "card_correct": [
+        "정정하신 설명을 반영하겠습니다.",
+        "수정한 내용을 기준으로 다시 살피겠습니다."
+      ],
+      "card_withdraw": [
+        "그 말씀을 철회하신 것으로 알겠습니다.",
+        "해당 부분은 조건에서 제외하죠."
+      ],
+      "card_ask_up": [
+        "그 점을 반영하면 희망가는 {amount} {currency}입니다.",
+        "제 호가는 {amount} {currency}로 조정하겠습니다."
+      ],
+      "card_ask_down": [
+        "{amount} {currency}로 낮춰 제시하겠습니다.",
+        "그 조건이라면 제 호가는 {amount} {currency}입니다."
+      ],
+      "card_ask_same": [
+        "기존 호가를 유지하겠습니다.",
+        "그 부분은 호가 조정에 반영하지 않겠습니다."
+      ],
+      "card_bid_up": [
+        "그 조건을 더해 {amount} {currency}를 제시하겠습니다.",
+        "제가 제시할 금액은 {amount} {currency}로 올리겠습니다."
+      ],
+      "card_bid_down": [
+        "그 상태라면 {amount} {currency}를 제시합니다.",
+        "제 매입 제안은 {amount} {currency}로 낮추겠습니다."
+      ],
+      "card_bid_same": [
+        "제가 제시한 금액 그대로입니다.",
+        "제 제안 금액을 유지하겠습니다."
+      ],
+      "card_remove_up": [
+        "앞선 감액을 취소하면 {amount} {currency}입니다.",
+        "감액분을 복구해 {amount} {currency}로 조정합니다."
+      ],
+      "card_remove_down": [
+        "앞서 더한 금액을 거두면 {amount} {currency}입니다.",
+        "가산분을 제외해 {amount} {currency}로 조정합니다."
       ]
     },
     "G08": {
@@ -1633,6 +2296,62 @@
       ],
       "return_article": [
         "이전에 여기서 산 물건이야. 확인부터 해."
+      ],
+      "card_ack": [
+        "직접 보니 네 말에 근거는 있어.",
+        "그 부분은 나도 본 거야. 반영해."
+      ],
+      "card_claim_conflict": [
+        "내가 앞서 한 말은 이거야. “{claim}”",
+        "내가 아는 얘기와 어긋나. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "그 판독은 ‘{known_value}’로 읽히는데.",
+        "직접 봐. ‘{known_value}’라잖아."
+      ],
+      "card_hold": [
+        "그건 아직 확인 못 했어.",
+        "근거가 더 없으면 거기까지만 보자."
+      ],
+      "card_correct": [
+        "좋아. 이번엔 고친 말로 맞춰보자.",
+        "전과 다르군. 새로 말한 부분을 보지."
+      ],
+      "card_withdraw": [
+        "그 주장은 거두는 거지. 알았어.",
+        "그 점은 이제 빼고 계산해."
+      ],
+      "card_ask_up": [
+        "그러면 내 호가는 {amount} {currency}야.",
+        "그 조건엔 {amount} {currency}로 올려 불러야지."
+      ],
+      "card_ask_down": [
+        "그 근거라면 {amount} {currency}까지 내린다.",
+        "그 상태면 내가 부를 값은 {amount} {currency}야."
+      ],
+      "card_ask_same": [
+        "그 얘기로 호가까지 바뀌진 않아.",
+        "내가 부른 값은 그대로 두자고."
+      ],
+      "card_bid_up": [
+        "그건 값어치가 있네. {amount} {currency}까지 내지.",
+        "내 제안을 {amount} {currency}로 올려 볼게."
+      ],
+      "card_bid_down": [
+        "그 상태에선 내 제안 {amount} {currency}.",
+        "그걸 보니 {amount} {currency}로 낮춰야겠어."
+      ],
+      "card_bid_same": [
+        "내가 내는 값에 그건 반영 안 해.",
+        "제안은 그대로야. 확인된 만큼만 쳐."
+      ],
+      "card_remove_up": [
+        "아까 깎은 걸 돌려서 {amount} {currency}.",
+        "그 감액을 못 쓰니 {amount} {currency}로 올라가."
+      ],
+      "card_remove_down": [
+        "아까 올린 값을 빼서 {amount} {currency}.",
+        "더해 준 몫 없으면 {amount} {currency}야."
       ]
     },
     "G10": {
@@ -1764,6 +2483,62 @@
       ],
       "return_article": [
         "전에 여기서 구입한 물건입니다. 한번 봐주시죠."
+      ],
+      "card_ack": [
+        "그 부분은 확인했습니다. 반영하죠.",
+        "보여주신 점에는 동의합니다."
+      ],
+      "card_claim_conflict": [
+        "제가 말씀드린 내용이 있습니다. “{claim}”",
+        "그건 제가 알고 있는 내용과 다릅니다. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "판독에는 ‘{known_value}’로 나와 있습니다.",
+        "확인한 신호는 ‘{known_value}’입니다."
+      ],
+      "card_hold": [
+        "이것만으로 판단하긴 어렵습니다.",
+        "그 부분은 확인이 더 필요하군요."
+      ],
+      "card_correct": [
+        "바로잡으신 설명대로 보죠.",
+        "알겠습니다. 수정된 내용부터 다시 보겠습니다."
+      ],
+      "card_withdraw": [
+        "그 점은 빼죠. 알겠습니다.",
+        "철회로 처리하겠습니다."
+      ],
+      "card_ask_up": [
+        "그 점을 넣으면 {amount} {currency}로 부르겠습니다.",
+        "제게 필요한 금액은 {amount} {currency}입니다."
+      ],
+      "card_ask_down": [
+        "제 호가를 {amount} {currency}까지 낮추죠.",
+        "그 조건이면 {amount} {currency}로 내리겠습니다."
+      ],
+      "card_ask_same": [
+        "호가는 지금대로 유지하죠.",
+        "그 부분을 빼더라도 제가 부른 값은 같습니다."
+      ],
+      "card_bid_up": [
+        "제가 낼 값은 {amount} {currency}로 올리죠.",
+        "반영해서 {amount} {currency}를 제시하겠습니다."
+      ],
+      "card_bid_down": [
+        "그 상태에는 {amount} {currency}를 제시하죠.",
+        "제안은 {amount} {currency}로 낮추겠습니다."
+      ],
+      "card_bid_same": [
+        "제가 낼 값은 같습니다.",
+        "지금 가격으로 이어가죠."
+      ],
+      "card_remove_up": [
+        "감액을 취소하면 {amount} {currency}입니다.",
+        "이전에 내린 몫을 돌리면 {amount} {currency}로 오릅니다."
+      ],
+      "card_remove_down": [
+        "더했던 몫을 빼면 {amount} {currency}입니다.",
+        "그 가산이 없어지니 {amount} {currency}로 내려갑니다."
       ]
     },
     "G12": {
@@ -1918,6 +2693,62 @@
       ],
       "return_article": [
         "이봐, 전에 여기서 산 물건일세."
+      ],
+      "card_ack": [
+        "거기까지는 자네 말이 맞네.",
+        "가리켜 주니 그 흔적이 보이는군."
+      ],
+      "card_claim_conflict": [
+        "내가 한 말을 들어보게. “{claim}”",
+        "자네 말과 내가 아는 게 다르군. “{claim}”"
+      ],
+      "card_reading_conflict": [
+        "여기에는 ‘{known_value}’라고 읽히네.",
+        "자네가 보여준 답은 ‘{known_value}’이군."
+      ],
+      "card_hold": [
+        "그 점은 한 번 더 확인해 보세.",
+        "그 증거로는 아직 판단을 못 하겠네."
+      ],
+      "card_correct": [
+        "고친 얘기로 다시 얘기해 보세.",
+        "이번 말로 앞의 설명을 고친다는 거군. 알겠네."
+      ],
+      "card_withdraw": [
+        "그 얘기는 이제 접어두세.",
+        "자네가 거뒀으니 계산에서 빼겠네."
+      ],
+      "card_ask_up": [
+        "그 조건이면 {amount} {currency}는 받아야겠네.",
+        "내가 부를 값은 {amount} {currency}로 올리겠네."
+      ],
+      "card_ask_down": [
+        "{amount} {currency}까지 내리면 어떤가.",
+        "그렇다면 내 쪽에선 {amount} {currency}로 부르겠네."
+      ],
+      "card_ask_same": [
+        "내가 부른 값은 두고 보세.",
+        "그것으로 호가까지 고칠 일은 없겠네."
+      ],
+      "card_bid_up": [
+        "내가 {amount} {currency}까지 낼 수 있네.",
+        "그 조건이면 내 제안을 {amount} {currency}로 올리겠네."
+      ],
+      "card_bid_down": [
+        "그 상태를 본 이상 {amount} {currency}가 내 제안일세.",
+        "내가 낼 값은 이제 {amount} {currency}로 낮추겠네."
+      ],
+      "card_bid_same": [
+        "내가 낼 값은 달라지지 않네.",
+        "아까 제안한 대로 보세."
+      ],
+      "card_remove_up": [
+        "전에 깎은 몫을 돌리면 {amount} {currency}일세.",
+        "그 감액이 없어지니 {amount} {currency}로 오르네."
+      ],
+      "card_remove_down": [
+        "먼저 얹은 몫을 빼면 {amount} {currency}일세.",
+        "그 가산을 걷어서 {amount} {currency}로 내리세."
       ]
     }
   }

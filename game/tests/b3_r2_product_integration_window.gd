@@ -436,8 +436,18 @@ func inventory_route(resolution: Vector2i) -> bool:
 	var before: Dictionary = host.session.snapshot()
 	if not await click_navigation(host,"tab_service_grid"): return false
 	var location := host.find_child("inventory_location",true,false) as Label
-	if not check(location!=null and "창고" in location.text and "수탁" in location.text and host.selected=="R001",
-		"the detail identifies the actual stockroom and the viewed custody grid"): return false
+	var viewing := host.find_child("inventory_viewing",true,false) as Label
+	var property_sheet := host.find_child("inventory_property_reading",true,false) as ScrollContainer
+	if not check(location!=null and viewing!=null and property_sheet!=null and "창고" in location.text and "수탁" in viewing.text
+		and property_sheet.is_ancestor_of(location) and property_sheet.is_ancestor_of(viewing)
+		and host.selected=="R001","the detail identifies the actual stockroom and the viewed custody grid in distinct rows"): return false
+	await reveal_action("inventory_location")
+	if not check(location.is_visible_in_tree() and property_sheet.get_global_rect().encloses(location.get_global_rect()),
+		"actual stockroom text is fully readable"): return false
+	await reveal_action("inventory_viewing")
+	if not check(viewing.is_visible_in_tree() and property_sheet.get_global_rect().encloses(viewing.get_global_rect())
+		and host.selected=="R001" and host.session.snapshot()==before,
+		"viewed custody grid is fully readable without changing selection or authority"): return false
 	if not await click_navigation(host,"cell_0_0"): return false
 	if not check(not host.draft.is_empty() and not host.draft.result.ok and host.session.snapshot()==before,"service grid rejects player stock without moving or debiting"): return false
 	if not check(host.find_child("confirm_work",true,false)==null,"forbidden placement has no confirm action"): return false

@@ -182,7 +182,7 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	if not await click_navigation(title,"menu_slot_back") or not await wait_for_shop("menu_new"): return false
 	var initial: Dictionary = host.session.snapshot()
 	if not check(host.save_directory_override==Slots.directory(location,1) and host.reading_scale==150 and host.counter_language==prefs.language and host.reduce_motion,"new campaign skips occupied damage and receives title preferences"): return false
-	if not check(initial.alpha_shop.profile.integrated_catalog==1 and not initial.alpha_shop.profile.has("civilian_supply") and not initial.alpha_shop.profile.has("visit_plan_policy") and initial.wallets.player.VKC==180,"normal opening is the unchanged v1 integrated source"): return false
+	if not check(initial.alpha_shop.profile.integrated_catalog==1 and not initial.alpha_shop.profile.has("civilian_supply") and not initial.alpha_shop.profile.has("visit_plan_policy") and initial.wallets.player.VKC==180 and initial.alpha_shop.profile.get("card_price_policy")=="rx371_guide_deck_v1","normal opening uses original integrated content with the RX3.7.1 guide-deck profile"): return false
 	if not check(AudioServer.is_bus_mute(0) and not host.sound.diagnostic_view().sound,"title mute reaches counter audio authority"): return false
 	if not await click_navigation(host,"intro_mute"): return false
 	var music_bus := AudioServer.get_bus_index("ZT Music")
@@ -221,12 +221,13 @@ func menu_route(size: Vector2i,location: String) -> bool:
 	var pre_radio: Dictionary = host.session.snapshot()
 	if not await rx_press("rx_specimen"): return false
 	if not check(host.session.alpha_view().appraisal.item_id=="R001" and host.session.snapshot()==pre_radio
-		and visible_action("rx_tool_choose"),"RX: the real opening radio is the directly inspectable object"): return false
-	if not await rx_choose_tool("function_detail") or not await rx_press("rx_tool_function_detail"): return false
+		and visible_action("rx_tool_help"),"RX: the real opening radio is the directly inspectable object"): return false
+	if not await rx_apply_tool("function_detail"): return false
 	var radio_fact: Dictionary = host.session.snapshot()
-	if not await rx_press("rx_tool_function_detail"): return false
+	if not await rx_apply_tool("function_detail"): return false
 	if not check(radio_fact.revision==pre_radio.revision+1 and radio_fact.wallets==pre_radio.wallets and host.session.snapshot()==radio_fact,
 		"RX: the opening radio uses one fact command and reopens it without expense"): return false
+	if not check(not visible_action("alpha_finish_customer"),"RX: the private appraisal hides trade controls") or not await rx_press("rx_inspect_close"): return false
 	await reveal_action("alpha_finish_customer")
 	if not await actions([["alpha_finish_customer","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"]]): return false
 	var settings_revision: int = host.session.snapshot().revision
@@ -756,21 +757,21 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	if not await rx_choose_tool(observation): return false
 	if size.y==1080:
 		if not await drag_between(host.find_child("rx_tool_"+observation,true,false),host.find_child("rx_specimen",true,false)): return false
-	elif not await rx_press("rx_tool_"+observation): return false
+	elif not await rx_apply_tool(observation): return false
 	var inspected: Dictionary = host.session.snapshot()
 	if not check(inspected.revision==opening.revision+1 and inspected.wallets==opening.wallets
 		and inspected.ledger==opening.ledger and inspected.items==opening.items,"RX: one inspection command, no charge, movement or trade"): return false
-	if not await rx_press("rx_tool_"+observation) or not await rx_press("rx_compare"): return false
+	if not await rx_apply_tool(observation) or not await rx_press("rx_compare"): return false
 	var grades := host.find_child("rx_grade_picker",true,false) as OptionButton
 	if not check(host.session.snapshot()==inspected and grades!=null and grades.item_count==3
 		and visible_action("rx_reference_family") and visible_action("rx_reference_sample"),"RX3: reopening an acquired fact and browsing three guide grades are read-only"): return false
 	await capture("rx3_main_reference_"+target+"_"+str(size.y)+"_"+host.counter_language,size)
 	if observation=="wear_detail":
 		if not check(visible_action("rx_observed_sample") and host.standing_actor.is_visible_in_tree()
-			and (host.find_child("rx_observed_sample",true,false) as Control).get_global_rect().end.x <
-				(host.find_child("rx_reference_sample",true,false) as Control).get_global_rect().position.x
+			and (host.find_child("rx_reference_sample",true,false) as Control).get_global_rect().end.x <
+				(host.find_child("rx_observed_sample",true,false) as Control).get_global_rect().position.x
 			and (host.find_child("rx_observed_sample",true,false) as Control).size.y>=190,
-			"RX: observed face and independent samples are adjacent while the visitor stays visible"): return false
+			"RX: independent book on the left and the same specimen in the center of the lowered counter"): return false
 	if not await rx_press("rx_models_tab"): return false
 	var model_index := host.find_child("rx_model_index",true,false) as OptionButton
 	var public_models: PackedStringArray = host.session.public_model_index()
@@ -784,10 +785,13 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 		and host.session.snapshot()==inspected,"RX: Escape folds the guide without changing the shared observation"): return false
 	if not await rx_press("rx_evidence_"+observation): return false
 	var attached: Dictionary = host.session.snapshot()
-	var selected_facts: Array = host.session.alpha_view().appraisal.cards.filter(func(card:Dictionary)->bool:return card.selected)
+	var disclosed: Dictionary = host.session.alpha_view().appraisal
+	var selected_facts: Array = disclosed.cards.filter(func(card:Dictionary)->bool:return card.slot==observation and card.public_active and card.ever_disclosed and not card.selected)
 	if not check(attached.revision==inspected.revision+1 and selected_facts.size()==1
-		and not selected_facts[0].ever_disclosed and not selected_facts[0].public_active,
-		"RX: attached evidence is still private before an actual offer"): return false
+		and disclosed.offers.is_empty() and disclosed.public_statements.size()==1
+		and disclosed.public_statements[0].statement_kind=="fact" and disclosed.public_statements[0].slot==observation
+		and attached.wallets==inspected.wallets and attached.items==inspected.items and attached.ledger==inspected.ledger,
+		"RX: explicit speech publishes one observed fact without price or transfer"): return false
 
 	if not await rx_press("rx_make_offer"): return false
 	var declined: Dictionary = host.session.snapshot()
@@ -839,16 +843,19 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	return await click("alpha_ack_exit","OPEN_IDLE")
 
 func rx_choose_tool(slot: String) -> bool:
-	var picker := host.find_child("rx_tool_choose",true,false) as OptionButton
-	if not check(picker!=null and picker.is_visible_in_tree(),"RX3 tool selector is usable"): return false
-	var ids: Array = picker.get_meta("slot_ids")
-	var index := ids.find(slot)
-	if not check(index>=0,"RX3 tool is authorized for the current face: "+slot): return false
-	if picker.selected!=index:
-		picker.select(index)
-		picker.item_selected.emit(index)
-		await frames()
-	return check(visible_action("rx_tool_"+slot),"RX3 displays the selected physical tool")
+	var id := "rx_tool_"+slot
+	for page: int in range(8):
+		if visible_action(id): return true
+		if not visible_action("rx_tools_next") or not await rx_press("rx_tools_next"): break
+	return check(false,"RX3 physical tool is authorized and reachable on the current face: "+slot)
+
+func rx_apply_tool(slot: String) -> bool:
+	if not await rx_choose_tool(slot): return false
+	var before: int = host.session.snapshot().revision
+	if not await rx_press("rx_tool_"+slot): return false
+	if not check(host.session.snapshot().revision==before and visible_action("rx_held_tool"),
+		"Picking up a tool is local and identifies the held instrument"): return false
+	return await rx_press("rx_specimen")
 
 func rx_reveal_terms(id: String) -> bool:
 	if visible_action(id): return true

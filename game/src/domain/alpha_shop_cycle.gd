@@ -3,7 +3,9 @@ extends RefCounted
 const RX2 = preload("res://src/domain/b3_rx2_policy.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
 const Contract = preload("res://src/domain/alpha_dated_contract.gd")
+const CardPrice = preload("res://src/domain/b3_card_price.gd")
 const Cards = preload("res://src/domain/alpha_card_trade.gd")
+const Disclosure = preload("res://src/domain/alpha_disclosure.gd")
 const Commission = preload("res://src/domain/alpha_commission.gd")
 const ServiceCustody = preload("res://src/domain/alpha_service_custody.gd")
 const B3Interest = preload("res://src/domain/alpha_b3_market_interest.gd")
@@ -18,7 +20,7 @@ const BatteryMarket = preload("res://src/domain/b3_f2_market.gd")
 const F3Trial = preload("res://src/domain/b3_f3_composite_trial.gd")
 const CivilianSupply = preload("res://src/domain/b3_civilian_supply.gd")
 const IntegratedCatalog = preload("res://src/domain/b3_integrated_catalog.gd")
-const ACTIONS: Array = ["alpha_reprice_display", "alpha_open", "alpha_next_customer", "alpha_ack_entry", "alpha_finish_customer", "alpha_ack_exit", "alpha_close", "alpha_settle", "alpha_next_day", "alpha_prepare_day", "alpha_exchange_contact", "alpha_display", "alpha_withdraw_display", "alpha_trade", "alpha_contract_accept", "alpha_contract_decline", "alpha_contract_pay", "alpha_contract_extend", "alpha_inspect", "alpha_card_toggle", "alpha_price_offer", "alpha_hypothesis", "alpha_statement_retract", "alpha_statement_reaffirm", "alpha_claim_challenge", "alpha_commission_accept", "alpha_commission_decline", "alpha_commission_reserve", "alpha_commission_cancel", "alpha_commission_deliver", "alpha_service_accept", "alpha_service_decline", "alpha_service_repair", "alpha_service_deliver", "alpha_service_return_unpaid", "alpha_fx_trade", "alpha_salvage_dispatch", "alpha_salvage_cancel","week_pledge","week_redeem","week_extend","spatial_move","spatial_restore_item","spatial_attach","spatial_detach","spatial_discard","alpha_composite_consent","alpha_rx2_accept_counter","alpha_rx2_select_item"]
+const ACTIONS: Array = ["alpha_reprice_display", "alpha_open", "alpha_next_customer", "alpha_ack_entry", "alpha_finish_customer", "alpha_ack_exit", "alpha_close", "alpha_settle", "alpha_next_day", "alpha_prepare_day", "alpha_exchange_contact", "alpha_display", "alpha_withdraw_display", "alpha_trade", "alpha_contract_accept", "alpha_contract_decline", "alpha_contract_pay", "alpha_contract_extend", "alpha_inspect", "alpha_card_toggle", "alpha_price_offer", "alpha_hypothesis", "alpha_statement_retract", "alpha_statement_reaffirm", "alpha_claim_challenge", "alpha_commission_accept", "alpha_commission_decline", "alpha_commission_reserve", "alpha_commission_cancel", "alpha_commission_deliver", "alpha_service_accept", "alpha_service_decline", "alpha_service_repair", "alpha_service_deliver", "alpha_service_return_unpaid", "alpha_fx_trade", "alpha_salvage_dispatch", "alpha_salvage_cancel","week_pledge","week_redeem","week_extend","spatial_move","spatial_restore_item","spatial_attach","spatial_detach","spatial_discard","alpha_composite_consent","alpha_rx2_accept_counter","alpha_rx2_select_item","alpha_statement_speak"]
 const PHASES: Array = ["DAY_PREP", "OPEN_IDLE", "CUSTOMER_ENTER", "CUSTOMER_ACTIVE", "CUSTOMER_EXIT", "CLOSE_SETTLE", "EVENING_WORK", "NEXT_DAY", "COMPLETE"]
 
 static func profile_valid(profile: Variant, state: Dictionary) -> bool:
@@ -46,6 +48,9 @@ static func profile_valid(profile: Variant, state: Dictionary) -> bool:
 	if profile is Dictionary and profile.has("integrated_catalog"):
 		if not IntegratedCatalog.seed_valid(state,profile): return false
 		keys.append("integrated_catalog")
+	if profile is Dictionary and profile.has(CardPrice.PROFILE):
+		if not CardPrice.source_valid(profile): return false
+		keys.append(CardPrice.PROFILE)
 	if profile is Dictionary and profile.has("rx_policy"):
 		if not RX2.source_valid(profile): return false
 		keys.append("rx_policy")
@@ -343,6 +348,9 @@ static func _last_public_offer(a: Dictionary, visit_id: String) -> Dictionary:
 	var public_slots: Array = []
 	for revealed: Dictionary in offer.revealed:
 		public_slots.append(str(revealed.slot))
+	for event: Dictionary in Disclosure.direct_snapshot(notes,offer):
+		if event.statement_kind=="fact" and event.slot not in public_slots:
+			public_slots.append(str(event.slot))
 	var standing: Dictionary = Cards.public_history(notes)
 	# Historical knowledge persists even after explicit retraction. Only
 	# statements actually submitted at this visitor's counter are projected.
@@ -360,7 +368,10 @@ static func _latest_spoken_event(a: Dictionary, notes: Dictionary) -> Dictionary
 	for challenge: Dictionary in notes.get("claim_challenges",[]):
 		candidates[str(challenge.action_id)] = {"kind":"challenge","slot":str(challenge.slot)}
 	for statement: Dictionary in notes.get("statements",[]):
-		candidates[str(statement.action_id)] = {"kind":str(statement.kind),"slot":str(statement.slot)}
+		var speech := {"kind":str(statement.kind),"slot":str(statement.slot)}
+		if statement.has("statement_kind"):
+			speech = Disclosure.public_entry(statement)
+		candidates[str(statement.action_id)] = speech
 	if candidates.is_empty(): return {}
 	var journal: Array = a.get("commands",[])
 	for index: int in range(journal.size()-1,-1,-1):
@@ -516,7 +527,7 @@ static func after_trade(state: Dictionary, p: Dictionary) -> void:
 		a.displayed.erase(p.item_id)
 	a.phase = "CUSTOMER_EXIT"
 
-static func apply(state: Dictionary, command: Dictionary) -> String:
+static func apply(state: Dictionary, command: Dictionary,definitions: Dictionary={}) -> String:
 	var a: Dictionary = state.alpha_shop
 	var p: Dictionary = command.payload
 	var kind: String = command.type
@@ -549,7 +560,7 @@ static func apply(state: Dictionary, command: Dictionary) -> String:
 	if kind in Contract.ACTIONS:
 		return Contract.apply(state, command) if a.has("contracts") else "alpha_contract_unavailable"
 	if kind in Cards.ACTIONS:
-		return Cards.apply(state,command,_rx2_market(state,str(a.active))) if a.has("appraisal") else "alpha_appraisal_unavailable"
+		return Cards.apply(state,command,_rx2_market(state,str(a.active)),definitions) if a.has("appraisal") else "alpha_appraisal_unavailable"
 	if kind in Commission.ACTIONS:
 		return Commission.apply(state, command) if a.has("commissions") else "alpha_commission_unavailable"
 	if kind in ServiceCustody.ACTIONS:
@@ -722,9 +733,16 @@ static func view(state: Dictionary) -> Dictionary:
 			var catalog_item := IntegratedCatalog.visit_item(a.profile,a.active)
 			if a.phase=="CUSTOMER_ACTIVE" and not catalog_item.is_empty() and result.appraisal.get("we_buy",false):
 				result["customer_ask_vkc"] = int(state.visits[a.active].prices[catalog_item].VKC)
+		# The authored spare seller has a public asking price, just as the
+		# catalogue sellers do. This is a quote, not a reserve or a new policy.
+		if F3Trial.enabled(a.profile) and a.phase=="CUSTOMER_ACTIVE" and a.active==F3Trial.SUPPLY and result.appraisal.get("we_buy",false):
+			result["customer_ask_vkc"]=int(state.visits[a.active].prices[F3Trial.SPARE].VKC)
 		if F3Trial.enabled(a.profile) and a.phase=="CUSTOMER_ACTIVE" and a.active==F3Trial.SELL and not result.appraisal.is_empty():
 			result["customer_bid_vkc"]=int(state.visits[a.active].prices[F3Trial.ROOT].VKC)
 		result["currency_terms"] = B3Currency.view(state)
+	if result.appraisal.has("card_price"):
+		result.erase("customer_bid_vkc")
+		result.erase("customer_ask_vkc")
 	var experimental: Dictionary = result.appraisal.get("rx2_quote",{})
 	if not experimental.is_empty():
 		result["customer_ask_vkc" if result.appraisal.we_buy else "customer_bid_vkc"] = int(experimental.amount)

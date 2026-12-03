@@ -35,9 +35,10 @@ func _rx_view(v: Dictionary) -> Dictionary:
 			"port_electronics":_counter_copy("전자용품","electronics"),
 		}
 		var category := str(need.get(v.get("rx2_need"),_counter_copy("동종 물품","goods of this kind")))
-		model.dialogue = _counter_copy("진열해 둔 %s을 보고 싶습니다.","I'd like to see the %s on your shelf.")%category
+		if str(model.spoken).is_empty():
+			model.dialogue = _counter_copy("진열해 둔 %s을 보고 싶습니다.","I'd like to see the %s on your shelf.")%category
 	var last: Dictionary = model.last_offer
-	if last.get("response")=="countered":
+	if last.get("response")=="countered" and str(model.spoken).is_empty():
 		if model.accepted.is_empty():
 			model.dialogue = _counter_copy("%d %s이면 거래하겠습니다.","I can deal at %d %s.")%[last.counter_amount,last.currency]
 		else:

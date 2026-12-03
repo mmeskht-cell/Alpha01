@@ -2,6 +2,9 @@ extends RefCounted
 ## W15 presentation-only texture composition. The specimen DTO contains
 ## observed signals; this module never reads the game session or item truth.
 const ROOT = "res://assets/art/items/surface_v01/"
+const RX_BASE := "res://assets/art/rx3/surfaces/"
+const RX32_BASE := "res://assets/art/rx32_surfaces/"
+const RX33_BASE := "res://assets/art/rx33_surfaces/"
 const MATERIALS = ["metal","plastic","paper","fabric","glass"]
 const MATERIAL_NAMES = ["금속","플라스틱","종이","직물","유리"]
 const SLOTS = ["material_detail","wear_detail","display_damage_detail"]
@@ -111,22 +114,36 @@ static func reference_sample(material: String, grade: int,variant_index: int=0) 
 	var sample := {"base":material,"overlay":material+"_wear_"+str(overlay_index+1),
 		"opacity":[0.62,0.84,1.0][grade],"coverage":[0.52,0.77,0.94][grade],
 		"turns":(variant_index+grade*2)%4,"mirrored":grade==1,
-		"caption":["경미 예시","보통 예시","심함 예시"][grade]}
+		"caption":["경미 예시","보통 예시","심함 예시"][grade],"reference_variant":variant_index}
 	var geometry := ("%s/%d/reference"%[material,variant_index]).sha256_text()
 	var extra := _secondary_marks(material,overlay_index,geometry,[0.15,0.48,0.86][grade])
 	if not extra.is_empty(): sample["secondary"] = extra
 	return sample
 
-static func texture_for(sample: Dictionary, art_root: String = ROOT, art_size: int = SURFACE_SIZE) -> Texture2D:
+static func rx_texture(sample: Dictionary) -> Texture2D:
+	var family := str(sample.get("base",""))
+	if family not in MATERIALS: return texture_for(sample,RX_BASE,96)
+	var display := sample
+	if sample.has("reference_variant"):
+		display = sample.duplicate()
+		var variant := int(display.reference_variant)
+		display["offset_x"] = [0.15,0.69,0.30,0.80][variant]
+		display["offset_y"] = [0.64,0.30,0.79,0.19][variant]
+	return texture_for(display,RX32_BASE,96,RX33_BASE)
+
+static func _surface_asset(key: String, root: String, preferred: String) -> Texture2D:
+	var filename := key+".png"
+	if not preferred.is_empty() and ResourceLoader.exists(preferred+filename,"Texture2D"):
+		return ResourceLoader.load(preferred+filename,"Texture2D") as Texture2D
+	return ResourceLoader.load(root+filename,"Texture2D") as Texture2D if ResourceLoader.exists(root+filename,"Texture2D") else null
+
+static func texture_for(sample: Dictionary, art_root: String = ROOT, art_size: int = SURFACE_SIZE, preferred: String = "") -> Texture2D:
 	if sample.is_empty():
 		return null
 	var base_key: String = str(sample.get("base",""))
 	if base_key not in MATERIALS+["neutral","parallel","cross"]:
 		return null
-	var path: String = art_root+base_key+"_base.png"
-	if not ResourceLoader.exists(path,"Texture2D"):
-		return null
-	var base: Texture2D = ResourceLoader.load(path,"Texture2D") as Texture2D
+	var base := _surface_asset(base_key+"_base",art_root,preferred)
 	if base==null:
 		return null
 	var overlay: String = str(sample.get("overlay",""))
@@ -137,10 +154,7 @@ static func texture_for(sample: Dictionary, art_root: String = ROOT, art_size: i
 		allowed.append(base_key+"_wear_"+str(i))
 	if overlay not in allowed:
 		return null
-	path = art_root+overlay+".png"
-	if not ResourceLoader.exists(path,"Texture2D"):
-		return null
-	var overlay_texture: Texture2D = ResourceLoader.load(path,"Texture2D") as Texture2D
+	var overlay_texture := _surface_asset(overlay,art_root,preferred)
 	if overlay_texture==null:
 		return null
 	var turns := posmod(int(sample.get("turns",0)),4)
@@ -151,7 +165,8 @@ static func texture_for(sample: Dictionary, art_root: String = ROOT, art_size: i
 		roundi(available*clampf(float(sample.get("offset_y",0.5)),0.0,1.0)))
 	var opacity := clampf(float(sample.get("opacity",0.0)),0.0,1.0)
 	var secondary: Dictionary = sample.get("secondary",{})
-	var cache_key := JSON.stringify([art_root,art_size,base_key,overlay,turns,mirrored,opacity,extent,offset.x,offset.y,secondary])
+	var guide_print := not preferred.is_empty() and sample.has("reference_variant")
+	var cache_key := JSON.stringify([art_root,preferred,art_size,base_key,guide_print,overlay,turns,mirrored,opacity,extent,offset.x,offset.y,secondary])
 	if _cache.has(cache_key):
 		return _cache[cache_key] as Texture2D
 	var image: Image = base.get_image()
@@ -164,13 +179,12 @@ static func texture_for(sample: Dictionary, art_root: String = ROOT, art_size: i
 		return null
 	image.convert(Image.FORMAT_RGBA8)
 	marks.convert(Image.FORMAT_RGBA8)
+	if guide_print: image.flip_x()
 	_blend_marks(image,marks,turns,mirrored,extent,offset,opacity,base_key in MATERIALS)
 	if not secondary.is_empty():
 		var other := str(secondary.get("overlay",""))
 		if base_key not in MATERIALS or other not in allowed or other==overlay: return null
-		var other_path := art_root+other+".png"
-		if not ResourceLoader.exists(other_path,"Texture2D"): return null
-		var other_texture := ResourceLoader.load(other_path,"Texture2D") as Texture2D
+		var other_texture := _surface_asset(other,art_root,preferred)
 		if other_texture==null: return null
 		var other_marks := other_texture.get_image()
 		if other_marks==null or other_marks.get_size()!=Vector2i(art_size,art_size): return null

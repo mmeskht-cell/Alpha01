@@ -62,6 +62,15 @@ static func part_signal(state:Dictionary,id:String,slot:String)->String:
 			return "serviceable" if part.functional else "inoperable"
 	return "unknown"
 
+## Separate from the function signal. A present faulty part still counts
+## toward configuration; the caller verifies existing inspection permission.
+static func configuration_value(state: Dictionary,id: String) -> String:
+	var present := []
+	for part: Dictionary in state.items.values():
+		if part.parent_id==id and part.def_id in [PART_A,PART_B] and part.def_id not in present:
+			present.append(part.def_id)
+	return "complete" if present.size()==2 else "missing"
+
 ## Existing finite buyer's offer is frozen at opening; no additional ledger.
 static func open_day(state:Dictionary)->void:
 	if state.alpha_shop.day!=3 or not state.items.has(ROOT) or state.visits[SELL].scope.completed: return

@@ -51,6 +51,7 @@ const WeekPawn = preload("res://src/domain/alpha_b3_week_pawn.gd")
 const AlphaShop = preload("res://src/domain/alpha_shop_cycle.gd")
 const RX2Values = preload("res://src/domain/b3_rx2_public_value.gd")
 const AlphaCards = preload("res://src/domain/alpha_card_trade.gd")
+const AlphaDisclosure = preload("res://src/domain/alpha_disclosure.gd")
 const IntegratedCatalog = preload("res://src/domain/b3_integrated_catalog.gd")
 const AlphaCommission = preload("res://src/domain/alpha_commission.gd")
 const AlphaServiceCustody = preload("res://src/domain/alpha_service_custody.gd")
@@ -399,6 +400,9 @@ func _apply_alpha(state: Dictionary, command: Dictionary) -> String:
 			var appraisal_guard: String = AlphaCards.trade_gate(state, p)
 			if not appraisal_guard.is_empty():
 				return appraisal_guard
+			var card_terms := AlphaCards.price_terms(state)
+			if not card_terms.is_empty():
+				state.visits[p.visit_id].prices[p.item_id][p.currency] = int(card_terms.amount)
 		var trade_error: String = _trade(state, p, command.action_id)
 		if trade_error.is_empty():
 			AlphaShop.after_trade(state, p)
@@ -414,7 +418,7 @@ func _apply_alpha(state: Dictionary, command: Dictionary) -> String:
 		if move_error.is_empty():
 			AlphaShop.after_display(state, p.item_id, withdraw)
 		return move_error
-	return AlphaShop.apply(state, command)
+	return AlphaShop.apply(state, command, _definitions)
 
 func _apply_calendar(state: Dictionary, command: Dictionary) -> String:
 	var active_before: String = state.calendar.get("queue",{}).get("active","")
@@ -628,6 +632,8 @@ func alpha_item_history(item_id: String, current_visit: String="") -> Dictionary
 			if cmd.type=="alpha_trade" and cmd.action_id==entry.event_id and p.get("visit_id")==entry.visit_id and p.get("item_id")==item_id and Receipt.matches_receipt(_state,entry.event_id,cmd.type,p,rev):
 				var visit_row: Dictionary = a.get("appraisal",{}).get("visits",{}).get(entry.visit_id,{})
 				var accepted: Dictionary = visit_row.get("accepted",{})
+				var public_cards := AlphaCards.settled_card_statements(visit_row)
+				if not public_cards.is_empty(): row["card_statements"] = public_cards
 				if a.profile.has("rx_policy"):
 					var settled := RX2Values.settled_offer(_state,entry)
 					if not settled.is_empty(): row["offer_reference"] = settled
@@ -646,6 +652,14 @@ func alpha_item_history(item_id: String, current_visit: String="") -> Dictionary
 							facts.append({"slot":fact.slot,"value":str(fact.value)})
 						row["offer_reference"] = {"offer_id":offer.action_id,"facts":facts,"assessment":offer.get("private_assessment",{}).duplicate(true),"observed_slots":offer.get("observed_slots",[]).duplicate()}
 						break
+		var offer_reference: Dictionary = row.get("offer_reference",{})
+		if not offer_reference.is_empty():
+			var notes: Dictionary = a.get("appraisal",{}).get("visits",{}).get(entry.visit_id,{})
+			for offer: Dictionary in notes.get("offers",[]):
+				if offer.action_id!=offer_reference.offer_id: continue
+				var statements := AlphaDisclosure.direct_snapshot(notes,offer)
+				if not statements.is_empty(): offer_reference["statement_basis"] = statements
+				break
 		result.records.append(row)
 	var work_types: Dictionary = {"spatial_attach":"attach","spatial_detach":"detach","spatial_restore_item":"restore_item","alpha_service_repair":"restore_item","spatial_discard":"discard"}
 	var events: Array = _state.object_events
@@ -680,6 +694,8 @@ func alpha_item_history(item_id: String, current_visit: String="") -> Dictionary
 		else:
 			result.work_records.append(row)
 	result.prior_offers = AlphaCards.prior_disclosures(_state,item_id,current_visit)
+	var direct := AlphaCards.prior_statements(_state,item_id,current_visit)
+	if not direct.is_empty(): result["prior_statements"] = direct
 	return result
 
 ## Read-only item placement hints; actual player actions must still run

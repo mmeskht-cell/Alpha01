@@ -93,3 +93,30 @@ static func ink_action(button: Button, marked: bool = false, padding: float = 8.
 	for key: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:
 		button.add_theme_color_override(key,INK)
 	button.add_theme_color_override("font_disabled_color",Color("#65584a"))
+
+
+## The paper face uses the button bounds; the decorative shadow adds no hit area.
+static func desk_card(button: Button, placed: bool, held: bool) -> void:
+	ink_action(button,placed,5)
+	for state: String in ["normal","hover","pressed","hover_pressed","disabled"]:
+		var paper := StyleBoxFlat.new()
+		paper.bg_color = Color("#d1b88b")
+		if held: paper.bg_color = Color("#a9b9a0")
+		elif placed: paper.bg_color = Color("#ddc7a0")
+		if state=="hover": paper.bg_color = paper.bg_color.lightened(0.085)
+		if state=="disabled": paper.bg_color = Color("#a89f86")
+		paper.border_color = Color("#6f795e") if held else Color("#7d684b")
+		paper.border_width_left = 4 if placed or held else 2
+		paper.border_width_bottom = 4
+		paper.corner_radius_top_right = 4
+		paper.content_margin_left = 6
+		paper.content_margin_right = 6
+		paper.shadow_color = Color("#161a13a8")
+		paper.shadow_size = 3 if held else 2
+		paper.shadow_offset = Vector2(2,3)
+		button.add_theme_stylebox_override(state,paper)
+	var focus := StyleBoxFlat.new()
+	focus.bg_color = Color.TRANSPARENT
+	focus.border_color = Color("#43372a")
+	focus.set_border_width_all(2)
+	button.add_theme_stylebox_override("focus",focus)

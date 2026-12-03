@@ -201,9 +201,61 @@ func _surface_sources() -> bool:
 	return check(Values.band_from_samples([{"id":"first","day":1,"amount":12},{"id":"second","day":2,"amount":15}]).get("high")==15
 		and not Values.band_from_samples([{"id":"first","day":1,"amount":12},{"id":"second","day":1,"amount":15}]).has("high"),"observed interval requires transactions on distinct days")
 
+# Same authored visit and price, distinct disclosure routes. A private or
+# withdrawn identity must never attribute a historical market sample.
+func _direct_history() -> bool:
+	var fixture := _incoming()
+	if not check(not fixture.is_empty(),"direct-history uses an actual eligible finite seller"): return false
+	var direct: RefCounted = fixture.session
+	var baseline := Play.fresh(fixture.source)
+	var withheld := Play.fresh(fixture.source)
+	var withdrawn := Play.fresh(fixture.source)
+	var initial: Dictionary = direct.snapshot()
+	for comparison in [baseline,withheld,withdrawn]:
+		if comparison==null or not comparison.restore(initial): return false
+	var quote: int = direct.alpha_view().customer_ask_vkc
+	for session in [direct,baseline,withheld,withdrawn]:
+		if not Play.go(session,"alpha_inspect",{"slot":"identity"}): return false
+	if not Play.go(baseline,"alpha_card_toggle",{"slot":"identity","selected":true}): return false
+	var actions: Array = direct.alpha_view().appraisal.statement_actions.fact.identity
+	if not check(not actions.is_empty(),"observed identity has a source-bound direct speech"): return false
+	if not Play.go(direct,"alpha_statement_speak",actions[0]): return false
+	if not Play.go(direct,"alpha_hypothesis",{"slot":"exterior","judgment":"severe"}): return false
+	var guesses: Array = direct.alpha_view().appraisal.statement_actions.hypothesis.exterior
+	if not Play.go(direct,"alpha_statement_speak",guesses[0]): return false
+	var publish: Array = withdrawn.alpha_view().appraisal.statement_actions.fact.identity
+	if publish.is_empty() or not Play.go(withdrawn,"alpha_statement_speak",publish[0]): return false
+	var retract: Array = withdrawn.alpha_view().appraisal.statement_actions.fact.identity
+	if retract.is_empty() or retract[0].op!="withdraw" or not Play.go(withdrawn,"alpha_statement_speak",retract[0]): return false
+	for session in [baseline,direct,withheld,withdrawn]:
+		if not _offer(session,quote): return false
+		var appraisal: Dictionary = session.alpha_view().appraisal
+		if appraisal.accepted.is_empty():
+			var offered: Dictionary = appraisal.offers.back()
+			if offered.response!="countered" or not Play.go(session,"alpha_rx2_accept_counter",{"offer_action_id":offered.offer_action_id}): return false
+		if not _settle(session): return false
+	var left: Dictionary = baseline.snapshot()
+	var right: Dictionary = direct.snapshot()
+	var legacy := Values.settled_offer(left,left.ledger.back())
+	var spoken := Values.settled_offer(right,right.ledger.back())
+	var model := str(right.items.CS01.def_id)
+	var old_sample := Values.history(left,model,"purchase","VKC")
+	var new_sample := Values.history(right,model,"purchase","VKC")
+	for undisclosed in [withheld,withdrawn]:
+		var hidden: Dictionary = undisclosed.snapshot()
+		var proof := Values.settled_offer(hidden,hidden.ledger.back())
+		if not check(not proof.is_empty() and proof.facts.is_empty() and Values.history(hidden,model,"purchase","VKC").is_empty(),
+			"unspoken or withdrawn identity never attributes a comparable"): return false
+	return check(not old_sample.is_empty() and old_sample==new_sample and spoken.facts==legacy.facts
+		and spoken.facts.size()==1 and spoken.facts[0].slot=="identity"
+		and Values.samples(right,model,"purchase","VKC").size()==1
+		and left.wallets==right.wallets and left.items==right.items,
+		"direct identity contributes one real comparable, not the spoken hypothesis, with identical cash and ownership")
+
 func run() -> void:
 	check(_surface_sources(),"experimental surface and reference sources")
 	check(_negotiation(),"real counteroffer, settlement, public price and isolated replay")
 	check(_offered_shelf(),"real needs-based shelf substitution")
+	check(_direct_history(),"legacy and direct disclosure give the same settled public comparable")
 	print("B3_RX2_EXPERIMENT: ",checks," checks, ",failures," failures")
 	quit(0 if failures==0 else 1)

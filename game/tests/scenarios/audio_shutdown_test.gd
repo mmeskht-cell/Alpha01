@@ -1,5 +1,6 @@
 extends SceneTree
 const FeedbackScript = preload("res://src/presentation/commit_feedback.gd")
+const MainScore = preload("res://src/presentation/score_resource.gd")
 var checks: int = 0
 var failures: int = 0
 
@@ -27,7 +28,13 @@ func run() -> void:
 	root.add_child(feedback)
 	await process_frame
 	await create_timer(0.15,true,false,true).timeout
+	var selected:AudioStreamOggVorbis=MainScore.build()
+	check(selected!=null and selected.loop and absf(selected.get_length()-124.4)<0.15,
+		"exact selected main-theme resource loads, loops, and has correct duration")
 	check(feedback.diagnostic_view().music_starts == 1 and count_playing(feedback) == 3,"actual two ambient and one music playbacks")
+	check(feedback._score!=null and feedback._music!=null and
+		feedback._music.stream.resource_path==MainScore.PATH,
+		"startup music player references current EXIT NOT INCLUDED lobby master")
 	feedback.prime(0)
 	check(feedback.committed("next_visit",0,1,true),"cue emitted")
 	feedback.local_page()

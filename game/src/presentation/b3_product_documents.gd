@@ -52,6 +52,7 @@ func _make_page(folio: HBoxContainer,page: VBoxContainer) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
+	scroll.focus_mode = Control.FOCUS_ALL
 	scrolls.append(scroll)
 	cover.add_child(scroll)
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
