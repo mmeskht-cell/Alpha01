@@ -429,7 +429,7 @@ func _draw() -> void:
 			replacement.grab_focus()
 			if replacement is LineEdit: replacement.caret_column = mini(caret,replacement.text.length())
 		else:
-			var settle_visible := (priced and not working) or not _view.accepted.is_empty()
+			var settle_visible: bool = (priced and not working) or not _view.accepted.is_empty()
 			var fallback := find_child("rx_settle_trade" if settle_visible else "rx_specimen",true,false) as Control
 			if fallback and fallback.is_visible_in_tree(): fallback.grab_focus()
 
@@ -1185,7 +1185,7 @@ func _draw_prepared_card(kind: String,slot: String) -> void:
 		var fact_line := str(_view.observations.get(slot,{}).get("caption","")) if kind=="fact" else ""
 		button.tooltip_text = (fact_line+" · " if not fact_line.is_empty() else "")+str(selected.caption)+" · "+_copy("클릭 또는 손님에게 놓기","Press or lay before the customer")
 	if kind=="hypothesis" and _view.card_evidence.has(slot) and not choices.is_empty():
-		var attached := not _omit_evidence.get(slot,false)
+		var attached: bool = not _omit_evidence.get(slot,false)
 		var source := _button(row,"rx37_source_"+slot,_copy("근거 포함","With evidence") if attached else _copy("근거 제외","Without evidence"),_toggle_card_evidence.bind(slot))
 		source.tooltip_text = _copy("함께 공개할 근거 · ","Evidence shown · ")+_card_topic(str(_view.card_evidence[slot]))
 		source.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1692,7 +1692,7 @@ func _draw_slip() -> void:
 	_occupy(_quote_reading,price_copy if priced else (Layout.QUOTE_COMPACT if compact else Layout.QUOTE_BODY))
 	_occupy(_draft_controls,Layout.DRAFT_COMPACT if compact else Layout.DRAFT_CONTROLS)
 	var dialogue_area := Rect2(822,201,405,128) if show_terms else Layout.DIALOGUE
-	var showing_exchange := _guide_deck_active() and not _view.get("exchange",{}).is_empty() and not show_terms
+	var showing_exchange: bool = _guide_deck_active() and not _view.get("exchange",{}).is_empty() and not show_terms
 	if priced and not show_terms: dialogue_area = Layout.GUIDE_DIALOGUE if _guide_deck_active() else Rect2(861,207,354,122)
 	if showing_exchange: dialogue_area = Layout.GUIDE_EXCHANGE_DIALOGUE
 	_occupy(_dialogue_backing,dialogue_area.grow(8))
