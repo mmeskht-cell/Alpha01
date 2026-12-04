@@ -71,13 +71,16 @@ def check_shutdown():
         raise SystemExit(f'Shutdown probes failed: {shutdown_leaks}')
 
 tests = []
+# Run the isolated scene smoke immediately after import/shutdown, once per applicable scope.
+if args.scope in ('all', 'gate1'):
+    tests.append('scenarios/gate1_scene_smoke_test')
 if args.scope in ('all', 'regression'):
     tests += ['scenarios/alpha_b1_flow_test', 'scenarios/alpha_b1_host_test', 'scenarios/alpha_b1_contract_boundary_test', 'scenarios/alpha_b2_trade_slice_test', 'scenarios/alpha_b2_shelf_options_test', 'scenarios/alpha_b2_stock_custody_integration_test', 'scenarios/alpha_b2_shared_counter_transaction_test', 'scenarios/alpha_b2_unified_launch_test', 'scenarios/alpha_b3_visit_capacity_test', 'scenarios/alpha_b3_market_interest_test', 'scenarios/alpha_b3_market_m2_test', 'scenarios/alpha_b3_fx_m3_test', 'scenarios/alpha_b3_currency_terms_test', 'scenarios/alpha_b3_seeded_visits_test', 'scenarios/alpha_b3_random_runtime_test', 'scenarios/alpha_b3_seed_authority_test', 'scenarios/alpha_b3_conditional_story_test', 'scenarios/alpha_b3_m6_seven_day_real_trade_test', 'scenarios/alpha_b3_m7_finite_interest_test', 'scenarios/b3_f2_battery_market_test', 'scenarios/b3_f2_regional_market_test', 'scenarios/b3_f3_composite_lineage_test', 'scenarios/alpha_b3_week_attendance_test', 'scenarios/alpha_b3_paid_flow_test', 'scenarios/alpha_b3_outbound_funds_test', 'scenarios/alpha_b3_integrated_week_test', 'scenarios/b3_spatial_week_daily_test', 'scenarios/alpha_b2_host_test', 'scenarios/alpha_b2_card_negotiation_test', 'scenarios/alpha_b2_statement_authority_test', 'scenarios/alpha_b2_cards_host_test', 'scenarios/alpha_b2_generic_appraisal_test', 'scenarios/alpha_b2_generic_appraisal_host_test', 'scenarios/alpha_b2_commission_test', 'scenarios/alpha_b2_commission_host_test', 'scenarios/alpha_b2_named_parity_test', 'scenarios/alpha_b2_q08_template_test', 'scenarios/alpha_b2_story_projection_test', 'scenarios/alpha_b2_service_custody_test', 'scenarios/alpha_b2_multi_host_test', 'unit/gate2_contract_plan_test', 'scenarios/gate2_calendar_test', 'scenarios/gate2_medicine_test', 'scenarios/gate2_visit_queue_test', 'scenarios/gate2_service_test', 'scenarios/gate2_contract_test', 'unit/foundation_test', 'unit/save_test', 'unit/checkpoint_pilot_test', 'unit/registry_pilot_test', 'unit/registry_ab_pilot_test', 'unit/replay_checkpoint_test', 'unit/campaign_identity_directory_test', 'scenarios/lifecycle_authority_test', 'scenarios/campaign_capacity_test', 'scenarios/registry_runtime_test', 'unit/localization_test', 'scenarios/foundation_integration', 'unit/retention_test', 'unit/item_lineage_test', 'scenarios/gate2_p3_work_lineage_test', 'scenarios/gate2_p3_l2_compatibility_test', 'scenarios/gate2_p3_calendar_lifecycle_test', 'scenarios/gate2_demo_integration_test', 'scenarios/gate2_demo_host_test', 'scenarios/maintenance_sample_test']
 if args.scope in ('all', 'gate0c'):
     tests += [f'unit/{name}_primitives_test' for name in ['item', 'grid', 'visit', 'object_relation', 'evidence']]
     tests += ['scenarios/gate0_c_test']
 if args.scope in ('all', 'gate1'):
-    tests += ['scenarios/npc_generated_visits_test', 'scenarios/npc_bargaining_policy_test', 'scenarios/calendar_merchant_contracts_test', 'scenarios/alpha42_production_runtime_test', 'scenarios/alpha_hold_market_test', 'scenarios/alpha_content_growth_test', 'scenarios/npc_visit_slots_test', 'scenarios/calendar_exchange_market_test', 'scenarios/regional_market_flow_test', 'scenarios/world_region_npc_continuity_test', 'scenarios/long_history_retention_test', 'unit/world_causal_trace_test', 'unit/appraisal_primitives_test', 'unit/gate2_p2_public_catalog_test', 'unit/gate2_p2_observation_prep_test', 'scenarios/gate2_p2_observation_authority_test', 'scenarios/gate2_p2_assessment_authority_test', 'scenarios/gate2_p2_deck_authority_test', 'scenarios/gate2_p2_generic_panel_test', 'scenarios/gate2_p2_customer_claims_test', 'scenarios/gate2_p2_price_offer_test', 'unit/inspection_profile_test', 'scenarios/gate1_opening_test', 'scenarios/gate1_appraisal_test', 'scenarios/gate1_trade_test', 'unit/inspection_interaction_test', 'scenarios/gate2_p1_card_test', 'scenarios/gate1_material_test', 'scenarios/component_appraisal_test', 'scenarios/component_retention_regions_test', 'scenarios/customer_inspection_test', 'scenarios/appraisal_audit_test', 'scenarios/gate1_2_test', 'scenarios/gate1_3_test', 'scenarios/campaign_composite_pilot_test', 'scenarios/component_market_test', 'unit/day_one_inventory_test', 'scenarios/gate1_scene_smoke_test']
+    tests += ['scenarios/npc_generated_visits_test', 'scenarios/npc_bargaining_policy_test', 'scenarios/calendar_merchant_contracts_test', 'scenarios/alpha42_production_runtime_test', 'scenarios/alpha_hold_market_test', 'scenarios/alpha_content_growth_test', 'scenarios/npc_visit_slots_test', 'scenarios/calendar_exchange_market_test', 'scenarios/regional_market_flow_test', 'scenarios/world_region_npc_continuity_test', 'scenarios/long_history_retention_test', 'unit/world_causal_trace_test', 'unit/appraisal_primitives_test', 'unit/gate2_p2_public_catalog_test', 'unit/gate2_p2_observation_prep_test', 'scenarios/gate2_p2_observation_authority_test', 'scenarios/gate2_p2_assessment_authority_test', 'scenarios/gate2_p2_deck_authority_test', 'scenarios/gate2_p2_generic_panel_test', 'scenarios/gate2_p2_customer_claims_test', 'scenarios/gate2_p2_price_offer_test', 'unit/inspection_profile_test', 'scenarios/gate1_opening_test', 'scenarios/gate1_appraisal_test', 'scenarios/gate1_trade_test', 'unit/inspection_interaction_test', 'scenarios/gate2_p1_card_test', 'scenarios/gate1_material_test', 'scenarios/component_appraisal_test', 'scenarios/component_retention_regions_test', 'scenarios/customer_inspection_test', 'scenarios/appraisal_audit_test', 'scenarios/gate1_2_test', 'scenarios/gate1_3_test', 'scenarios/campaign_composite_pilot_test', 'scenarios/component_market_test', 'unit/day_one_inventory_test']
 if args.scope in ('all', 'gate1', 'regression'):
     tests += ['b3_known_estimate_read_model', 'b3_surface_visual_projection', 'b3_ratio_offer_projection', 'b3_public_dialogue_projection']
 if args.scope in ('all', 'regression'):
@@ -114,6 +117,25 @@ commands.append([engine, '--headless', '--path', str(root), '--quit-after', '3']
 # extrapolates the 42-day synthetic load into an acceptance certificate).
 commands.append([sys.executable, str(root / 'tools/content_expansion_audit.py'), '--self-test'])
 commands.append([sys.executable, str(root / 'tools/content_expansion_audit.py'), '--target-days', '42', '--daily-visits', '6', '--observation-share', '0.7', '--npc-pool', '40'])
+# Keep exact route-specific positive markers and diagnostics; these are not interchangeable routes.
+PART_MARKERS = (
+    ('gate2_demo_integration_test.gd', 'GATE2_DEMO_INTEGRATION_PART', 'FAIL: missing successful demo part marker'),
+    ('alpha_b3_integrated_week_test.gd', 'ALPHA_B3_INTEGRATED_WEEK_PART', 'FAIL: missing successful B3 first-week route marker'),
+    ('b3_f2_battery_market_test.gd', 'B3_F2_MARKET_PART', 'FAIL: missing successful B3-F2 market part marker'),
+    ('b3_f2_regional_market_test.gd', 'B3_F2_REGIONAL_PART', 'FAIL: missing successful B3-F2 regional part marker'),
+    ('b3_f3_composite_lineage_test.gd', 'B3_F3_COMPOSITE_PART', 'FAIL: missing successful B3-F3 composite part marker'),
+)
+SINGLE_MARKERS = (
+    ('gate1_scene_smoke_test.gd', 'GATE1_SCENE_SMOKE: '),
+    ('b3_public_dialogue_projection.gd', 'B3_PUBLIC_DIALOGUE: '),
+)
+
+def positive_marker(output, expected):
+    return any(line.startswith(expected) and line.endswith(' checks, 0 failures')
+               and line[len(expected):].split(' ', 1)[0].isdigit()
+               and int(line[len(expected):].split(' ', 1)[0]) > 0
+               for line in output.splitlines())
+
 def record_step(index, command, output, code, status):
     if report:
         # Individual files survive interruption; no summary is needed to recover prior steps.
@@ -136,39 +158,19 @@ for index, command in enumerate(commands, start=1):
     output = result.stdout + result.stderr
     print(output, end='', flush=True)
     failed = bool(result.returncode or 'SCRIPT ERROR:' in output or 'ERROR:' in output or 'FAIL:' in output or 'ObjectDB instances were leaked' in output or 'resources still in use at exit' in output)
-    if any('gate2_demo_integration_test.gd' in str(part) for part in command):
-        expected = f'GATE2_DEMO_INTEGRATION_PART {command[-1]}: '
-        if not any(line.startswith(expected) and line.endswith(' checks, 0 failures') and line[len(expected):].split(' ', 1)[0].isdigit() and int(line[len(expected):].split(' ', 1)[0]) > 0 for line in output.splitlines()):
-            print('FAIL: missing successful demo part marker', command[-1], flush=True)
-            failed = True
-    if any('alpha_b3_integrated_week_test.gd' in str(part) for part in command):
-        # The exit code alone does not prove the specified route ran.
-        expected = f'ALPHA_B3_INTEGRATED_WEEK_PART {command[-1]}: '
-        valid = any(
-            line.startswith(expected)
-            and line.endswith(' checks, 0 failures')
-            and line[len(expected):].split(' ', 1)[0].isdigit()
-            and int(line[len(expected):].split(' ', 1)[0]) > 0
-            for line in output.splitlines()
-        )
-        if not valid:
-            print('FAIL: missing successful B3 first-week route marker', command[-1], flush=True)
-            failed = True
-    if any('b3_f2_battery_market_test.gd' in str(part) for part in command):
-        expected = f'B3_F2_MARKET_PART {command[-1]}: '
-        if not any(line.startswith(expected) and line.endswith(' checks, 0 failures') and line[len(expected):].split(' ', 1)[0].isdigit() and int(line[len(expected):].split(' ', 1)[0]) > 0 for line in output.splitlines()):
-            print('FAIL: missing successful B3-F2 market part marker', command[-1], flush=True)
-            failed = True
-    if any('b3_f2_regional_market_test.gd' in str(part) for part in command):
-        expected = f'B3_F2_REGIONAL_PART {command[-1]}: '
-        if not any(line.startswith(expected) and line.endswith(' checks, 0 failures') and line[len(expected):].split(' ', 1)[0].isdigit() and int(line[len(expected):].split(' ', 1)[0]) > 0 for line in output.splitlines()):
-            print('FAIL: missing successful B3-F2 regional part marker', command[-1], flush=True)
-            failed = True
-    if any('b3_f3_composite_lineage_test.gd' in str(part) for part in command):
-        expected = f'B3_F3_COMPOSITE_PART {command[-1]}: '
-        if not any(line.startswith(expected) and line.endswith(' checks, 0 failures') and line[len(expected):].split(' ', 1)[0].isdigit() and int(line[len(expected):].split(' ', 1)[0]) > 0 for line in output.splitlines()):
-            print('FAIL: missing successful B3-F3 composite part marker', command[-1], flush=True)
-            failed = True
+    for script, marker, diagnostic in PART_MARKERS:
+        if any(script in str(part) for part in command):
+            expected = f'{marker} {command[-1]}: '
+            if not positive_marker(output, expected):
+                print(diagnostic, command[-1], flush=True)
+                failed = True
+    for script, marker in SINGLE_MARKERS:
+        if any(script in str(part) for part in command):
+            if not positive_marker(output, marker) or any(
+                flag in output for flag in ('SHADER ERROR:', 'Leaked instance:', 'Orphan StringName:')
+            ):
+                print('FAIL: missing clean positive witness', script, flush=True)
+                failed = True
     if any('b3_spatial_week_daily_test.gd' in str(part) for part in command):
         # Explicit seven day receipts and final per-route gate from the B3 spatial profile.
         route = command[-1]
