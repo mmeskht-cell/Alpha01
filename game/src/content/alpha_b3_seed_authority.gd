@@ -13,7 +13,7 @@ const EXPECTED_LOCKS: Array = ["alpha_marcus_intro", "alpha_ian_hygiene_offer_d1
 
 static func _saved_seed(path: String, slot: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null or f.get_length() > Repo.MAX_BYTES:
+	if f == null:
 		return {}
 	# Corrupted A/B generations are an expected recovery case. Do not call
 	# JSON.parse_string here: Godot prints an ERROR for invalid JSON and strict
