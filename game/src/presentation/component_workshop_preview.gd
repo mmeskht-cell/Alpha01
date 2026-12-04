@@ -382,11 +382,6 @@ func _refresh() -> void:
 	var recovery: Dictionary = _rt.component_recovery_view(_recovery_ids) if physical else {"ok": false}
 	if recovery.ok:
 		_label(_body, _t("component.recovery") + ": " + str(recovery.subtotal) + " VKC · " + _t("component.unknown_count", {"count": str(recovery.unknown_count)}) + " · " + _t("component.exclusive"))
-	var capacity: Dictionary = _rt.save_capacity_view()
-	if not capacity.is_empty():
-		_label(_body, _t("component.save_usage", {"used": str(capacity.bytes), "limit": str(capacity.limit_bytes)}))
-		if capacity.warning:
-			_label(_body, _t("component.save_warning"))
 	if not _message.is_empty():
 		_label(_body, _t(_message))
 	if _blocked:

@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = 2ef285dc7876087ae7296feb6e9c55b67157738b
+          test "$(git rev-parse HEAD:game)" = f8f42b6597ad42261e8afd02e1e72edff7f8b2d9
           printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
@@ -73,6 +73,9 @@ jobs:
         run: |
           set -euo pipefail
           export XDG_DATA_HOME="$RUNNER_TEMP/zt-job-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-job-config"
+          timeout 45s "$ZT_ENGINE" --headless --path game --script res://tests/scenarios/gate1_scene_smoke_test.gd 2>&1 | tee evidence/preview-smoke.log
+          grep -Eq '^GATE1_SCENE_SMOKE: [1-9][0-9]* checks, 0 failures' evidence/preview-smoke.log
+          if grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' evidence/preview-smoke.log; then exit 1; fi
           python3 -u game/tools/check_foundation.py --godot "$ZT_ENGINE" --scope all --report-dir "$GITHUB_WORKSPACE/evidence/checks" | tee evidence/fixed.log
           grep -Fx 'FIXED_CHECKS_PASS scope=all' evidence/fixed.log
           test -s evidence/checks/complete.json
@@ -101,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = 2ef285dc7876087ae7296feb6e9c55b67157738b
+          test "$(git rev-parse HEAD:game)" = f8f42b6597ad42261e8afd02e1e72edff7f8b2d9
           printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -

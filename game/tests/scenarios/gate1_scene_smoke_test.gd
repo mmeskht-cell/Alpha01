@@ -41,6 +41,11 @@ func _run() -> void:
 		if ready:
 			check(runtime.snapshot().revision == 0, "fresh isolated state " + path)
 			check(runtime.localization.diagnostics.is_empty(), "initial labels resolve " + path)
+			if not runtime.localization.diagnostics.is_empty():
+				printerr("ZT_SMOKE_LOCALIZATION_DIAGNOSTICS ", path, " ", runtime.localization.diagnostics)
+			if not counter:
+				var capacity: Dictionary = runtime.save_capacity_view()
+				check(capacity.bytes > 0 and capacity.limit_bytes == null and not capacity.limited, "preview keeps save size telemetry without gameplay quota " + path)
 		scene.free()
 		await process_frame
 	print("GATE1_SCENE_SMOKE: %d checks, %d failures" % [checks, failures])
