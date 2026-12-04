@@ -22,7 +22,7 @@ func _run() -> void:
 	var sale := _real_sale()
 	_preserved_assets()
 	_pixel_stock()
-	_check(Format.SCHEMA_VERSION==3 and Format.MAX_BYTES==1048576,"F09 original save schema and size cap")
+	_check(Format.SCHEMA_VERSION==3 and not Format.HAS_FIXED_BYTE_LIMIT,"F09 original save schema and no gameplay byte quota")
 	_check(not catalogs.is_empty() and not exchanges.is_empty() and not sale.is_empty(),
 		"F06/F09 existing authority, all 12 voice banks, both directions, and uninterrupted cold replay")
 	var witness := FileAccess.open(args[0],FileAccess.WRITE)

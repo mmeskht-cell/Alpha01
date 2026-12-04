@@ -74,7 +74,7 @@ func _initialize() -> void:
 	bad.state.ledger[0].item_ids.append("missing")
 	check(Directory.audit(bad, defs).get("error") == "ledger_reference", "unresolved historical identity rejected")
 	var bytes: int = Rules.canonical(p).to_utf8_buffer().size()
-	check(bytes < Format.MAX_BYTES, "representative directory fits raw byte budget")
+	check(bytes > 0 and not Format.HAS_FIXED_BYTE_LIMIT, "representative directory serializes without gameplay byte quota")
 	print("ZT_IDENTITY_SAMPLE ", JSON.stringify({"active": 128, "dormant": 4, "total": 132, "raw_bytes": bytes}))
 	print("CAMPAIGN_IDENTITY_DIRECTORY: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
