@@ -1,0 +1,1436 @@
+name: B3 S4 final recheck after approved stabilization repairs
+on:
+  push:
+    branches: ['diagnostics/b3-stable-s4-final-recheck-20261204']
+permissions:
+  contents: read
+concurrency:
+  group: zt-stable-s4-final-full
+  cancel-in-progress: false
+jobs:
+  storage-campaign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          tree="$(git rev-parse HEAD:game)"
+          check_json() {
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["checkout"]==sys.argv[2] and d["game_tree"]==sys.argv[3] and d["checks"]>0 and d["failures"]==0' "$1" "$GITHUB_SHA" "$tree"
+          }
+          probe() {
+            local label="$1" marker="$2" limit="$3"
+            shift 3
+            local rc=0
+            mkdir -p "$GITHUB_WORKSPACE/evidence/$label"
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout "$limit" "$@" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$label/run.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$GITHUB_WORKSPACE/evidence/$label/run.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' "$GITHUB_WORKSPACE/evidence/$label/run.log"; then
+              echo "Probe failed: $label rc=$rc"
+              failed=1
+            fi
+          }
+          dest="$GITHUB_WORKSPACE/evidence/slots/report.json"
+          probe slots '^B3_STABLE_S2_SLOTS: [1-9][0-9]* checks, 0 failures' 600 "$ZT_ENGINE" --headless --path game --script res://tests/b3_stable_s2_slots_test.gd -- "$dest" "$GITHUB_SHA" "$tree"
+          check_json "$dest" || failed=1
+          dest="$GITHUB_WORKSPACE/evidence/campaign/report.json"
+          probe campaign '^B3_STABLE_S2_CAMPAIGN: [1-9][0-9]* checks, 0 failures' 1200 "$ZT_ENGINE" --headless --path game --script res://tests/b3_stable_s2_campaign_test.gd -- "$dest" "$GITHUB_SHA" "$tree"
+          check_json "$dest" || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-slots
+          path: evidence/
+          retention-days: 3
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        res: [720, 1080]
+        lang: [ko, en]
+        scale: [100]
+    env:
+      RES: ${{ matrix.res }}
+      LANG_CODE: ${{ matrix.lang }}
+      SCALE: ${{ matrix.scale }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          tree="$(git rev-parse HEAD:game)"
+          check_json() {
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["checkout"]==sys.argv[2] and d["game_tree"]==sys.argv[3] and d["checks"]>0 and d["failures"]==0' "$1" "$GITHUB_SHA" "$tree"
+          }
+          probe() {
+            local label="$1" marker="$2" limit="$3"
+            shift 3
+            local rc=0
+            mkdir -p "$GITHUB_WORKSPACE/evidence/$label"
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout "$limit" "$@" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$label/run.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$GITHUB_WORKSPACE/evidence/$label/run.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' "$GITHUB_WORKSPACE/evidence/$label/run.log"; then
+              echo "Probe failed: $label rc=$rc"
+              failed=1
+            fi
+          }
+          export LIBGL_ALWAYS_SOFTWARE=1
+          probe s2 '^B3_STABLE_S2_WINDOW: [1-9][0-9]* checks, 0 failures' 600 xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script res://tests/b3_stable_s2_window.gd -- "$GITHUB_WORKSPACE/evidence/s2" "$RES" "$LANG_CODE" "$SCALE" "$GITHUB_SHA" "$tree"
+          check_json "$GITHUB_WORKSPACE/evidence/s2/b3_stable_s2_window.json" || failed=1
+          if [ "$RES" = 720 ] || [ "$RES" = 1080 ]; then
+            for item in 'rx374 B3_RX374_DOCUMENT_GAZE_WINDOW: b3_rx374_document_gaze_window' 'rx375 B3_RX375_GUIDE_FOUNDATION_WINDOW: b3_rx375_guide_foundation_window'; do
+              read -r label marker script <<< "$item"
+              pattern="^$marker [1-9][0-9]* checks, 0 failures"
+              if [ "$label" = rx374 ]; then pattern="^$marker verify [1-9][0-9]* checks, 0 failures"; fi
+              probe "$label" "$pattern" 600 xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script "res://tests/$script.gd" -- "$GITHUB_WORKSPACE/evidence/$label" "$RES" "$LANG_CODE" "$SCALE" "$GITHUB_SHA" "$tree" verify
+              check_json "$GITHUB_WORKSPACE/evidence/$label/${label}_witness.json" || failed=1
+            done
+          fi
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-native-${{ matrix.res }}-${{ matrix.lang }}-${{ matrix.scale }}
+          path: evidence/
+          retention-days: 3
+  fixed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-job-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-job-config"
+          python3 -u game/tools/check_foundation.py --godot "$ZT_ENGINE" --scope all --report-dir "$GITHUB_WORKSPACE/evidence/checks" | tee evidence/fixed.log
+          grep -Fx 'FIXED_CHECKS_PASS scope=all' evidence/fixed.log
+          test -s evidence/checks/complete.json
+          timeout 180s "$ZT_ENGINE" --headless --path game --script res://tests/b3_rx31_art_contract.gd 2>&1 | tee evidence/art-contract.log
+          grep -Eq '^B3_RX31_ART_CONTRACT: [1-9][0-9]* checks, 0 failures' evidence/art-contract.log
+          if grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|resources still in use at exit' evidence/art-contract.log; then exit 1; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-fixed
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  authority:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          probe() {
+            local label="$1" marker="$2" script="$3"
+            shift 3
+            local rc=0
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout 1200s "$ZT_ENGINE" --headless --path game --script "res://tests/$script.gd" "$@" 2>&1 | tee "evidence/$label.log" || rc=$?
+            if [ "$rc" -ne 0 ] || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "evidence/$label.log"; then
+              failed=1
+            elif [ -n "$marker" ] && ! grep -Eq "$marker" "evidence/$label.log"; then
+              failed=1
+            fi
+          }
+          probe rx37 '^B3_RX37_CARD_PRICE: [1-9][0-9]* checks, 0 failures' b3_rx37_card_price_test -- "$GITHUB_WORKSPACE/evidence/rx37.json" "$GITHUB_SHA"
+          probe rx371 '^B3_RX371_DECK_AUTHORITY: [1-9][0-9]* checks, 0 failures' b3_rx371_deck_authority_test -- "$GITHUB_WORKSPACE/evidence/rx371.json" "$GITHUB_SHA"
+          probe rx372 '^B3_RX372_CARD_DIALOGUE: [1-9][0-9]* checks, 0 failures' b3_rx372_card_dialogue_test -- "$GITHUB_WORKSPACE/evidence/rx372.json" "$GITHUB_SHA"
+          probe old-dialogue 'B3_PUBLIC_DIALOGUE' b3_public_dialogue_projection
+          probe rx341 'ALPHA_B3_DIRECT_DISCLOSURE_CHECKS=[1-9][0-9]* failures=0' scenarios/alpha_b3_direct_disclosure_test
+          probe rx2 '^B3_RX2_EXPERIMENT: [1-9][0-9]* checks, 0 failures' b3_rx2_experiment_test
+          test -s evidence/rx37.json && test -s evidence/rx371.json && test -s evidence/rx372.json || failed=1
+          probe rx373 '^B3_RX373_DOCUMENT: [1-9][0-9]* checks, 0 failures' b3_rx373_document_test -- "$GITHUB_WORKSPACE/evidence/rx373.json" "$GITHUB_SHA" "$(git rev-parse HEAD:game)"
+          python3 - <<'PY' || failed=1
+          import json, os, subprocess
+          tree = subprocess.check_output(["git","rev-parse","HEAD:game"], text=True).strip()
+          for name in ["rx37","rx371","rx372","rx373"]:
+              d=json.load(open("evidence/"+name+".json"))
+              assert d["checkout"]==os.environ["GITHUB_SHA"] and d["checks"]>0 and d["failures"]==0
+              if name=="rx373": assert d["game_tree"]==tree
+          PY
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-authority
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  choice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine="$ZT_ENGINE"
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-rx36-choice-data"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-rx36-choice-config"
+          timeout 1200s "$engine" --headless --path game --script res://tests/b3_rx36_choice_witness.gd -- "$GITHUB_WORKSPACE/evidence/choice.json" "$GITHUB_SHA" 2>&1 | tee evidence/choice.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/choice.log; then exit 1; fi
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads(Path("evidence/choice.json").read_text())
+          assert report["checkout"] == os.environ["GITHUB_SHA"]
+          for key in ("ordinary", "work", "pledge", "repair_order", "commission"):
+              assert isinstance(report[key], dict) and report[key], key
+              print(key, "recorded", report[key].get("status", "comparison"))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-choice
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  turnover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-job-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-job-config"
+          python3 -u game/tools/check_b3_campaign_matrix.py --godot "$ZT_ENGINE" --out "$GITHUB_WORKSPACE/evidence/catalog-matrix" | tee evidence/matrix.log
+          test -s evidence/catalog-matrix/coverage.json
+          for host in main lab; do
+            for seed in 101 104 105 108 112; do
+              export XDG_DATA_HOME="$RUNNER_TEMP/week-$host-$seed-data" XDG_CONFIG_HOME="$RUNNER_TEMP/week-$host-$seed-config"
+              timeout 300s "$ZT_ENGINE" --headless --path game --script res://tests/b3_rx33_week_projection.gd -- "$GITHUB_WORKSPACE/evidence/$host-$seed.json" "$GITHUB_SHA" "$host" "$seed" 2>&1 | tee "evidence/$host-$seed.log"
+              if grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|resources still in use at exit' "evidence/$host-$seed.log"; then exit 1; fi
+              test -s "evidence/$host-$seed.json"
+            done
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-turnover
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  legacy-window:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-job-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-job-config"
+          engine="$ZT_ENGINE"
+          CI_SCOPE=full
+          if [ "$CI_SCOPE" = full ]; then
+            # One bounded real-runtime test for the isolated art candidate.
+            echo '42ca8bd246f0de222201b02a8e498b797bad2a8edd2d13590d1822ee6826fba6  game/assets/art/items/r001_pixel_front_candidate.png' | sha256sum -c -
+            echo 'a3bafe959f99707b25a99a3b31664e8fd18e4cc0d00bd115dc0484647ff44278  game/assets/art/items/r001_pixel_back_candidate.png' | sha256sum -c -
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 45s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/r001_pixel_art_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/r001-pixel-window.log
+            grep -E 'GATE2_R001_PIXEL_WINDOW: [0-9]+ checks, 0 failures' evidence/r001-pixel-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/r001-pixel-window.log; then exit 1; fi
+          fi
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 90s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/native_v23_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/native-v23-window.log
+          grep -E 'GATE2_NATIVE_V23_WINDOW: [0-9]+ checks, 0 failures' evidence/native-v23-window.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/native-v23-window.log; then exit 1; fi
+          if [ "$CI_SCOPE" = full ]; then
+            # Same bounded first-day candidate pointer route at native 1080p, not a new campaign.
+            mkdir -p evidence/native-1920
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/native_v23_window.gd -- "$GITHUB_WORKSPACE/evidence/native-1920" 1920x1080 2>&1 | tee evidence/native-1920/window.log
+            grep -E 'GATE2_NATIVE_V23_WINDOW: [0-9]+ checks, 0 failures' evidence/native-1920/window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/native-1920/window.log; then exit 1; fi
+            # Independent finite alternative, not an extra full campaign.
+            mkdir -p evidence/native-wholesale
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 100s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/native_v23_window.gd -- "$GITHUB_WORKSPACE/evidence/native-wholesale" wholesale 2>&1 | tee evidence/native-wholesale/window.log
+            grep -E 'GATE2_NATIVE_V23_WINDOW: [0-9]+ checks, 0 failures' evidence/native-wholesale/window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/native-wholesale/window.log; then exit 1; fi
+          fi
+          component_status=0
+          (
+            set -euo pipefail
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 45s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/composition_inventory_window.gd 2>&1 | tee evidence/composition-window.log || exit $?
+            grep -E 'GATE2_COMPOSITION_WINDOW: [0-9]+ checks, 0 failures' evidence/composition-window.log || exit $?
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/composition-window.log; then exit 1; fi
+          ) || component_status=$?
+          printf 'Focused component probe exit: %s\n' "$component_status"
+          civilian_status=0
+          (
+            set -euo pipefail
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 100s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/civilian_candidate_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/civilian-host-window.log || exit $?
+            grep -E 'GATE2_CIVILIAN_HOST_WINDOW: [0-9]+ checks, 0 failures' evidence/civilian-host-window.log || exit $?
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/civilian-host-window.log; then exit 1; fi
+          ) || civilian_status=$?
+          printf 'Civilian host probe exit: %s\n' "$civilian_status"
+          if [ "$CI_SCOPE" = full ]; then
+            # Commission request and accept in the same rendered counter;
+            # physical D4 reserve/payment and replay verified by fixed checks.
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 110s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/alpha_b2_commission_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/alpha-b2-commission-window.log
+            grep -E 'ALPHA_B2_COMMISSION_WINDOW: [0-9]+ checks, 0 failures' evidence/alpha-b2-commission-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/alpha-b2-commission-window.log; then exit 1; fi
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            # B2 card/offer pilot: same counter, actual mouse targets and
+            # 720p/1080p screenshots, independently of B1 fixed-term route.
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/alpha_b2_cards_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/alpha-b2-cards-window.log
+            grep -E 'ALPHA_B2_CARDS_WINDOW: [0-9]+ checks, 0 failures' evidence/alpha-b2-cards-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/alpha-b2-cards-window.log; then exit 1; fi
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            # New B1/B2 gameplay candidate: actual rendered 720p/1080p screenshots
+            # and mouse-input path, never only programmatic button-signal tests.
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 90s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/alpha_b1_b2_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/alpha-b1-b2-window.log
+            grep -E 'ALPHA_B1_B2_WINDOW: [0-9]+ checks, 0 failures' evidence/alpha-b1-b2-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/alpha-b1-b2-window.log; then exit 1; fi
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            # Newly authored B3 spatial product scene: independent actual mouse pointer,
+            # five intro beats / skip / resume / first trade and shelf at 720p and 1080p.
+            mkdir -p evidence/b3-spatial
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 170s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/b3_spatial_week_window.gd -- "$GITHUB_WORKSPACE/evidence/b3-spatial" 2>&1 | tee evidence/b3-spatial-window.log
+            grep -E 'B3_SPATIAL_WEEK_WINDOW: [0-9]+ checks, 0 failures' evidence/b3-spatial-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/b3-spatial-window.log; then exit 1; fi
+            mkdir -p evidence/b3-w18
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_w18_capture_route.gd -- "$GITHUB_WORKSPACE/evidence/b3-w18" 2>&1 | tee evidence/b3-w18-window.log
+            grep -E 'B3_W18_CAPTURE: [1-9][0-9]* checks, 0 failures' evidence/b3-w18-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/b3-w18-window.log; then exit 1; fi
+            for resolution in 720 1080; do
+              for scene in 01_initial_book 02_observation_and_slip 03_surface_reference 04_public_offer 05_selected_stock 06_placement_preview 07_cancelled_placement; do
+                test -s "evidence/b3-w18/${scene}_${resolution}.png"
+              done
+            done
+            mkdir -p evidence/b3-w19
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_w19_counter_contact_window.gd -- "$GITHUB_WORKSPACE/evidence/b3-w19" 2>&1 | tee evidence/b3-w19-window.log
+            grep -E 'B3_SPATIAL_WEEK_WINDOW: [1-9][0-9]* checks, 0 failures' evidence/b3-w19-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/b3-w19-window.log; then exit 1; fi
+            for resolution in 720 1080; do
+              for scene in w19_incoming_terms w19_counter w19_loupe_book w19_offer_response w19_outbound_terms w19_outbound_receipt w19_evening_ledger; do
+                test -s "evidence/b3-w19/${scene}_${resolution}.png"
+              done
+            done
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            mkdir -p evidence/b3-w20
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_w20_pointer_window.gd -- "$GITHUB_WORKSPACE/evidence/b3-w20" 2>&1 | tee evidence/b3-w20-window.log
+            grep -E 'B3_SPATIAL_WEEK_WINDOW: [1-9][0-9]* checks, 0 failures' evidence/b3-w20-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/b3-w20-window.log; then exit 1; fi
+            for resolution in 720 1080; do
+              for scene in w20_attached w20_surface; do
+                test -s "evidence/b3-w20/${scene}_${resolution}.png"
+              done
+            done
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 100s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/gate1_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/window.log
+            grep -E 'GATE1_4_WINDOW: [0-9]+ checks, 0 failures' evidence/window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/window.log; then exit 1; fi
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 60s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/demo7_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/demo-window.log
+            grep -E 'GATE2_DEMO_WINDOW: [0-9]+ checks, 0 failures' evidence/demo-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/demo-window.log; then exit 1; fi
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 300s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/spatial_demo7_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/spatial-window.log
+            grep -E 'GATE2_SPATIAL_WINDOW: [0-9]+ checks, 0 failures' evidence/spatial-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/spatial-window.log; then exit 1; fi
+          fi
+          if [ "$component_status" -ne 0 ]; then exit "$component_status"; fi
+          exit "$civilian_status"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-legacy-window
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  legacy-f5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-f5-data"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-f5-config"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$ZT_ENGINE"
+          fatal='SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit'
+          result=0
+          route() {
+            local script="$1" marker="$2" final_capture="$3" resolutions="${4:-720 1080}"
+            local dest="$GITHUB_WORKSPACE/evidence/f5/$script"
+            local rc=0 ceiling=300
+            if [ "$script" = b3_r2_product_integration_window ]; then ceiling=600; fi
+            mkdir -p "$dest"
+            timeout "$ceiling"s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script "res://tests/$script.gd" -- "$dest" 2>&1 | tee "$dest/window.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "^$marker: [1-9][0-9]* checks, 0 failures" "$dest/window.log" || grep -Eq "$fatal" "$dest/window.log"; then
+              echo "F5_ROUTE_FAIL $script exit=$rc"
+              result=1
+            else
+              for resolution in $resolutions; do
+                if ! find "$dest" -maxdepth 1 -type f -name "${final_capture}_${resolution}*.png" -size +0c | grep -q .; then
+                  echo "F5_ROUTE_MISSING_FINAL_CAPTURE $script $resolution"
+                  result=1
+                fi
+              done
+              echo "F5_ROUTE_CHECKS_COMPLETE $script"
+            fi
+          }
+          route b3_r2_private_art_review_window B3_SPATIAL_WEEK_WINDOW r2_c3_settled
+          route b3_r2_product_integration_window B3_SPATIAL_WEEK_WINDOW r2_c7_week_complete
+          route b3_f2_private_market_window B3_F2_PRIVATE_MARKET_WINDOW f2_v2_resumed
+          route b3_f5_civilian_pointer_window B3_SPATIAL_WEEK_WINDOW f5_civilian_restored "720"
+          route b3_f5_menu_counter_window B3_SPATIAL_WEEK_WINDOW f5_menu_resumed
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-legacy-f5
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  campaign-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+    env:
+      RESOLUTION: ${{ matrix.resolution }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-campaign-data"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-campaign-config"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$ZT_ENGINE"
+          result=0
+          for route in menu food essentials hardware sealed; do
+            dest="$GITHUB_WORKSPACE/evidence/$route"
+            mkdir -p "$dest"
+            rc=0
+            timeout 300s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_campaign_product_window.gd -- "$dest" "$RESOLUTION" "$route" 2>&1 | tee "$dest/window.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_CAMPAIGN_PRODUCT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+              echo "CAMPAIGN_ROUTE_FAIL $RESOLUTION/$route exit=$rc"
+              result=1
+              continue
+            fi
+            if [ "$route" = menu ]; then
+              pattern="campaign_continued_${RESOLUTION}.png"
+            else
+              pattern="campaign_resold_*_${RESOLUTION}.png"
+            fi
+            if ! find "$dest" -maxdepth 1 -type f -name "$pattern" -size +0c | grep -q .; then
+              echo "CAMPAIGN_CAPTURE_MISSING $RESOLUTION/$route"
+              result=1
+            else
+              echo "CAMPAIGN_ROUTE_PASS $RESOLUTION/$route"
+            fi
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-campaign-native-${{ matrix.resolution }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  lab-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+    env:
+      RESOLUTION: ${{ matrix.resolution }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$ZT_ENGINE"
+          result=0
+          for locale in ko en; do
+            for scale in 100; do
+              export XDG_DATA_HOME="$RUNNER_TEMP/zt-lab-$locale-$scale-data"
+              export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-lab-$locale-$scale-config"
+              dest="$GITHUB_WORKSPACE/evidence/$locale-$scale"
+              mkdir -p "$dest"
+              rc=0
+              timeout 300s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_rx3_lab_product_window.gd -- "$dest" "$RESOLUTION" "$locale" "$scale" 2>&1 | tee "$dest/window.log" || rc=$?
+              if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX3_LAB_PRODUCT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+                echo "RX3_LAB_FAIL $RESOLUTION/$locale/$scale exit=$rc"
+                result=1
+                continue
+              fi
+              for scene in rx3_lab_title rx3_lab_intro_0 rx3_lab_intro_1 rx3_lab_intro_2 rx3_lab_intro_3 rx3_lab_intro_4 rx3_lab_counter rx3_lab_surface_pair rx3_lab_guide_estimate rx3_lab_counteroffer rx3_lab_agreement rx3_lab_stock_preview rx3_lab_day_receipt rx3_lab_service_terms rx3_lab_service_preview rx3_lab_service_completed; do
+                if ! find "$dest" -maxdepth 1 -type f -name "${scene}.png" -size +0c | grep -q .; then
+                  echo "RX3_LAB_CAPTURE_MISSING $RESOLUTION/$locale/$scale/$scene"
+                  result=1
+                fi
+              done
+            done
+          done
+          # One additional active AV route per native resolution.
+          locale=ko
+          if [ "$RESOLUTION" = 1080 ]; then locale=en; fi
+          scale=100
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-lab-active-data"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-lab-active-config"
+          dest="$GITHUB_WORKSPACE/evidence/active-av-$locale-$scale"
+          mkdir -p "$dest"
+          rc=0
+          timeout 300s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --verbose --script res://tests/b3_rx3_lab_product_window.gd -- "$dest" "$RESOLUTION" "$locale" "$scale" active-av 2>&1 | tee "$dest/window.log" || rc=$?
+          if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX3_LAB_PRODUCT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|Shader compilation failed|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+            echo "RX31_ACTIVE_AV_FAIL $RESOLUTION/$locale/$scale exit=$rc"
+            result=1
+          fi
+          for scene in rx3_lab_title rx3_lab_intro_0 rx3_lab_intro_1 rx3_lab_intro_2 rx3_lab_intro_3 rx3_lab_intro_4 rx3_lab_counter rx3_lab_surface_pair rx3_lab_guide_estimate rx3_lab_counteroffer rx3_lab_agreement rx3_lab_stock_preview rx3_lab_day_receipt rx3_lab_service_terms rx3_lab_service_preview rx3_lab_service_completed; do
+            if ! test -s "$dest/${scene}.png"; then
+              echo "RX31_ACTIVE_AV_CAPTURE_MISSING $RESOLUTION/$locale/$scale/$scene"
+              result=1
+            fi
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-lab-native-${{ matrix.resolution }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  reading-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+        host: [main, lab]
+    env:
+      RESOLUTION: ${{ matrix.resolution }}
+      HOST: ${{ matrix.host }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$ZT_ENGINE"
+          result=0
+          for locale in ko en; do
+            for scale in 100; do
+              export XDG_DATA_HOME="$RUNNER_TEMP/zt-rx32-$HOST-$locale-$scale-data"
+              export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-rx32-$HOST-$locale-$scale-config"
+              dest="$GITHUB_WORKSPACE/evidence/$HOST-$locale-$scale"
+              mkdir -p "$dest"
+              rc=0
+              timeout 300s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_rx32_product_reading_window.gd -- "$dest" "$RESOLUTION" "$locale" "$scale" "$HOST" 2>&1 | tee "$dest/window.log" || rc=$?
+              if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX32_PRODUCT_READING_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|Shader compilation failed|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+                echo "RX32_READING_FAIL $RESOLUTION/$HOST/$locale/$scale exit=$rc"
+                result=1
+              fi
+              scenes="rx32_surface_pair rx32_private_assessment rx32_stock_preview rx32_close_receipt"
+              if [ "$HOST" = lab ]; then scenes="$scenes rx3_lab_service_terms rx3_lab_service_preview rx3_lab_service_completed"; fi
+              for scene in $scenes; do
+                if ! test -s "$dest/${scene}.png"; then
+                  echo "RX32_READING_CAPTURE_MISSING $RESOLUTION/$HOST/$locale/$scale/$scene"
+                  result=1
+                fi
+              done
+            done
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-reading-native-${{ matrix.resolution }}-${{ matrix.host }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  core-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+        host: [main, lab, work, documents]
+    env:
+      RESOLUTION: ${{ matrix.resolution }}
+      HOST: ${{ matrix.host }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$ZT_ENGINE"
+          result=0
+          scales="100"
+          if [ "$HOST" = work ] || [ "$HOST" = documents ]; then scales="100"; fi
+          for locale in ko en; do
+            for scale in $scales; do
+              export XDG_DATA_HOME="$RUNNER_TEMP/zt-rx33-$HOST-$locale-$scale-data"
+              export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-rx33-$HOST-$locale-$scale-config"
+              dest="$GITHUB_WORKSPACE/evidence/$HOST-$locale-$scale"
+              mkdir -p "$dest"
+              rc=0
+              timeout 600s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_rx33_core_product_window.gd -- "$dest" "$RESOLUTION" "$locale" "$scale" "$HOST" 2>&1 | tee "$dest/window.log" || rc=$?
+              if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX33_CORE_PRODUCT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|Shader compilation failed|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+                echo "RX33_CORE_FAIL $RESOLUTION/$HOST/$locale/$scale exit=$rc"
+                result=1
+              fi
+              case "$HOST" in
+                main) scenes="rx33_counter_pair rx33_counter_notes rx341_spoken_before_price rx33_counter_attached rx33_counter_reply rx33_counter_agreement" ;;
+                lab) scenes="rx33_counter_pair rx33_counter_notes rx33_counter_attached rx33_counter_reply rx33_counter_agreement rx3_lab_service_terms rx3_lab_service_preview rx3_lab_service_completed" ;;
+                work) scenes="rx33_work_assembled rx33_work_collision rx33_work_detach_preview rx33_work_cancelled rx33_work_detached rx33_work_attach_preview rx33_work_refitted" ;;
+                documents) scenes="rx33_pledge_due rx33_pledge_returned" ;;
+              esac
+              for scene in $scenes; do
+                if ! test -s "$dest/${scene}.png"; then
+                  echo "RX33_CORE_CAPTURE_MISSING $RESOLUTION/$HOST/$locale/$scale/$scene"
+                  result=1
+                fi
+              done
+            done
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-core-native-${{ matrix.resolution }}-${{ matrix.host }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  extra-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+        host: [quick-main, quick-lab, work-resale, speech-save]
+    env:
+      RESOLUTION: ${{ matrix.resolution }}
+      HOST: ${{ matrix.host }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$ZT_ENGINE"
+          result=0
+          scales="100"
+          if [ "$HOST" = work-resale ]; then scales="100"; fi
+
+          for locale in ko en; do
+            for scale in $scales; do
+              export XDG_DATA_HOME="$RUNNER_TEMP/zt-rx33-$HOST-$locale-$scale-data"
+              export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-rx33-$HOST-$locale-$scale-config"
+              dest="$GITHUB_WORKSPACE/evidence/$HOST-$locale-$scale"
+              mkdir -p "$dest"
+              rc=0
+              timeout 600s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_rx33_core_product_window.gd -- "$dest" "$RESOLUTION" "$locale" "$scale" "$HOST" 2>&1 | tee "$dest/window.log" || rc=$?
+              if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX33_CORE_PRODUCT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|Shader compilation failed|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+                echo "RX33_CORE_FAIL $RESOLUTION/$HOST/$locale/$scale exit=$rc"
+                result=1
+              fi
+              case "$HOST" in
+                quick-main|quick-lab) scenes="rx34_quick_desk rx34_quick_reply" ;;
+                work-resale) scenes="rx33_work_assembled rx33_work_collision rx33_work_detach_preview rx33_work_cancelled rx33_work_detached rx33_work_attach_preview rx33_work_refitted rx34_work_cost rx34_work_resale_quote rx35_work_resale_close rx36_trade_notes" ;;
+                speech-save) scenes="rx341_spoken_restored" ;;
+              esac
+              for scene in $scenes; do
+                if ! test -s "$dest/${scene}.png"; then
+                  echo "RX33_CORE_CAPTURE_MISSING $RESOLUTION/$HOST/$locale/$scale/$scene"
+                  result=1
+                fi
+              done
+            done
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-extra-native-${{ matrix.resolution }}-${{ matrix.host }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  window-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+        host: [window-main, window-lab]
+    env:
+      RESOLUTION: ${{ matrix.resolution }}
+      HOST: ${{ matrix.host }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$ZT_ENGINE"
+          result=0
+          scales="100"
+          for locale in ko en; do
+            for scale in $scales; do
+              export XDG_DATA_HOME="$RUNNER_TEMP/zt-rx33-$HOST-$locale-$scale-data"
+              export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-rx33-$HOST-$locale-$scale-config"
+              dest="$GITHUB_WORKSPACE/evidence/$HOST-$locale-$scale"
+              mkdir -p "$dest"
+              rc=0
+              timeout 600s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_rx33_core_product_window.gd -- "$dest" "$RESOLUTION" "$locale" "$scale" "$HOST" 2>&1 | tee "$dest/window.log" || rc=$?
+              if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX33_CORE_PRODUCT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|Shader compilation failed|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+                echo "RX35_WINDOW_FAIL $RESOLUTION/$HOST/$locale/$scale exit=$rc"
+                result=1
+              fi
+              scenes="rx35_closed_window_guide"
+              for scene in $scenes; do
+                if ! test -s "$dest/${scene}.png"; then
+                  echo "RX35_WINDOW_CAPTURE_MISSING $RESOLUTION/$HOST/$locale/$scale/$scene"
+                  result=1
+                fi
+              done
+            done
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-window-native-${{ matrix.resolution }}-${{ matrix.host }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  surface-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [main, lab]
+    env:
+      HOST: ${{ matrix.host }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-rx33-surface-data"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-rx33-surface-config"
+          engine="$ZT_ENGINE"
+          timeout 2400s "$engine" --headless --path game --script res://tests/b3_rx33_surface_witness.gd -- "$GITHUB_WORKSPACE/evidence/coverage.json" "$HOST" 2>&1 | tee evidence/surface.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/surface.log; then exit 1; fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("evidence/coverage.json").read_text())
+          rows = []
+          for host in data:
+              observed = data[host]["actual_observed"]
+              missing = data[host]["not_witnessed_in_seed_search"]
+              print(host, "actual observed", len(observed), "missing", missing)
+              assert {k.split("/")[0] for k in observed} == {"metal","plastic","paper","fabric","glass"}
+              for key in sorted(observed):
+                  rows.append(host+" "+key.replace("/"," "))
+          Path("evidence/cases.txt").write_text("\n".join(rows)+"\n")
+          PY
+          set -euo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          engine="$ZT_ENGINE"
+          result=0
+          while read -r host family grade; do
+            dest="$GITHUB_WORKSPACE/evidence/$host-$family-$grade"
+            mkdir -p "$dest"
+            export XDG_DATA_HOME="$RUNNER_TEMP/zt-rx33-$host-$family-$grade-data"
+            export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-rx33-$host-$family-$grade-config"
+            rc=0
+            timeout 120s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_rx33_core_product_window.gd -- "$dest" 1080 en 100 "sample-$host" "$GITHUB_WORKSPACE/evidence/coverage.json" "$family" "$grade" "$GITHUB_SHA" 2>&1 | tee "$dest/window.log" || rc=$?
+            stem="rx33_sample-${host}_${family}_g${grade}"
+            if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX33_CORE_PRODUCT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+              echo "RX33_SAMPLE_FAIL $host/$family/$grade exit=$rc"
+              result=1
+            fi
+            for variant in 0 1 2 3; do
+              if ! test -s "$dest/${stem}_v${variant}.png"; then result=1; echo "MISSING_SAMPLE $stem $variant"; fi
+            done
+            if ! test -s "$dest/$stem.json" || ! find "$dest" -name 'rx33_blind_*.png' -size +0c | grep -q .; then result=1; fi
+          done < evidence/cases.txt
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-surface-native-${{ matrix.host }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  card-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+        locale: [ko, en]
+    env:
+      RES: ${{ matrix.resolution }}
+      LANG_CODE: ${{ matrix.locale }}
+      SCALE: 100
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          export LIBGL_ALWAYS_SOFTWARE=1
+          failed=0
+          probe() {
+            local label="$1" marker="$2" script="$3"
+            local dest="$GITHUB_WORKSPACE/evidence/$label"
+            mkdir -p "$dest"
+            local rc=0
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout 600s xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script "res://tests/$script.gd" -- "$dest" "$RES" "$LANG_CODE" "$SCALE" "$GITHUB_SHA" 2>&1 | tee "$dest/window.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then
+              failed=1
+            fi
+          }
+          probe rx37 '^B3_RX37_CARD_PRICE_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx37_card_price_window
+          probe rx371 '^B3_RX371_DECK_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx371_deck_window
+          probe rx372 '^B3_RX372_CARD_DIALOGUE_WINDOW: [1-9][0-9]* checks, 0 failures' b3_rx372_card_dialogue_window
+          tree="$(git rev-parse HEAD:game)"
+          dest="$GITHUB_WORKSPACE/evidence/rx373"
+          mkdir -p "$dest"
+          export XDG_DATA_HOME="$RUNNER_TEMP/data-rx373" XDG_CONFIG_HOME="$RUNNER_TEMP/config-rx373"
+          rc=0
+          timeout 600s xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script res://tests/b3_rx373_document_window.gd -- "$dest" "$RES" "$LANG_CODE" "$SCALE" "$GITHUB_SHA" "$tree" 2>&1 | tee "$dest/window.log" || rc=$?
+          if [ "$rc" -ne 0 ] || ! grep -Eq '^B3_RX373_DOCUMENT_WINDOW: [1-9][0-9]* checks, 0 failures' "$dest/window.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' "$dest/window.log"; then failed=1; fi
+          for label in rx37 rx371 rx372 rx373; do
+            if ! find "evidence/$label" -name '*.png' -size +0c | grep -q .; then failed=1; fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-card-native-${{ matrix.resolution }}-${{ matrix.locale }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          tree="$(git rev-parse HEAD:game)"
+          check_json() {
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["checkout"]==sys.argv[2] and d["game_tree"]==sys.argv[3] and d["checks"]>0 and d["failures"]==0' "$1" "$GITHUB_SHA" "$tree"
+          }
+          probe() {
+            local label="$1" marker="$2" limit="$3"
+            shift 3
+            local rc=0
+            mkdir -p "$GITHUB_WORKSPACE/evidence/$label"
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout "$limit" "$@" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$label/run.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$GITHUB_WORKSPACE/evidence/$label/run.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' "$GITHUB_WORKSPACE/evidence/$label/run.log"; then
+              echo "Probe failed: $label rc=$rc"
+              failed=1
+            fi
+          }
+          export LIBGL_ALWAYS_SOFTWARE=1
+          for item in 'rx374 b3_rx374_document_gaze_window 12' 'rx375 b3_rx375_guide_foundation_window 18'; do
+            read -r label script count <<< "$item"
+            dest="$GITHUB_WORKSPACE/evidence/$label"
+            probe "$label" '^B3_RX374_DOCUMENT_GAZE_WINDOW: capture [1-9][0-9]* checks, 0 failures' 180 xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script "res://tests/$script.gd" -- "$dest" 720 ko 100 "$GITHUB_SHA" "$tree" capture
+            check_json "$dest/rx374_witness.json" || failed=1
+            actual="$(find "$dest" -name '*.png' -size +0c | wc -l)"
+            if [ "$actual" -lt "$count" ]; then echo "MISSING_CAPTURE $label $actual/$count"; failed=1; fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-capture
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        resolution: [720, 1080]
+        locale: [ko, en]
+    env:
+      RES: ${{ matrix.resolution }}
+      LANG_CODE: ${{ matrix.locale }}
+      SCALE: 100
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          tree="$(git rev-parse HEAD:game)"
+          check_json() {
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["checkout"]==sys.argv[2] and d["game_tree"]==sys.argv[3] and d["checks"]>0 and d["failures"]==0' "$1" "$GITHUB_SHA" "$tree"
+          }
+          probe() {
+            local label="$1" marker="$2" limit="$3"
+            shift 3
+            local rc=0
+            mkdir -p "$GITHUB_WORKSPACE/evidence/$label"
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout "$limit" "$@" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$label/run.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$GITHUB_WORKSPACE/evidence/$label/run.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' "$GITHUB_WORKSPACE/evidence/$label/run.log"; then
+              echo "Probe failed: $label rc=$rc"
+              failed=1
+            fi
+          }
+          export LIBGL_ALWAYS_SOFTWARE=1
+          for motion in normal reduced; do
+            label="profile-$motion"
+            dest="$GITHUB_WORKSPACE/evidence/$label"
+            probe "$label" '^B3_STABLE_S3_PROFILE: [1-9][0-9]* checks, 0 failures' 600 xvfb-run -a -s '-screen 0 1920x1080x24' "$ZT_ENGINE" --path game --audio-driver Dummy --script res://tests/b3_stable_s3_profile_window.gd -- "$dest" "$RES" "$LANG_CODE" 100 "$GITHUB_SHA" "$tree" "$motion"
+            check_json "$dest/b3_stable_s3_profile.json" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-profile-${{ matrix.resolution }}-${{ matrix.locale }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3
+  save-traffic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 6e4c1e48f62fbce599e4bf5228f1985eea970edb
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          tree="$(git rev-parse HEAD:game)"
+          check_json() {
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["checkout"]==sys.argv[2] and d["game_tree"]==sys.argv[3] and d["checks"]>0 and d["failures"]==0' "$1" "$GITHUB_SHA" "$tree"
+          }
+          probe() {
+            local label="$1" marker="$2" limit="$3"
+            shift 3
+            local rc=0
+            mkdir -p "$GITHUB_WORKSPACE/evidence/$label"
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout "$limit" "$@" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$label/run.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$GITHUB_WORKSPACE/evidence/$label/run.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' "$GITHUB_WORKSPACE/evidence/$label/run.log"; then
+              echo "Probe failed: $label rc=$rc"
+              failed=1
+            fi
+          }
+          probe traffic '^ALPHA42_TRAFFIC_CAPACITY: [1-9][0-9]* checks, 0 failures' 120 "$ZT_ENGINE" --headless --path game --script res://tests/scenarios/alpha42_traffic_capacity_test.gd
+          python3 game/tools/content_expansion_audit.py --self-test | tee evidence/audit.log || failed=1
+          grep -Fx 'ZT_CONTENT_EXPANSION_SELF_TEST_PASS' evidence/audit.log || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-s4-final-save-traffic
+          path: evidence/
+          retention-days: 3
