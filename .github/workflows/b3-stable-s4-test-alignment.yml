@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = 21ae293afd7e1b5b4e17581f5556b55a3ccb2a40
+          test "$(git rev-parse HEAD:game)" = 2ef285dc7876087ae7296feb6e9c55b67157738b
           printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
@@ -76,6 +76,9 @@ jobs:
           python3 -u game/tools/check_foundation.py --godot "$ZT_ENGINE" --scope all --report-dir "$GITHUB_WORKSPACE/evidence/checks" | tee evidence/fixed.log
           grep -Fx 'FIXED_CHECKS_PASS scope=all' evidence/fixed.log
           test -s evidence/checks/complete.json
+          timeout 180s "$ZT_ENGINE" --headless --path game --script res://tests/scenarios/alpha_cross_system_42day_test.gd 2>&1 | tee evidence/alpha-cross-system-42day.log
+          grep -Eq '^ALPHA_CROSS_SYSTEM_42DAY: [1-9][0-9]* checks, 0 failures' evidence/alpha-cross-system-42day.log
+          if grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' evidence/alpha-cross-system-42day.log; then exit 1; fi
           timeout 180s "$ZT_ENGINE" --headless --path game --script res://tests/b3_rx31_art_contract.gd 2>&1 | tee evidence/art-contract.log
           grep -Eq '^B3_RX31_ART_CONTRACT: [1-9][0-9]* checks, 0 failures' evidence/art-contract.log
           if grep -Eq 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|resources still in use at exit' evidence/art-contract.log; then exit 1; fi
@@ -98,7 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence "$RUNNER_TEMP/zt-engine"
-          test "$(git rev-parse HEAD:game)" = 21ae293afd7e1b5b4e17581f5556b55a3ccb2a40
+          test "$(git rev-parse HEAD:game)" = 2ef285dc7876087ae7296feb6e9c55b67157738b
           printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
           curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -

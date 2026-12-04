@@ -69,7 +69,7 @@ func _initialize() -> void:
 	check(compacted.receipts.size() + compacted.receipt_archive.size() == compacted.revision and compacted.game_minutes == 600 and compacted.wallets.player.VKC == 100 and compacted.ledger.is_empty(), "receipt and economic conservation")
 	check(Format.fits(compacted), "schema3 capacity check")
 	var capacity: Dictionary = Format.capacity(compacted)
-	check(capacity.bytes == Format.encoded_size(compacted) and capacity.remaining_bytes + capacity.bytes == Format.MAX_BYTES and capacity.fits and not capacity.warning, "exact capacity projection")
+	check(capacity.bytes == Format.encoded_size(compacted) and capacity.remaining_bytes == null and capacity.limit_bytes == null and not capacity.limited and capacity.fits and not capacity.warning, "exact capacity projection")
 	var detached_book: Dictionary = Component.book()
 	detached_book.materials[0].delta = 999
 	check(Component.book().materials[0].delta == 0, "public reference cache is detached")

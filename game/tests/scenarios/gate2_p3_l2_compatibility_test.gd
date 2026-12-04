@@ -47,7 +47,7 @@ func measure(s:RefCounted,seed:Dictionary,day:int)->bool:
 	var unpacked:Dictionary=Codec.unpack(packed,s,seed)
 	var restored:Dictionary=Checkpoint.decode(checkpoint,"s".repeat(64),fresh)
 	var size:int=Legacy.encoded_size(full)
-	var valid:bool=not packed.is_empty() and not checkpoint.is_empty() and unpacked.get("state")==full and unpacked.get("partition")==tracked and restored.get("state")==full and s.snapshot()==full and size<=Legacy.MAX_BYTES
+	var valid:bool=not packed.is_empty() and not checkpoint.is_empty() and unpacked.get("state")==full and unpacked.get("partition")==tracked and restored.get("state")==full and s.snapshot()==full and size>0 and not Legacy.HAS_FIXED_BYTE_LIMIT
 	print("ZT_P3_L2_SAMPLE ",JSON.stringify({"days":day,"revision":full.revision,"active_authority":full.items.size(),"partition_active":tracked.state.items.size(),"partition_dormant_roots":tracked.dormant.size(),"tracked_rows":tracked.tracking.size(),"v3_guard_bytes":size,"registry_bytes":packed.to_utf8_buffer().size(),"v4_bytes":checkpoint.to_utf8_buffer().size(),"probe_us":Time.get_ticks_usec()-start,"ok":valid}))
 	check(valid,"exact three-format sample "+str(day))
 	check(Registry.locate(tracked,"W002")=="dormant" and Registry.locate(tracked,"W001")=="active" and Registry.materialize(tracked,s)==full,"disjoint identity resolution "+str(day))

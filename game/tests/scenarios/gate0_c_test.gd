@@ -388,7 +388,7 @@ func _initialize() -> void:
 	check(not spoof.restore(unrelated), "player cannot authorize unrelated NPC-to-NPC contract")
 	case_id = "C10"
 	var sizes: Dictionary = {"active_with_children": Rules.canonical(recovered.items).to_utf8_buffer().size(), "attached_child": Rules.canonical(recovered.items.X01_C).to_utf8_buffer().size(), "ledger": Rules.canonical(final_state.ledger).to_utf8_buffer().size(), "tombstones": Rules.canonical(final_state.tombstones).to_utf8_buffer().size(), "full_envelope": Format.encode(final_state, "measure").to_utf8_buffer().size()}
-	check(sizes.full_envelope < Format.MAX_BYTES and Format.MAX_BYTES == 1048576, "measured fixture below unchanged ceiling")
+	check(sizes.full_envelope > 0 and not Format.HAS_FIXED_BYTE_LIMIT, "measured fixture serializes without fixed byte quota")
 	check(final_state.items.size() + final_state.tombstones.size() == 4 and final_state.ledger.size() == 1, "active/terminal/history references preserve original IDs")
 	print("C10_BYTES ", JSON.stringify(sizes))
 	for key: String in checks:
