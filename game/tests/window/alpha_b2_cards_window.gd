@@ -1,27 +1,13 @@
-extends SceneTree
+extends "res://tests/fixtures/native_window_harness.gd"
 ## Independent true-window probe of the new B2 counter with real mouse clicks,
 ## preserved screen render at 1280x720 and 1920x1080. The price input value
 ## is assigned as UI text; the buttons are exercised via actual pointer events.
 const Scene = preload("res://scenes/app/alpha_b2_cards.tscn")
 var host: Control
 var out: String
-var checks: int = 0
-var failures: int = 0
 
 func _initialize() -> void:
 	run.call_deferred()
-
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
-	return ok
-
-func frames() -> void:
-	await process_frame
-	await process_frame
-	await process_frame
 
 func capture(name: String, expected: Vector2i) -> void:
 	await frames()

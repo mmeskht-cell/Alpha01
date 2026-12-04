@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/native_window_harness.gd"
 ## New alpha: real viewport, pixels and mouse-input route. No synthetic UI signals.
 const B1 = preload("res://scenes/app/alpha_b1.tscn")
 const B2 = preload("res://scenes/app/alpha_b2_trade_slice.tscn")
@@ -6,23 +6,9 @@ const B2Entry = preload("res://src/presentation/b2_launch_route.gd")
 const B3Entry = preload("res://src/presentation/b3_launch_route.gd")
 var host: Control
 var out: String
-var checks: int = 0
-var failures: int = 0
 
 func _initialize() -> void:
 	run.call_deferred()
-
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
-	return ok
-
-func frames() -> void:
-	await process_frame
-	await process_frame
-	await process_frame
 
 func capture(name: String, expected: Vector2i) -> void:
 	await frames()

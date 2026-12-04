@@ -1,68 +1,8 @@
-extends SceneTree
+extends "res://tests/fixtures/spatial_pointer_harness.gd"
 ## Bounded actual candidate host pointer route; original visits skipped in setup.
-var host:Control
-var out:String
-var checks:int=0
-var failures:int=0
 
 func _initialize()->void:
 	run.call_deferred()
-
-func check(ok:bool,label:String)->bool:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
-	return ok
-
-func frames()->void:
-	await process_frame
-	await process_frame
-	await process_frame
-
-func button(id:String)->Button:
-	for node:Node in host.find_children(id,"Button",true,false):
-		if node.is_visible_in_tree() and not node.disabled:
-			return node
-	return null
-
-func reveal(node:Control)->void:
-	var p:Node=node.get_parent()
-	while p!=null:
-		if p is ScrollContainer:
-			p.ensure_control_visible(node)
-		p=p.get_parent()
-	await frames()
-
-func pointer(point:Vector2,down:bool)->void:
-	var e:=InputEventMouseButton.new()
-	e.button_index=MOUSE_BUTTON_LEFT
-	e.pressed=down
-	e.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
-	e.position=point
-	e.global_position=point
-	root.push_input(e,true)
-
-func motion(point:Vector2,prior:Vector2)->void:
-	var e:=InputEventMouseMotion.new()
-	e.position=point
-	e.global_position=point
-	e.relative=point-prior
-	e.button_mask=MOUSE_BUTTON_MASK_LEFT
-	root.push_input(e,true)
-
-func click(id:String)->bool:
-	var b:Button=button(id)
-	if not check(b!=null,"visible target "+id):
-		return false
-	await reveal(b)
-	var point:Vector2=b.get_global_rect().get_center()
-	if not check(root.get_visible_rect().has_point(point),"inside viewport "+id):
-		return false
-	pointer(point,true)
-	pointer(point,false)
-	await frames()
-	return true
 
 func drag(source_id:String,target_id:String)->bool:
 	var from:Button=button(source_id)
@@ -84,12 +24,6 @@ func drag(source_id:String,target_id:String)->bool:
 	pointer(b,false)
 	await frames()
 	return check(dragging and not root.gui_is_dragging(),"actual drag gesture")
-
-func capture(id:String)->void:
-	await frames()
-	await RenderingServer.frame_post_draw
-	var img:Image=root.get_texture().get_image()
-	check(img!=null and not img.is_empty() and img.save_png(out.path_join(id+".png"))==OK,"capture "+id)
 
 var directory:String=""
 func open_host()->void:
@@ -136,12 +70,6 @@ func verify_confirmation_context(tag:String)->void:
 			await frames()
 	check(panel._selected==selection and panel._detail_page==page and panel._discard_draft==draft and panel._prepared_composition==composition and host.runtime.snapshot()==before,"pending confirmation identity and state preserved "+tag)
 	check(button("discard_confirm")!=null and button("discard_cancel")!=null if tag=="discard" else button("component_confirm")!=null and button("component_cancel")!=null,"explicit confirm/cancel remain accessible "+tag)
-
-func inventory_cell(id:String)->String:
-	for row:Dictionary in host.runtime.view().stock:
-		if row.id==id:
-			return "stock_cell_"+str(row.inventory)+"_"+str(row.x)+"_"+str(row.y)
-	return ""
 
 func label_text(id:String)->String:
 	var node:Label=host._management.find_child(id,true,false) as Label
@@ -532,7 +460,6 @@ func check_component_visible(id:String)->void:
 	var node:=host._management.find_child(id,true,false) as Control
 	var pane:Control=host._management._detail_scroll
 	check(node!=null and node.is_visible_in_tree() and pane.get_global_rect().encloses(node.get_global_rect()) and root.get_visible_rect().encloses(node.get_global_rect()),"component control visible without scrolling "+id)
-
 
 func responsive_assessment_review()->void:
 	var snapshot:Dictionary=host.runtime.snapshot()

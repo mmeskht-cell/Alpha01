@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/native_window_harness.gd"
 ## Real pointer/checkpoint for one same-counter zero-deposit commission offer.
 ## Does not replace headless multi-day ownership and settlement tests.
 const Scene = preload("res://scenes/app/alpha_b2_commission.tscn")
@@ -7,23 +7,9 @@ const ServiceScene = preload("res://scenes/app/alpha_b2_service.tscn")
 const RecoveryScene = preload("res://scenes/app/alpha_b2_service_recovery.tscn")
 var host: Control
 var path: String
-var checks: int=0
-var failures: int=0
 
 func _initialize() -> void:
 	run.call_deferred()
-
-func check(ok: bool, label: String) -> bool:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
-	return ok
-
-func frames() -> void:
-	await process_frame
-	await process_frame
-	await process_frame
 
 func click(id: String) -> bool:
 	var control := host.find_child(id,true,false) as Button

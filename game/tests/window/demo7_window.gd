@@ -1,24 +1,10 @@
-extends SceneTree
+extends "res://tests/fixtures/native_window_harness.gd"
 ## Bounded actual default scene and real pointer test; not a human/device test.
 var host:Control
 var out:String
-var checks:int=0
-var failures:int=0
 
 func _initialize()->void:
 	run.call_deferred()
-
-func check(ok:bool,label:String)->bool:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
-	return ok
-
-func frames()->void:
-	await process_frame
-	await process_frame
-	await process_frame
 
 func click(id:String)->bool:
 	var node:=host.find_child(id,true,false) as Button

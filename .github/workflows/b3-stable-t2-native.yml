@@ -1,0 +1,163 @@
+name: B3 T2 native harness equivalence
+on:
+  push:
+    branches: ['diagnostics/b3-stable-t2-native-20261204']
+permissions:
+  contents: read
+concurrency:
+  group: zt-stable-t2-native-full
+  cancel-in-progress: false
+jobs:
+  legacy-window:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = 4b5f119ec9d01386b004e3c229624fe2b550fa73
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 3 --retry-all-errors --retry-delay 3 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-job-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-job-config"
+          engine="$ZT_ENGINE"
+          CI_SCOPE=full
+          if [ "$CI_SCOPE" = full ]; then
+            # One bounded real-runtime test for the isolated art candidate.
+            echo '42ca8bd246f0de222201b02a8e498b797bad2a8edd2d13590d1822ee6826fba6  game/assets/art/items/r001_pixel_front_candidate.png' | sha256sum -c -
+            echo 'a3bafe959f99707b25a99a3b31664e8fd18e4cc0d00bd115dc0484647ff44278  game/assets/art/items/r001_pixel_back_candidate.png' | sha256sum -c -
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 45s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/r001_pixel_art_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/r001-pixel-window.log
+            grep -E 'GATE2_R001_PIXEL_WINDOW: [0-9]+ checks, 0 failures' evidence/r001-pixel-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/r001-pixel-window.log; then exit 1; fi
+          fi
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 90s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/native_v23_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/native-v23-window.log
+          grep -E 'GATE2_NATIVE_V23_WINDOW: [0-9]+ checks, 0 failures' evidence/native-v23-window.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/native-v23-window.log; then exit 1; fi
+          if [ "$CI_SCOPE" = full ]; then
+            # Same bounded first-day candidate pointer route at native 1080p, not a new campaign.
+            mkdir -p evidence/native-1920
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/native_v23_window.gd -- "$GITHUB_WORKSPACE/evidence/native-1920" 1920x1080 2>&1 | tee evidence/native-1920/window.log
+            grep -E 'GATE2_NATIVE_V23_WINDOW: [0-9]+ checks, 0 failures' evidence/native-1920/window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/native-1920/window.log; then exit 1; fi
+            # Independent finite alternative, not an extra full campaign.
+            mkdir -p evidence/native-wholesale
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 100s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/native_v23_window.gd -- "$GITHUB_WORKSPACE/evidence/native-wholesale" wholesale 2>&1 | tee evidence/native-wholesale/window.log
+            grep -E 'GATE2_NATIVE_V23_WINDOW: [0-9]+ checks, 0 failures' evidence/native-wholesale/window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/native-wholesale/window.log; then exit 1; fi
+          fi
+          component_status=0
+          (
+            set -euo pipefail
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 45s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/composition_inventory_window.gd 2>&1 | tee evidence/composition-window.log || exit $?
+            grep -E 'GATE2_COMPOSITION_WINDOW: [0-9]+ checks, 0 failures' evidence/composition-window.log || exit $?
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/composition-window.log; then exit 1; fi
+          ) || component_status=$?
+          printf 'Focused component probe exit: %s\n' "$component_status"
+          civilian_status=0
+          (
+            set -euo pipefail
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 100s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/civilian_candidate_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/civilian-host-window.log || exit $?
+            grep -E 'GATE2_CIVILIAN_HOST_WINDOW: [0-9]+ checks, 0 failures' evidence/civilian-host-window.log || exit $?
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/civilian-host-window.log; then exit 1; fi
+          ) || civilian_status=$?
+          printf 'Civilian host probe exit: %s\n' "$civilian_status"
+          if [ "$CI_SCOPE" = full ]; then
+            # Commission request and accept in the same rendered counter;
+            # physical D4 reserve/payment and replay verified by fixed checks.
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 110s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/alpha_b2_commission_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/alpha-b2-commission-window.log
+            grep -E 'ALPHA_B2_COMMISSION_WINDOW: [0-9]+ checks, 0 failures' evidence/alpha-b2-commission-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/alpha-b2-commission-window.log; then exit 1; fi
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            # B2 card/offer pilot: same counter, actual mouse targets and
+            # 720p/1080p screenshots, independently of B1 fixed-term route.
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/alpha_b2_cards_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/alpha-b2-cards-window.log
+            grep -E 'ALPHA_B2_CARDS_WINDOW: [0-9]+ checks, 0 failures' evidence/alpha-b2-cards-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/alpha-b2-cards-window.log; then exit 1; fi
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            # New B1/B2 gameplay candidate: actual rendered 720p/1080p screenshots
+            # and mouse-input path, never only programmatic button-signal tests.
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 90s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/alpha_b1_b2_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/alpha-b1-b2-window.log
+            grep -E 'ALPHA_B1_B2_WINDOW: [0-9]+ checks, 0 failures' evidence/alpha-b1-b2-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/alpha-b1-b2-window.log; then exit 1; fi
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            # Newly authored B3 spatial product scene: independent actual mouse pointer,
+            # five intro beats / skip / resume / first trade and shelf at 720p and 1080p.
+            mkdir -p evidence/b3-spatial
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 170s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/b3_spatial_week_window.gd -- "$GITHUB_WORKSPACE/evidence/b3-spatial" 2>&1 | tee evidence/b3-spatial-window.log
+            grep -E 'B3_SPATIAL_WEEK_WINDOW: [0-9]+ checks, 0 failures' evidence/b3-spatial-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/b3-spatial-window.log; then exit 1; fi
+            mkdir -p evidence/b3-w18
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_w18_capture_route.gd -- "$GITHUB_WORKSPACE/evidence/b3-w18" 2>&1 | tee evidence/b3-w18-window.log
+            grep -E 'B3_W18_CAPTURE: [1-9][0-9]* checks, 0 failures' evidence/b3-w18-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/b3-w18-window.log; then exit 1; fi
+            for resolution in 720 1080; do
+              for scene in 01_initial_book 02_observation_and_slip 03_surface_reference 04_public_offer 05_selected_stock 06_placement_preview 07_cancelled_placement; do
+                test -s "evidence/b3-w18/${scene}_${resolution}.png"
+              done
+            done
+            mkdir -p evidence/b3-w19
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_w19_counter_contact_window.gd -- "$GITHUB_WORKSPACE/evidence/b3-w19" 2>&1 | tee evidence/b3-w19-window.log
+            grep -E 'B3_SPATIAL_WEEK_WINDOW: [1-9][0-9]* checks, 0 failures' evidence/b3-w19-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/b3-w19-window.log; then exit 1; fi
+            for resolution in 720 1080; do
+              for scene in w19_incoming_terms w19_counter w19_loupe_book w19_offer_response w19_outbound_terms w19_outbound_receipt w19_evening_ledger; do
+                test -s "evidence/b3-w19/${scene}_${resolution}.png"
+              done
+            done
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            mkdir -p evidence/b3-w20
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/b3_w20_pointer_window.gd -- "$GITHUB_WORKSPACE/evidence/b3-w20" 2>&1 | tee evidence/b3-w20-window.log
+            grep -E 'B3_SPATIAL_WEEK_WINDOW: [1-9][0-9]* checks, 0 failures' evidence/b3-w20-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/b3-w20-window.log; then exit 1; fi
+            for resolution in 720 1080; do
+              for scene in w20_attached w20_surface; do
+                test -s "evidence/b3-w20/${scene}_${resolution}.png"
+              done
+            done
+          fi
+          if [ "$CI_SCOPE" = full ]; then
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 100s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/gate1_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/window.log
+            grep -E 'GATE1_4_WINDOW: [0-9]+ checks, 0 failures' evidence/window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/window.log; then exit 1; fi
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 60s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/demo7_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/demo-window.log
+            grep -E 'GATE2_DEMO_WINDOW: [0-9]+ checks, 0 failures' evidence/demo-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/demo-window.log; then exit 1; fi
+            LIBGL_ALWAYS_SOFTWARE=1 timeout 300s xvfb-run -a -s '-screen 0 1920x1080x24' "$engine" --path game --audio-driver Dummy --script res://tests/window/spatial_demo7_window.gd -- "$GITHUB_WORKSPACE/evidence" 2>&1 | tee evidence/spatial-window.log
+            grep -E 'GATE2_SPATIAL_WINDOW: [0-9]+ checks, 0 failures' evidence/spatial-window.log
+            if grep -E 'SCRIPT ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/spatial-window.log; then exit 1; fi
+          fi
+          if [ "$component_status" -ne 0 ]; then exit "$component_status"; fi
+          exit "$civilian_status"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-t2-native-legacy-window
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 3

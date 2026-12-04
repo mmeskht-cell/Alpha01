@@ -1,68 +1,8 @@
-extends SceneTree
+extends "res://tests/fixtures/spatial_pointer_harness.gd"
 ## Actual rendered candidate; not default startup or human/device acceptance.
-var host:Control
-var out:String
-var checks:int=0
-var failures:int=0
 
 func _initialize()->void:
 	run.call_deferred()
-
-func check(ok:bool,label:String)->bool:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
-	return ok
-
-func frames()->void:
-	await process_frame
-	await process_frame
-	await process_frame
-
-func button(id:String)->Button:
-	for node:Node in host.find_children(id,"Button",true,false):
-		if node.is_visible_in_tree() and not node.disabled:
-			return node
-	return null
-
-func reveal(node:Control)->void:
-	var p:Node=node.get_parent()
-	while p!=null:
-		if p is ScrollContainer:
-			p.ensure_control_visible(node)
-		p=p.get_parent()
-	await frames()
-
-func pointer(point:Vector2,down:bool)->void:
-	var e:=InputEventMouseButton.new()
-	e.button_index=MOUSE_BUTTON_LEFT
-	e.pressed=down
-	e.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
-	e.position=point
-	e.global_position=point
-	root.push_input(e,true)
-
-func motion(point:Vector2,prior:Vector2)->void:
-	var e:=InputEventMouseMotion.new()
-	e.position=point
-	e.global_position=point
-	e.relative=point-prior
-	e.button_mask=MOUSE_BUTTON_MASK_LEFT
-	root.push_input(e,true)
-
-func click(id:String)->bool:
-	var b:Button=button(id)
-	if not check(b!=null,"visible target "+id):
-		return false
-	await reveal(b)
-	var point:Vector2=b.get_global_rect().get_center()
-	if not check(root.get_visible_rect().has_point(point),"inside viewport "+id):
-		return false
-	pointer(point,true)
-	pointer(point,false)
-	await frames()
-	return true
 
 func drag(source_id:String,target_id:String)->bool:
 	var from:Button=button(source_id)
@@ -81,12 +21,6 @@ func drag(source_id:String,target_id:String)->bool:
 	pointer(b,false)
 	await frames()
 	return check(dragging and not root.gui_is_dragging(),"actual drag gesture")
-
-func capture(id:String)->void:
-	await frames()
-	await RenderingServer.frame_post_draw
-	var img:Image=root.get_texture().get_image()
-	check(img!=null and not img.is_empty() and img.save_png(out.path_join(id+".png"))==OK,"capture "+id)
 
 func finish()->void:
 	if is_instance_valid(host):
@@ -427,8 +361,6 @@ func watch_route()->void:
 
 	await return_route()
 
-
-
 # Advance the already tested daily schedule using the public commands only.
 # This setup is not a substitute for actual D7 pointer coverage.
 func return_route()->void:
@@ -554,9 +486,3 @@ func radio3_route()->bool:
 		return false
 	return check(host.runtime.snapshot().items.R003.owner_id=="player","D3 radio purchased using pointer and offer")
 
-
-func inventory_cell(id:String)->String:
-	for row:Dictionary in host.runtime.view().stock:
-		if row.id==id:
-			return "stock_cell_"+str(row.inventory)+"_"+str(row.x)+"_"+str(row.y)
-	return ""

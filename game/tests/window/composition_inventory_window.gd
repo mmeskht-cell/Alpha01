@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/native_window_harness.gd"
 const Session=preload("res://src/domain/game_session.gd")
 const Fixture=preload("res://tests/fixtures/gate0_c_state.gd")
 const Objects=preload("res://src/domain/object_schema.gd")
@@ -7,48 +7,14 @@ const EN=preload("res://locales/en/core.po")
 var authority:RefCounted
 var panel:Control
 var defs:Dictionary={}
-var checks:int=0
-var failures:int=0
 var committed:Dictionary={}
 func _initialize()->void:
 	run.call_deferred()
-func check(ok:bool,label:String)->bool:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
-	return ok
-func frames()->void:
-	await process_frame
-	await process_frame
-	await process_frame
 func find_button(id:String)->Button:
 	for node:Node in panel.find_children(id,"Button",true,false):
 		if node.is_visible_in_tree() and not node.disabled:
 			return node
 	return null
-func pointer(p:Vector2,down:bool)->void:
-	var e:=InputEventMouseButton.new()
-	e.button_index=MOUSE_BUTTON_LEFT
-	e.pressed=down
-	e.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
-	e.position=p
-	e.global_position=p
-	root.push_input(e,true)
-func motion(p:Vector2,prior:Vector2)->void:
-	var e:=InputEventMouseMotion.new()
-	e.position=p
-	e.global_position=p
-	e.relative=p-prior
-	e.button_mask=MOUSE_BUTTON_MASK_LEFT
-	root.push_input(e,true)
-func reveal(node:Control)->void:
-	var p:Node=node.get_parent()
-	while p!=null:
-		if p is ScrollContainer:
-			p.ensure_control_visible(node)
-		p=p.get_parent()
-	await frames()
 func click(id:String)->bool:
 	var b:Button=find_button(id)
 	if not check(b!=null,"visible control "+id):
