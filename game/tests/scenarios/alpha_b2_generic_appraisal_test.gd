@@ -1,19 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B2 T03: four existing, genuinely owned catalogue items use one generic
 ## inspection command/drawer/offer, with current functional state only after
 ## inspection. No invented wear, seals, batches or additional store stock.
 const Seed = preload("res://src/content/alpha_b2_cards_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
-	return ok
 
 func fresh(item_override: String = "", field: String = "", value: Variant = null) -> RefCounted:
 	var source: Dictionary = Seed.content()
@@ -21,14 +13,10 @@ func fresh(item_override: String = "", field: String = "", value: Variant = null
 		return null
 	if not item_override.is_empty():
 		source.state.items[item_override][field] = value
-	var s := Session.new()
-	if not s.initialize(source.defs,source.state,false,false,{},source.alpha_profile):
-		printerr("B2_GENERIC_APPRAISAL_INIT: ",s.initialization_error())
-		return null
-	return s
+	return _fresh_alpha_session(source, "B2_GENERIC_APPRAISAL_INIT: ", false)
 
 func command(s: RefCounted, action: String, payload: Dictionary = {}) -> Dictionary:
-	return {"action_id":"b2_appraisal_"+str(s.snapshot().revision+1),"expected_revision":s.snapshot().revision,"type":action,"payload":payload}
+	return _revision_request(s.snapshot().revision, "b2_appraisal_", action, payload)
 
 func go(s: RefCounted, action: String, payload: Dictionary = {}) -> bool:
 	var result: Dictionary = s.execute(command(s,action,payload))

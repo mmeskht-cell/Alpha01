@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B2 Q06: actual named Ian and regular G03 incoming commissions share
 ## one GameSession/Commission authority, real D4/D5 stock, wallet, ledger,
 ## provenance, replay and cold A/B save. Separate profile/slot from G03 pilot.
@@ -11,27 +11,14 @@ const Cards = preload("res://src/domain/alpha_card_trade.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
-	return ok
 
 func fresh() -> RefCounted:
 	var data: Dictionary = Seed.content()
-	var s := Session.new()
-	if data.is_empty() or not s.initialize(data.defs,data.state,false,false,{},data.alpha_profile):
-		printerr("B2_NAMED_INITIALIZATION: ",s.initialization_error())
-		return null
-	return s
+	return _fresh_alpha_session(data, "B2_NAMED_INITIALIZATION: ")
 
 func cmd(s: RefCounted, action: String, p: Dictionary = {}) -> Dictionary:
-	return {"action_id":"b2_named_"+str(s.snapshot().revision+1),
-		"expected_revision":s.snapshot().revision,"type":action,"payload":p}
+	return _revision_request(s.snapshot().revision, "b2_named_", action, p)
 
 func go(s: RefCounted, action: String, p: Dictionary = {}) -> bool:
 	var result: Dictionary = s.execute(cmd(s,action,p))

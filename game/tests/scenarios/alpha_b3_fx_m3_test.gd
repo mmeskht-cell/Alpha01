@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Real two-wallet FX, inherited 30 VKC / 1 USD quote, no invented exchange
 ## revenue, one settlement per quote, and M2/B2 save isolation.
 const Source=preload("res://src/content/alpha_b3_fx_seed.gd")
@@ -8,26 +8,13 @@ const Fx=preload("res://src/domain/alpha_b3_fx.gd")
 const Capacity=preload("res://src/domain/alpha_b3_visit_capacity.gd")
 const Session=preload("res://src/domain/game_session.gd")
 const Repo=preload("res://src/persistence/save_repository.gd")
-var checks: int=0
-var failures: int=0
 
-func check(ok: bool, why: String) -> bool:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",why)
-	return ok
 
 func fresh(source: Dictionary) -> RefCounted:
-	var s:=Session.new()
-	if source.is_empty() or not s.initialize(source.defs,source.state,false,false,{},source.alpha_profile):
-		printerr("B3_FX_INIT_ERROR ",s.initialization_error())
-		return null
-	return s
+	return _fresh_alpha_session(source, "B3_FX_INIT_ERROR ")
 
 func command(s: RefCounted, action: String, payload: Dictionary={}) -> Dictionary:
-	return {"action_id":"b3_fx_m3_"+str(s.snapshot().revision+1),
-		"expected_revision":s.snapshot().revision,"type":action,"payload":payload}
+	return _revision_request(s.snapshot().revision, "b3_fx_m3_", action, payload)
 
 func go(s: RefCounted, action: String, payload: Dictionary={}) -> bool:
 	var r: Dictionary=s.execute(command(s,action,payload))

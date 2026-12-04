@@ -1,31 +1,18 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B2 T05/T09 bounded authority: authored self-report != verified fact,
 ## private guesses can be wrong; public fact correction cannot erase speech.
 ## Runs one isolated real G01 visit and one G02 privacy boundary.
 const Seed = preload("res://src/content/alpha_b2_cards_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
-	return ok
 
 func fresh() -> RefCounted:
 	var source: Dictionary = Seed.content()
-	var s := Session.new()
-	if source.is_empty() or not s.initialize(source.defs,source.state,false,false,{},source.alpha_profile):
-		printerr("B2_STATEMENT_INIT: ",s.initialization_error() if not source.is_empty() else "seed")
-		return null
-	return s
+	return _fresh_alpha_session(source, "B2_STATEMENT_INIT: ", true, "seed")
 
 func command(s: RefCounted, action: String, payload: Dictionary={}) -> Dictionary:
-	return {"action_id":"b2_statement_"+str(s.snapshot().revision+1),
-		"expected_revision":s.snapshot().revision,"type":action,"payload":payload}
+	return _revision_request(s.snapshot().revision, "b2_statement_", action, payload)
 
 func go(s: RefCounted, action: String, payload: Dictionary={}) -> bool:
 	var result: Dictionary = s.execute(command(s,action,payload))

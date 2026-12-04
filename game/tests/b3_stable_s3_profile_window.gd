@@ -12,18 +12,10 @@ var _profile_peak := {}
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=7 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40 or args[5].length()!=40 or args[6] not in ["normal","reduced"]:
-		quit(2)
-		return
-	out = args[0]
-	if DirAccess.make_dir_recursive_absolute(out)!=OK:
-		quit(2)
+	if not _fixed_window_args(args, 7, ["normal","reduced"]) or not _fixed_window_output(args[0]):
 		return
 	var size: Vector2i = TEST_SIZES[args[1]]
-	var prefs := TitlePreferences.defaults()
-	prefs.language = args[2]
-	prefs.motion = args[6]=="normal"
-	prefs.sound = false
+	var prefs := _fixed_window_preferences(args[2], args[6]=="normal")
 	var location := "user://zt_rebuild/stable_s3_profile_%d" % Time.get_ticks_usec()
 	var passed := await configure_native_window(size)
 	var specimen_reused := 0
@@ -76,12 +68,7 @@ func run() -> void:
 		passed = not storage.is_empty()
 	check(passed,"complete native S3 route and fixed-seed storage sample")
 	_profile_begin()
-	if is_instance_valid(title) and title==current_scene:
-		title.get("_sound").shutdown_audio()
-		await create_timer(0.25).timeout
-		title.queue_free()
-		await frames()
-	await release_host()
+	await _fixed_window_release()
 	await frames()
 	_profile_end("release")
 	process_frame.disconnect(_profile_frame)

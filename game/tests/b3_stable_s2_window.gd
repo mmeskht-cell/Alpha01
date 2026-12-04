@@ -6,18 +6,10 @@ const StableWitness = preload("res://tests/fixtures/b3_stable_witness.gd")
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 6 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko", "en"] or args[3] not in ["100"] or args[4].length() != 40 or args[5].length() != 40:
-		quit(2)
-		return
-	out = args[0]
-	if DirAccess.make_dir_recursive_absolute(out) != OK:
-		quit(2)
+	if not _fixed_window_args(args, 6) or not _fixed_window_output(args[0]):
 		return
 	var size: Vector2i = TEST_SIZES[args[1]]
-	var prefs := TitlePreferences.defaults()
-	prefs.language = args[2]
-	prefs.motion = false
-	prefs.sound = false
+	var prefs := _fixed_window_preferences(args[2], false)
 	var location := "user://zt_rebuild/stable_s2_window_%d" % Time.get_ticks_usec()
 	var passed := await configure_native_window(size)
 	if passed:
@@ -27,12 +19,7 @@ func run() -> void:
 	if passed:
 		passed = await _trade_save_retry(location)
 	check(passed, "ST-01/02 product title, stale input, failed trade write and A/B recovery")
-	if is_instance_valid(title) and title == current_scene:
-		title.get("_sound").shutdown_audio()
-		await create_timer(0.25).timeout
-		title.queue_free()
-		await frames()
-	await release_host()
+	await _fixed_window_release()
 	if not StableWitness.write(out.path_join("b3_stable_s2_window.json"),args[4],args[5],
 			{"height":size.y,"language":args[2],"reading":args[3],"checks":checks,"failures":failures}):
 		check(false, "record exact checkout and game tree")

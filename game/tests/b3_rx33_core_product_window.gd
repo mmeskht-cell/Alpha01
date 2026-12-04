@@ -626,3 +626,36 @@ func _sample_x11_key(key: String) -> bool:
 	print("RX33_POPUP_NATIVE_INPUT ",key," exit=",result," ",output)
 	await frames()
 	return check(result==0,"native X11 keyboard event dispatched: "+key)
+
+## Shared fixed-reading witness setup. Each route owns its fixture and evidence.
+func _fixed_window_args(args: PackedStringArray, count: int, modes: Array = []) -> bool:
+	if args.size()!=count or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40:
+		quit(2)
+		return false
+	if (count>=6 and args[5].length()!=40) or (count==7 and args[6] not in modes):
+		quit(2)
+		return false
+	return true
+
+func _fixed_window_output(directory: String) -> bool:
+	out = directory
+	if DirAccess.make_dir_recursive_absolute(out)!=OK:
+		quit(2)
+		return false
+	return true
+
+func _fixed_window_preferences(locale: String, motion_enabled: bool) -> Dictionary:
+	var preferences := TitlePreferences.defaults()
+	preferences.language = locale
+	preferences.motion = motion_enabled
+	preferences.sound = false
+	return preferences
+
+func _fixed_window_release(wait_for_audio: bool = true) -> void:
+	if is_instance_valid(title) and title==current_scene:
+		title.get("_sound").shutdown_audio()
+		if wait_for_audio:
+			await create_timer(0.25).timeout
+		title.queue_free()
+		await frames()
+	await release_host()

@@ -1,24 +1,12 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## One and the same Control scene for ordinary visitors and an actual
 ## commission; UI signals must flow through GameSession and save A/B.
 const Scene = preload("res://scenes/app/alpha_b2_commission.tscn")
 var host: Control
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
-	return ok
 
 func press(id: String) -> bool:
-	var button := host.find_child(id,true,false) as Button
-	if not check(button != null and not button.disabled and button.is_visible_in_tree(), "one-counter action "+id):
-		return false
-	button.pressed.emit()
-	return true
+	return _press_visible_button(host, id, "one-counter action ")
 
 func enter() -> bool:
 	return press("alpha_next_customer") and press("alpha_ack_entry")

@@ -1,25 +1,13 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B2 T03: bounded shared Korean counter UI for original watch and battery,
 ## stock on D2. UI invokes the same source-bound
 ## alpha_inspect / alpha_card_toggle / alpha_price_offer domain commands.
 const Scene = preload("res://scenes/app/alpha_b2_cards.tscn")
 var host: Control
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
-	return ok
 
 func press(id: String) -> bool:
-	var button := host.find_child(id,true,false) as Button
-	if not check(button != null and button.is_visible_in_tree() and not button.disabled,"visible single-counter action "+id):
-		return false
-	button.pressed.emit()
-	return true
+	return _press_visible_button(host, id, "visible single-counter action ")
 
 func _initialize() -> void:
 	run.call_deferred()

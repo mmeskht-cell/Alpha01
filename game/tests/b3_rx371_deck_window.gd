@@ -4,18 +4,10 @@ const PricePolicy = preload("res://src/domain/b3_card_price.gd")
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=5 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40:
-		quit(2)
-		return
-	out = args[0]
-	if DirAccess.make_dir_recursive_absolute(out)!=OK:
-		quit(2)
+	if not _fixed_window_args(args, 5) or not _fixed_window_output(args[0]):
 		return
 	var size: Vector2i = TEST_SIZES[args[1]]
-	var preferences := TitlePreferences.defaults()
-	preferences.language = args[2]
-	preferences.motion = true
-	preferences.sound = false
+	var preferences := _fixed_window_preferences(args[2], true)
 	var location := "user://zt_rebuild/rx371_native_%d"%Time.get_ticks_usec()
 	var ready := false
 	if check(await configure_native_window(size),"real native window"):
@@ -23,12 +15,7 @@ func run() -> void:
 		if ready: ready = await _guide_to_deck(size)
 		if ready: ready = await _deck_to_customer(size,args[4])
 	check(ready,"RX3.7.1 complete native guide, deck, dialogue and settlement")
-	if is_instance_valid(title) and title==current_scene:
-		title.get("_sound").shutdown_audio()
-		await create_timer(0.25).timeout
-		title.queue_free()
-		await frames()
-	await release_host()
+	await _fixed_window_release()
 	print("B3_RX371_DECK_WINDOW: ",checks," checks, ",failures," failures")
 	call_deferred("quit",0 if checks>0 and failures==0 else 1)
 

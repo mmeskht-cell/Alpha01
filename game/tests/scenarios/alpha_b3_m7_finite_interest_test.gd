@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B3-M7: four extra late-week customers are backed by existing wallets,
 ## historical quotes and the SAME already-owned item IDs. Missing inventory
 ## is an honest absent visitor, not an opportunity to fabricate a sale.
@@ -14,31 +14,17 @@ const NEW_VISITS: Array = [
 	"alpha_b3_g02_electronics_d7", "alpha_b3_g12_tool_d7"
 ]
 const WATCH_BUYER: String = "alpha_b3_g08_watch_d6"
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
-	return ok
 
 func done() -> void:
 	print("ALPHA_B3_M7_FINITE_INTEREST_CHECKS=", checks, " failures=", failures)
 	quit(0 if failures == 0 else 1)
 
 func fresh(src: Dictionary) -> RefCounted:
-	var s := Session.new()
-	if not s.initialize(src.defs, src.state, false, false, {}, src.alpha_profile):
-		printerr("M7_INIT ", s.initialization_error())
-		return null
-	return s
+	return _fresh_alpha_session(src, "M7_INIT ", false)
 
 func command(s: RefCounted, kind: String, p: Dictionary = {}) -> Dictionary:
-	var revision: int = int(s.snapshot().revision)
-	return {"action_id": "b3_m7_" + str(revision + 1),
-		"expected_revision": revision, "type": kind, "payload": p}
+	return _revision_request(int(s.snapshot().revision), "b3_m7_", kind, p)
 
 func go(s: RefCounted, kind: String, p: Dictionary = {}) -> bool:
 	var r: Dictionary = s.execute(command(s, kind, p))

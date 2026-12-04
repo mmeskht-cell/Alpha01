@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B3-M1 first real stock-dependent buyer. No virtual buyer, funds,
 ## fabricated restock, scripted story or automatic profitable settlement.
 const Seed = preload("res://src/content/alpha_b3_market_seed.gd")
@@ -8,27 +8,14 @@ const Capacity = preload("res://src/domain/alpha_b3_visit_capacity.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const BUYER_VISIT: String = "alpha_b3_g09_radio_d2"
-var checks: int=0
-var failures: int=0
 
-func check(ok: bool, why: String) -> bool:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",why)
-	return ok
 
 func fresh() -> RefCounted:
 	var src: Dictionary=Seed.content()
-	var s:=Session.new()
-	if src.is_empty() or not s.initialize(src.defs,src.state,false,false,{},src.alpha_profile):
-		printerr("B3_MARKET_BOOT ",s.initialization_error())
-		return null
-	return s
+	return _fresh_alpha_session(src, "B3_MARKET_BOOT ")
 
 func command(s: RefCounted, kind: String, payload: Dictionary = {}) -> Dictionary:
-	return {"action_id":"b3_market_"+str(s.snapshot().revision+1),
-		"expected_revision":s.snapshot().revision,"type":kind,"payload":payload}
+	return _revision_request(s.snapshot().revision, "b3_market_", kind, payload)
 
 func go(s: RefCounted, kind: String, payload: Dictionary = {}) -> bool:
 	var r: Dictionary=s.execute(command(s,kind,payload))

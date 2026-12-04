@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B2 authoring: one real physical tool, existing G03's finite funded wallet,
 ## actual Day4 return, reservation conflict, one transfer, A/B save and replay.
 const Seed = preload("res://src/content/alpha_b2_commission_seed.gd")
@@ -6,27 +6,14 @@ const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
 const REQUEST: String = "tool_for_g03"
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
-	return ok
 
 func fresh() -> RefCounted:
 	var data: Dictionary = Seed.content()
-	var s := Session.new()
-	if data.is_empty() or not s.initialize(data.defs,data.state,false,false,{},data.alpha_profile):
-		printerr("B2_COMMISSION_INIT: ",s.initialization_error())
-		return null
-	return s
+	return _fresh_alpha_session(data, "B2_COMMISSION_INIT: ")
 
 func command(s: RefCounted, kind: String, p: Dictionary = {}) -> Dictionary:
-	return {"action_id":"b2_commission_"+str(s.snapshot().revision+1),
-		"expected_revision":s.snapshot().revision,"type":kind,"payload":p}
+	return _revision_request(s.snapshot().revision, "b2_commission_", kind, p)
 
 func go(s: RefCounted, kind: String, p: Dictionary = {}) -> bool:
 	var result: Dictionary = s.execute(command(s,kind,p))

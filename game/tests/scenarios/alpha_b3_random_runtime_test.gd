@@ -1,30 +1,17 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Opt-in B3-M5 production session integration: one committed daily roll,
 ## immutable seeded profile, replay, A/B save, and legacy M3 isolation.
 const Source = preload("res://src/content/alpha_b3_random_runtime_seed.gd")
 const Legacy = preload("res://src/content/alpha_b3_fx_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, reason: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", reason)
-	return ok
 
 func fresh(data: Dictionary) -> RefCounted:
-	var s := Session.new()
-	if not s.initialize(data.defs, data.state, false, false, {}, data.alpha_profile):
-		printerr("M5_RANDOM_INIT ", s.initialization_error())
-		return null
-	return s
+	return _fresh_alpha_session(data, "M5_RANDOM_INIT ", false)
 
 func go(s: RefCounted, action: String, payload: Dictionary = {}) -> bool:
-	var command: Dictionary = {"action_id": "m5_runtime_" + str(s.snapshot().revision + 1),
-		"expected_revision": s.snapshot().revision, "type": action, "payload": payload}
+	var command: Dictionary = _revision_request(s.snapshot().revision, "m5_runtime_", action, payload)
 	var result: Dictionary = s.execute(command)
 	if not result.get("ok", false):
 		printerr("M5_RANDOM_COMMAND ", action, " ", result)

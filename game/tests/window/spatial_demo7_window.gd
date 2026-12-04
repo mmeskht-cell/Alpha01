@@ -12,14 +12,9 @@ func drag(source_id:String,target_id:String)->bool:
 	await reveal(from)
 	var a:Vector2=from.get_global_rect().get_center()
 	var b:Vector2=to.get_global_rect().get_center()
-	pointer(a,true)
-	motion(a+Vector2(25,-25),a)
-	await frames()
+	await begin_pointer_drag(a)
 	var dragging:bool=root.gui_is_dragging()
-	motion(b,a+Vector2(25,-25))
-	await frames()
-	pointer(b,false)
-	await frames()
+	await end_pointer_drag(a,b)
 	return check(dragging and not root.gui_is_dragging(),"actual drag gesture")
 
 func finish()->void:

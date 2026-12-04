@@ -17,18 +17,10 @@ class SaveProbe extends RefCounted:
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size()!=6 or not TEST_SIZES.has(args[1]) or args[2] not in ["ko","en"] or args[3] not in ["100"] or args[4].length()!=40 or args[5].length()!=40:
-		quit(2)
-		return
-	out = args[0]
-	if DirAccess.make_dir_recursive_absolute(out)!=OK:
-		quit(2)
+	if not _fixed_window_args(args, 6) or not _fixed_window_output(args[0]):
 		return
 	var size: Vector2i = TEST_SIZES[args[1]]
-	var preferences := TitlePreferences.defaults()
-	preferences.language = args[2]
-	preferences.motion = true
-	preferences.sound = false
+	var preferences := _fixed_window_preferences(args[2], true)
 	var location := "user://zt_rebuild/rx373_%d"%Time.get_ticks_usec()
 	var ready := check(await configure_native_window(size),"F04 native viewport "+args[1])
 	if ready: ready = await _open_deck_counter(location,preferences)
@@ -53,12 +45,7 @@ func run() -> void:
 		witness.close()
 	else:
 		check(false,"exact candidate window witness persisted")
-	if is_instance_valid(title) and title==current_scene:
-		title.get("_sound").shutdown_audio()
-		await create_timer(0.25).timeout
-		title.queue_free()
-		await frames()
-	await release_host()
+	await _fixed_window_release()
 	print("B3_RX373_DOCUMENT_WINDOW: ",checks," checks, ",failures," failures")
 	call_deferred("quit",0 if failures==0 and checks>0 else 1)
 

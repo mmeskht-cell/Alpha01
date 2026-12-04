@@ -1,24 +1,12 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## The same visual host supports inspecting, selecting and proposing
 ## before the original one-time GameSession trade. No new dialogue screen.
 const Scene = preload("res://scenes/app/alpha_b2_cards.tscn")
 var host: Control
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
-	return ok
 
 func press(id: String) -> bool:
-	var button := host.find_child(id,true,false) as Button
-	if not check(button != null and button.is_visible_in_tree() and not button.disabled,"visible card control "+id):
-		return false
-	button.pressed.emit()
-	return true
+	return _press_visible_button(host, id, "visible card control ")
 
 func _initialize() -> void:
 	_run.call_deferred()

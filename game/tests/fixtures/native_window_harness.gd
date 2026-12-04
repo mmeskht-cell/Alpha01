@@ -39,3 +39,16 @@ func motion(point:Vector2,prior:Vector2)->void:
 	e.relative=point-prior
 	e.button_mask=MOUSE_BUTTON_MASK_LEFT
 	root.push_input(e,true)
+
+## The same physical mouse sequence is shared by legacy probes. The caller
+## still checks the drag's intermediate authority/highlight before release.
+func begin_pointer_drag(a:Vector2)->void:
+	pointer(a,true)
+	motion(a+Vector2(25,-25),a)
+	await frames()
+
+func end_pointer_drag(a:Vector2,b:Vector2)->void:
+	motion(b,a+Vector2(25,-25))
+	await frames()
+	pointer(b,false)
+	await frames()

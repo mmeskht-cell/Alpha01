@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B3-M6: one genuinely funded purchase and later resale on a randomized
 ## persisted shop calendar, then seven-day completion and A/B cold replay.
 ## No new actor, item, price, currency, contract, or story is authored here.
@@ -11,31 +11,17 @@ const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const BUYER: String = "alpha_b3_g09_radio_d2"
 const ITEM: String = "R001"
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
-	return ok
 
 func done() -> void:
 	print("ALPHA_B3_M6_REAL_TRADE_CHECKS=", checks, " failures=", failures)
 	quit(0 if failures == 0 else 1)
 
 func fresh(src: Dictionary) -> RefCounted:
-	var s := Session.new()
-	if not s.initialize(src.defs, src.state, false, false, {}, src.alpha_profile):
-		printerr("M6_INIT ", s.initialization_error())
-		return null
-	return s
+	return _fresh_alpha_session(src, "M6_INIT ", false)
 
 func command(s: RefCounted, kind: String, p: Dictionary = {}) -> Dictionary:
-	var rev: int = int(s.snapshot().revision)
-	return {"action_id": "b3_m6_real_" + str(rev + 1),
-		"expected_revision": rev, "type": kind, "payload": p}
+	return _revision_request(int(s.snapshot().revision), "b3_m6_real_", kind, p)
 
 func go(s: RefCounted, kind: String, p: Dictionary = {}) -> bool:
 	var result: Dictionary = s.execute(command(s, kind, p))
