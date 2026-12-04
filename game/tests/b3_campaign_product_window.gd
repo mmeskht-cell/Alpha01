@@ -762,11 +762,11 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 		and visible_action("rx_reference_family") and visible_action("rx_reference_sample"),"RX3: reopening an acquired fact and browsing three guide grades are read-only"): return false
 	await capture("rx3_main_reference_"+target+"_"+str(size.y)+"_"+host.counter_language,size)
 	if observation=="wear_detail":
-		if not check(visible_action("rx_observed_sample") and host.standing_actor.is_visible_in_tree()
+		if not check(visible_action("rx_observed_sample") and not host.standing_actor.is_visible_in_tree() and host.rx_counter.looking_down()
 			and (host.find_child("rx_reference_sample",true,false) as Control).get_global_rect().end.x <
 				(host.find_child("rx_observed_sample",true,false) as Control).get_global_rect().position.x
 			and (host.find_child("rx_observed_sample",true,false) as Control).size.y>=190,
-			"RX: independent book on the left and the same specimen in the center of the lowered counter"): return false
+			"RX: independent book on the left and the observed specimen on the lowered counter, visitor out of view"): return false
 	if not await rx_press("rx_models_tab"): return false
 	var model_index := host.find_child("rx_model_index",true,false) as OptionButton
 	var public_models: PackedStringArray = host.session.public_model_index()

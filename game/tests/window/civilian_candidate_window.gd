@@ -430,14 +430,14 @@ func run()->void:
 		return
 	check_assessment_layout("CR06",["functional","complete","restored"])
 	await capture("civilian-restored-assessment-ko")
-	# Verify compact landscape, English, and larger UI font without changing game state.
+	# Verify compact landscape, English, and fixed typography without changing game state.
 	var observed:Dictionary=host.runtime.snapshot()
 	root.size=Vector2i(1280,720)
 	await frames()
-	if not await click("language_pack_toggle") or not await click("language_toggle") or not await click("font_toggle") or not await click("language_pack_cancel"):
+	if not await click("language_pack_toggle") or not await click("language_toggle") or not await click("language_pack_cancel"):
 		await finish()
 		return
-	check(host.runtime.snapshot()==observed,"language/font presentation only")
+	check(host.find_child("font_toggle",true,false)==null and host._prefs.font_size==16 and host.runtime.snapshot()==observed,"language presentation only, no adjustable font")
 	check_native_locale_navigation("en")
 	if not await detail_page("plan"):
 		await finish()
@@ -448,12 +448,12 @@ func run()->void:
 		return
 	check_assessment_layout("CR06",["functional","complete","restored"])
 	await capture("civilian-restored-assessment-720-en")
-	if not await click("language_pack_toggle") or not await click("font_toggle") or not await click("language_pack_cancel"):
+	if not await click("language_pack_toggle") or not await click("language_pack_cancel"):
 		await finish()
 		return
-	check(host._prefs.font_size==24 and host.runtime.snapshot()==observed,"150 percent English review preserves authority")
+	check(host._prefs.font_size==16 and host.runtime.snapshot()==observed,"fixed-size English review preserves authority")
 	await responsive_assessment_review()
-	if not await click("language_pack_toggle") or not await click("font_toggle") or not await click("language_toggle") or not await click("language_pack_cancel"):
+	if not await click("language_pack_toggle") or not await click("language_toggle") or not await click("language_pack_cancel"):
 		await finish()
 		return
 	check_native_locale_navigation("ko")
@@ -543,19 +543,19 @@ func responsive_assessment_review()->void:
 		root.size=dimensions
 		await frames()
 		var tag:String=str(dimensions.x)+"x"+str(dimensions.y)
-		print("ZT_RESPONSIVE_ASSESSMENT EN150 ",tag," viewport=",root.get_visible_rect())
+		print("ZT_RESPONSIVE_ASSESSMENT EN_FIXED ",tag," viewport=",root.get_visible_rect())
 		check(root.get_visible_rect().size==Vector2(dimensions),"explicit assessment viewport "+tag)
 		check(host._management._detail_page=="appraisal" and host._management._selected=="CR06","resize/font preserves assessment context "+tag)
 		for key:String in ["functional","complete","restored"]:
 			var row:=host._management.find_child("appraisal_row_CR06_"+key,true,false) as Control
-			check(row!=null and host._management._detail_scroll.get_global_rect().encloses(row.get_global_rect()) and root.get_visible_rect().encloses(row.get_global_rect()),"150 percent assessment row visible without reveal "+key+" "+tag)
+			check(row!=null and host._management._detail_scroll.get_global_rect().encloses(row.get_global_rect()) and root.get_visible_rect().encloses(row.get_global_rect()),"fixed-size assessment row visible without reveal "+key+" "+tag)
 		var return_button:=button("inventory_return_counter")
-		check(return_button!=null and root.get_visible_rect().encloses(return_button.get_global_rect()),"150 percent fixed return "+tag)
+		check(return_button!=null and root.get_visible_rect().encloses(return_button.get_global_rect()),"fixed-size fixed return "+tag)
 		check(host.runtime.snapshot()==snapshot,"resize read-only "+tag)
 		var status:=host.find_child("native_hud_status",true,false) as Label
 		check(status!=null and status.is_visible_in_tree() and not host._feedback.is_visible_in_tree() and status.text==host.tr_key("ui.copy.completed_12ead41e"),"generic feedback shares HUD without losing translated text "+tag)
 		check(status!=null and root.get_visible_rect().encloses(status.get_global_rect()),"compact status within viewport "+tag)
-		await capture("responsive-assessment-en150-"+tag)
+		await capture("responsive-assessment-en-fixed-"+tag)
 		if dimensions.x==960:
 			var grid_column:=host._management.find_child("inventory_grid_column",true,false) as Control
 			var grid_back:=button("inventory_detail_grid")
@@ -591,7 +591,7 @@ func responsive_assessment_review()->void:
 			check(plan_toggle!=null and host._management._detail_scroll.get_global_rect().encloses(plan_toggle.get_global_rect()),"compact plan details toggle visible without reveal")
 			var compact_header:=host._management.find_child("native_work_light",true,false) as Control
 			check(compact_header!=null and not compact_header.is_visible_in_tree(),"compact plan prioritizes decision content over decorative header")
-			await capture("responsive-plan-en150-960x720")
+			await capture("responsive-plan-en-fixed-960x720")
 			if not await click("disposition_details_toggle"):
 				return
 			check(details!=null and details.is_visible_in_tree() and host.runtime.snapshot()==snapshot,"plan details expansion is read-only")
@@ -607,7 +607,7 @@ func responsive_assessment_review()->void:
 			check(host.runtime.snapshot()==snapshot,"plan/history navigation preserves authority")
 			var history_header:=host._management.find_child("native_work_light",true,false) as Control
 			check(history_header!=null and not history_header.is_visible_in_tree(),"compact history prioritizes records over lighting vignette")
-			await capture("responsive-history-en150-960x720")
+			await capture("responsive-history-en-fixed-960x720")
 			# Inject a presentation-only diagnostic, not a game command: ensure
 			# the compact HUD never hides a non-generic or suffixed message.
 			host._set_feedback("ui.copy.unavailable_e8505c55"," [fixture diagnostic]")

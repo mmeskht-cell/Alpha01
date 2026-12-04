@@ -39,7 +39,7 @@ var _feedback_key: String = ""
 var _save_blocked: bool = false
 var _load_blocked: bool = false
 var _language: String = "ko"
-var _document_font_size: int = 16
+const _document_font_size: int = Preferences.FIXED_FONT_SIZE
 var _preferences_path: String = ""
 var _preferences_saved: bool = true
 var _commit_feedback: CommitFeedback
@@ -116,7 +116,6 @@ func _ready() -> void:
 		_preferences_path = save_directory.path_join("preferences_v1.json")
 	var preferences: Dictionary = Preferences.read(_preferences_path)
 	_language = preferences.language
-	_document_font_size = preferences.font_size
 	_runtime.localization.select_language(_language)
 	_commit_feedback = CommitFeedback.new()
 	_commit_feedback.configure_preferences(preferences)
@@ -714,11 +713,6 @@ func _show_history(parent: Control, dto: Dictionary) -> void:
 	parent.add_child(history)
 	history.configure(dto.item_history, _t)
 
-func _cycle_document_scale() -> void:
-	_document_font_size = 20 if _document_font_size == 16 else (24 if _document_font_size == 20 else 16)
-	_save_preferences()
-	_refresh()
-
 func _show_document(dto: Dictionary) -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0.05, 0.05, 0.04, 0.78)
@@ -739,8 +733,6 @@ func _show_document(dto: Dictionary) -> void:
 	frame.add_child(toolbar)
 	var close: Button = _button(toolbar, _t("ui.close_document"), func() -> void: _open(""))
 	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var scale_button: Button = _button(toolbar, _t("ui.document_scale", {"percent": str(roundi(_document_font_size * 100.0 / 16.0))}), _cycle_document_scale)
-	scale_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if _document != "feedback_settings":
 		var settings: Button = _button(toolbar, _t("ui.feedback_settings"), func() -> void: _open("feedback_settings"))
 		settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL

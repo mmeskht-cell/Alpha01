@@ -240,7 +240,7 @@ func shop_route(resolution: Vector2i,refund: bool) -> bool:
 	if host.session.snapshot().items.W001.get("status")=="custody_service":
 		if not await work_service(resolution): return false
 	if not await phone_route(resolution,refund): return false
-	if not await set_inline_scale(150 if refund else 125): return false
+	if not await verify_fixed_settings(): return false
 	if not await click_navigation(host,"ledger"): return false
 	if not await click_navigation(host,"folio_outbound"): return false
 	await capture("r2_c5_outbound_"+str(resolution.y),resolution)
@@ -250,7 +250,7 @@ func shop_route(resolution: Vector2i,refund: bool) -> bool:
 	if not await click_navigation(host,"news"): return false
 	await capture("r2_c5_news_"+str(resolution.y),resolution)
 	if not await click_navigation(host,"close_drawer"): return false
-	if not await set_inline_scale(100): return false
+	if not await verify_fixed_settings(): return false
 	if not await actions([["alpha_next_day","NEXT_DAY"],["alpha_prepare_day","DAY_PREP"],["alpha_open","OPEN_IDLE"]]): return false
 	if not await serve_until("watch_a"): return false
 	var watch: Texture2D = CounterArt.ITEMS.model_texture("fictional_watch_p2","counter","WAT02")
@@ -391,7 +391,7 @@ func shop_route(resolution: Vector2i,refund: bool) -> bool:
 
 func phone_route(resolution: Vector2i,refund: bool) -> bool:
 	var before: Dictionary = host.session.snapshot()
-	if not await set_inline_scale(150 if refund else 125): return false
+	if not await verify_fixed_settings(): return false
 	if not await click_navigation(host,"phone"): return false
 	var desk := host.find_child("r2_phone_workspace",true,false) as Control
 	if not await click_navigation(host,"contact_G01"): return false
@@ -401,7 +401,7 @@ func phone_route(resolution: Vector2i,refund: bool) -> bool:
 	await capture("r2_c4_terms_"+str(resolution.y),resolution)
 	if not check(host.session.snapshot()==before and visible_action("pending_order_title") and not visible_action("order_payments_tool_search"),
 		"phone terms show a pending slip and no payment receipt"): return false
-	if not await click_navigation(host,"preferences") or not await click_navigation(host,"font_150") or not await click_navigation(host,"close_drawer"): return false
+	if not await verify_fixed_settings(): return false
 	if not check(host.drawer=="phone" and host.phone_contact=="G01" and host.session.snapshot()==before
 		and visible_action("phone_tool_search") and visible_action("pending_order_terms"),
 		"reading preferences preserve the contact, unconfirmed terms and same revision"): return false
@@ -422,13 +422,14 @@ func phone_route(resolution: Vector2i,refund: bool) -> bool:
 			and paid_line!=null and paid_line.text.count("10 VKC")==2,"actual 10 VKC refund is recorded separately from the advance"): return false
 		await capture("r2_c4_refund_"+str(resolution.y),resolution)
 	if not await click_navigation(host,"close_drawer"): return false
-	return await set_inline_scale(100)
+	return await verify_fixed_settings()
 
-func set_inline_scale(percent: int) -> bool:
+func verify_fixed_settings() -> bool:
 	var before: Dictionary = host.session.snapshot()
-	for id: String in ["preferences","font_"+str(percent),"close_drawer"]:
-		if not await click_navigation(host,id): return false
-	return check(host.reading_scale==percent and host.session.snapshot()==before,"font control is local and reaches the requested scale")
+	if not await click_navigation(host,"preferences"): return false
+	if not check(not visible_action("font_100") and not visible_action("font_125") and not visible_action("font_150"),"reading scale controls retired"): return false
+	if not await click_navigation(host,"close_drawer"): return false
+	return check(host.reading_scale==100 and host.session.snapshot()==before,"fixed typography and settings navigation preserve authority")
 
 func inventory_route(resolution: Vector2i) -> bool:
 	if not await click_navigation(host,"stockroom"): return false

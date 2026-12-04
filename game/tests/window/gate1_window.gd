@@ -130,20 +130,17 @@ func _run() -> void:
 		return
 	await capture("02-contract")
 	var scale_before: Dictionary = read_view().duplicate(true)
-	if not require(await click_key("ui.document_scale", {"percent": "100"}) and scene.get("_document_font_size") == 20, "document native font 125 percent"):
+	if not require(button("ui.document_scale", {"percent":"100"})==null and button("ui.document_scale", {"percent":"125"})==null and button("ui.document_scale", {"percent":"150"})==null and scene.get("_document_font_size")==16,"document uses fixed typography without scale control"):
 		return
-	await capture("14-contract-ko-125")
-	if not require(await click_key("ui.document_scale", {"percent": "125"}) and scene.get("_document_font_size") == 24, "document native font 150 percent"):
-		return
+	await capture("14-contract-ko-fixed")
 	root.size = Vector2i(1024, 768)
 	await frames()
-	await capture("15-contract-ko-150-4x3")
+	await capture("15-contract-ko-fixed-4x3")
 	check(read_view() == scale_before and button("ui.contract_accept") != null and button("ui.close_document") != null, "scale and resize preserve contract and controls")
 	root.size = Vector2i(1536, 720)
 	await frames()
-	await capture("16-contract-ko-150-wide")
-	if not require(await click_key("ui.document_scale", {"percent": "150"}) and scene.get("_document_font_size") == 16, "return to 100 percent"):
-		return
+	await capture("16-contract-ko-fixed-wide")
+	check(scene.get("_document_font_size")==16,"fixed typography after viewport changes")
 	root.size = Vector2i(1280, 720)
 	await frames()
 	if not require(await click_key("ui.contract_accept") and read_view().contract.status == "reserved", "reserve from UI"):
@@ -300,7 +297,7 @@ func _run() -> void:
 	amount.value = 100
 	evidence.select(1)
 	var draft_before: Dictionary = read_view().duplicate(true)
-	if not require(await click_key("ui.document_scale", {"percent": "100"}), "rebuild negotiation at larger font"):
+	if not require(await click_key("ui.close_document") and await click_key("ui.offer"), "reopen negotiation through actual controls"):
 		return
 	amount = null
 	evidence = null
@@ -311,8 +308,7 @@ func _run() -> void:
 			evidence = n
 	if not require(amount != null and evidence != null and amount.value == 100 and evidence.selected == 1 and read_view() == draft_before, "uncommitted draft survives refresh without transaction"):
 		return
-	if not require(await click_key("ui.document_scale", {"percent": "125"}) and await click_key("ui.document_scale", {"percent": "150"}), "restore original document scale"):
-		return
+	check(button("ui.document_scale", {"percent":"100"})==null and scene.get("_document_font_size")==16,"negotiation has no reading scale control")
 	await capture("19-offer-draft")
 	if not require(await click_key("ui.close_document"),"return to inline customer offer"):
 		return
@@ -347,16 +343,14 @@ func _run() -> void:
 	for key: String in ["counter", "stock", "workshop", "ledger"]:
 		var tab: Button = button("dayone.tab_" + key)
 		check(is_instance_valid(tab) and not tab.clip_text and tab.size.x + 0.5 >= maxf(96.0, tab.get_minimum_size().x) and tab.size.y >= 48.0, "readable full-size management tab " + key)
-	if not require(await click_key("ui.document_scale", {"percent": "100"}) and await click_key("ui.document_scale", {"percent": "125"}), "large management text"):
-		return
+	check(button("ui.document_scale", {"percent":"100"})==null and scene.get("_document_font_size")==16,"management has fixed typography")
 	root.size = Vector2i(1024, 768)
 	await frames()
 	for key: String in ["counter", "stock", "workshop", "ledger"]:
 		var tab: Button = button("dayone.tab_" + key)
-		check(is_instance_valid(tab) and not tab.clip_text and tab.size.x + 0.5 >= maxf(96.0, tab.get_minimum_size().x) and tab.size.y >= 48.0, "readable 150 percent 4:3 tab " + key)
-	await capture("22-management-150-4x3")
-	if not require(await click_key("ui.document_scale", {"percent": "150"}), "restore management text"):
-		return
+		check(is_instance_valid(tab) and not tab.clip_text and tab.size.x + 0.5 >= maxf(96.0, tab.get_minimum_size().x) and tab.size.y >= 48.0, "readable fixed 4:3 tab " + key)
+	await capture("22-management-fixed-4x3")
+	check(scene.get("_document_font_size")==16,"management typography unchanged after resize")
 	root.size = Vector2i(1280, 720)
 	await frames()
 	check(read_view() == navigation_before, "management scale resize leaves domain unchanged")
@@ -479,10 +473,10 @@ func _run() -> void:
 	await capture("09-next-day")
 	check(scene.get("_runtime").localization.diagnostics.is_empty(), "no localization diagnostics")
 	var completed: Dictionary = read_view().duplicate(true)
-	if not require(await click_key("ui.document_scale", {"percent": "100"}) and read_view() == completed, "persist document scale without domain changes"):
+	if not require(button("ui.document_scale", {"percent":"100"})==null and read_view()==completed,"fixed document settings do not change authority"):
 		return
 	var stored: Dictionary = Preferences.read(str(scene.get("_preferences_path")))
-	check(stored.language == "en" and stored.font_size == 20 and not stored.sound and not stored.motion and stored.levels.music == 0 and stored.levels.ambience == 35 and scene.get("_preferences_saved"), "actual preferences file contains all chosen values")
+	check(stored.language == "en" and stored.font_size == 16 and not stored.sound and not stored.motion and stored.levels.music == 0 and stored.levels.ambience == 35 and scene.get("_preferences_saved"), "actual preferences file contains all chosen values")
 	check(Preferences.normalize({"version": 2, "language": "en"}) == Preferences.defaults(), "unknown settings version uses defaults")
 	var malformed: Dictionary = Preferences.normalize({"version": 1, "language": "bad", "font_size": 999, "motion": false, "levels": {"music": -1, "ambience": 45}})
 	check(malformed.language == "ko" and malformed.font_size == 16 and malformed.levels.music == 60 and malformed.levels.ambience == 45 and not malformed.motion, "invalid fields cannot poison valid settings")
@@ -499,7 +493,7 @@ func _run() -> void:
 	check(is_instance_valid(scene.get("_modal")) and scene.get("_document") == "day_one", "restored management UI opens")
 	check(scene.get("_commit_feedback").diagnostic_view().presented == 0 and scene.get("_commit_feedback").diagnostic_view().revision == completed.revision, "load does not replay prior cues")
 	var restored_settings: Dictionary = scene.get("_commit_feedback").diagnostic_view()
-	check(scene.get("_runtime").localization.current_locale() == "en" and scene.get("_document_font_size") == 20, "language and font survive scene restart")
+	check(scene.get("_runtime").localization.current_locale() == "en" and scene.get("_document_font_size") == 16, "language and fixed typography survive scene restart")
 	check(not restored_settings.sound and not restored_settings.motion and restored_settings.levels == stored.levels, "sound, motion and all four channels survive scene restart")
 	await capture("13-reloaded-en-preferences")
 	check(not scene.get("_runtime").persistence_view().save_pending, "persistent actions saved")

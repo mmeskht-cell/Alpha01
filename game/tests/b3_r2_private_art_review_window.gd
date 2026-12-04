@@ -75,17 +75,15 @@ func review_negotiation(resolution: Vector2i) -> bool:
 	if not await click_navigation(host,"close_drawer"): return false
 	if not check(host.session.snapshot()==before,"book page navigation keeps authority"): return false
 	if not check(editor==host.find_child("ratio_offer_control",true,false) and target==host.find_child("attachment_pocket",true,false),"ratio editor and presentation zone keep identity across book navigation"): return false
-	for percent: int in [125,150,100]:
-		if not await click_navigation(host,"preferences"): return false
-		if not await click_navigation(host,"font_"+str(percent)): return false
-		if not await click_navigation(host,"close_drawer"): return false
-		if not check(host.reading_scale==percent and host.session.snapshot()==before,"reading size is local"): return false
-		if percent!=100:
-			if not await click_navigation(host,"notes"): return false
-			var subtitle := host.find_child("counter_subtitle",true,false) as Control
-			if not check(subtitle!=null and subtitle.is_visible_in_tree() and not subtitle.get_global_rect().intersects(book.get_global_rect()),"caption and physical book occupy separate regions at enlarged scale"): return false
-			await capture("r2_c2_reference_"+str(percent)+"_"+str(resolution.y),resolution)
-			if not await click_navigation(host,"close_drawer"): return false
+	if not await click_navigation(host,"preferences"): return false
+	if not check(not visible_action("font_100") and not visible_action("font_125") and not visible_action("font_150"),"no adjustable reading controls"): return false
+	if not await click_navigation(host,"close_drawer"): return false
+	if not check(host.reading_scale==100 and host.session.snapshot()==before,"fixed typography and authority remain unchanged"): return false
+	if not await click_navigation(host,"notes"): return false
+	var subtitle := host.find_child("counter_subtitle",true,false) as Control
+	if not check(subtitle!=null and subtitle.is_visible_in_tree() and not subtitle.get_global_rect().intersects(book.get_global_rect()),"caption and physical book occupy separate regions"): return false
+	await capture("r2_c2_reference_fixed_"+str(resolution.y),resolution)
+	if not await click_navigation(host,"close_drawer"): return false
 	if not await click("offer","CUSTOMER_ACTIVE"): return false
 	var refused: Dictionary = host.session.alpha_view()
 	var speech := host.find_child("Utterance",true,false) as Label

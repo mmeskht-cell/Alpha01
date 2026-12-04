@@ -209,11 +209,11 @@ func _appraise_repair_resell(route: Dictionary) -> Dictionary:
 	var disk := SaveRepo.new("user://zt_rebuild/stable_s2_week_%d" % Time.get_ticks_usec())
 	var capacity: Dictionary = shop.save_capacity_view()
 	if not _check(final.alpha_shop.phase == "COMPLETE" and final.alpha_shop.settled_days.size() == 7
-		and final.items.size() <= 128 and capacity.fits and capacity.bytes <= Format.MAX_BYTES
+		and final.items.size() <= 128 and capacity.fits and capacity.bytes > 0 and capacity.limit_bytes == null and not capacity.limited
 		and disk.save_session(shop, Slots.KEY).get("ok",false) and disk.load_session(cold, Slots.KEY).get("ok",false)
 		and cold.snapshot() == final and cold.alpha_item_history(TRADE_ITEM) == final_history
 		and cold.execute(settle).get("ok",false) and cold.snapshot() == final,
-		"ST-06 complete v5 week with exact cold replay, history, limits and durable idempotence"):
+		"ST-06 complete v5 week with exact cold replay, history, active-item guard and durable idempotence"):
 		return {}
 	return {"seed":route.seed,"item":TRADE_ITEM,"purchase_market_quote":buy_quote,"sale_market_quote":sell_quote,
 		"purchase_base":buy_opening,"sale_base":sale_opening,"purchase_sweep":buying,"sale_sweep":selling,

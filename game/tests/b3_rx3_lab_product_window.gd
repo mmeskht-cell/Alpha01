@@ -155,6 +155,9 @@ func _lab_trade(resolution: Vector2i, location: String, prefs: Dictionary) -> bo
 			var price := host.find_child("rx_price_input",true,false) as LineEdit
 			if not check(price!=null and price.text.to_int()==expected and host.session.snapshot()==before,"price shortcuts edit only the current public-quote draft"): return false
 	if not await rx_press("rx_specimen") or not await rx_choose_tool("wear_detail"): return false
+	# Target coordinates move for 0.23s during the approved gaze transition.
+	# Wait for actual settled geometry before the native drag; do not replace the drag with a click.
+	if active_av: await create_timer(0.27).timeout
 	if not await drag_between(host.find_child("rx_tool_wear_detail",true,false),host.find_child("rx_specimen",true,false)): return false
 	var observed: Dictionary = host.session.snapshot()
 	if not check(observed.revision==before.revision+1 and observed.items==before.items
