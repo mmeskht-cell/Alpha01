@@ -1,0 +1,197 @@
+name: B3 save byte quota removal validation
+on:
+  push:
+    branches: ['diagnostics/b3-stable-unbounded-save-20261204']
+permissions:
+  contents: read
+concurrency:
+  group: zt-stable-unbounded-save
+  cancel-in-progress: false
+jobs:
+  storage-campaign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = d739120f3a9eea1b7f1412260452ac088149a044
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          tree="$(git rev-parse HEAD:game)"
+          check_json() {
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["checkout"]==sys.argv[2] and d["game_tree"]==sys.argv[3] and d["checks"]>0 and d["failures"]==0' "$1" "$GITHUB_SHA" "$tree"
+          }
+          probe() {
+            local label="$1" marker="$2" limit="$3"
+            shift 3
+            local rc=0
+            mkdir -p "$GITHUB_WORKSPACE/evidence/$label"
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout "$limit" "$@" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$label/run.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$GITHUB_WORKSPACE/evidence/$label/run.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' "$GITHUB_WORKSPACE/evidence/$label/run.log"; then
+              echo "Probe failed: $label rc=$rc"
+              failed=1
+            fi
+          }
+          dest="$GITHUB_WORKSPACE/evidence/slots/report.json"
+          probe slots '^B3_STABLE_S2_SLOTS: [1-9][0-9]* checks, 0 failures' 600 "$ZT_ENGINE" --headless --path game --script res://tests/b3_stable_s2_slots_test.gd -- "$dest" "$GITHUB_SHA" "$tree"
+          check_json "$dest" || failed=1
+          dest="$GITHUB_WORKSPACE/evidence/campaign/report.json"
+          probe campaign '^B3_STABLE_S2_CAMPAIGN: [1-9][0-9]* checks, 0 failures' 1200 "$ZT_ENGINE" --headless --path game --script res://tests/b3_stable_s2_campaign_test.gd -- "$dest" "$GITHUB_SHA" "$tree"
+          check_json "$dest" || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-unbounded-save-slots
+          path: evidence/
+          retention-days: 3
+  storage-retention:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = d739120f3a9eea1b7f1412260452ac088149a044
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          tree="$(git rev-parse HEAD:game)"
+          check_json() {
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["checkout"]==sys.argv[2] and d["game_tree"]==sys.argv[3] and d["checks"]>0 and d["failures"]==0' "$1" "$GITHUB_SHA" "$tree"
+          }
+          probe() {
+            local label="$1" marker="$2" limit="$3"
+            shift 3
+            local rc=0
+            mkdir -p "$GITHUB_WORKSPACE/evidence/$label"
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout "$limit" "$@" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$label/run.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$GITHUB_WORKSPACE/evidence/$label/run.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' "$GITHUB_WORKSPACE/evidence/$label/run.log"; then
+              echo "Probe failed: $label rc=$rc"
+              failed=1
+            fi
+          }
+          for item in 'retention RETENTION unit/retention_test 45' 'save SAVE unit/save_test 45' 'checkpoint CHECKPOINT_PILOT unit/checkpoint_pilot_test 45' 'registry REGISTRY_PILOT unit/registry_pilot_test 45' 'registry-ab REGISTRY_AB_PILOT unit/registry_ab_pilot_test 45' 'replay REPLAY_CHECKPOINT unit/replay_checkpoint_test 45'; do
+            read -r label marker script limit <<< "$item"
+            probe "$label" "^$marker: [1-9][0-9]* checks, 0 failures" "$limit" "$ZT_ENGINE" --headless --path game --script "res://tests/$script.gd"
+          done
+          python3 game/tools/content_expansion_audit.py --self-test | tee evidence/audit.log || failed=1
+          grep -Fx 'ZT_CONTENT_EXPANSION_SELF_TEST_PASS' evidence/audit.log || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-unbounded-save-storage-retention
+          path: evidence/
+          retention-days: 3
+  long-campaign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact original runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence "$RUNNER_TEMP/zt-engine"
+          test "$(git rev-parse HEAD:game)" = d739120f3a9eea1b7f1412260452ac088149a044
+          printf 'checkout=%s\ngame_tree=%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD:game)" > evidence/identity.txt
+          curl -fL --retry 2 --max-time 120 -o "$RUNNER_TEMP/zt-engine/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/zt-engine/engine.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/zt-engine/engine.zip" -d "$RUNNER_TEMP/zt-engine"
+          engine="$RUNNER_TEMP/zt-engine/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          "$engine" --version | tee evidence/engine.txt
+          grep -q '^4.7.2.stable.' evidence/engine.txt
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends xvfb xauth; fi
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-setup-data" XDG_CONFIG_HOME="$RUNNER_TEMP/zt-setup-config"
+          python3 game/tools/prepare_runtime_assets.py | tee evidence/runtime-assets.log
+          python3 game/tools/localization.py | tee evidence/localization.log
+          "$engine" --headless --editor --path game --import --quit 2>&1 | tee evidence/import.log
+          if grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit' evidence/import.log; then exit 1; fi
+          git diff --exit-code -- game
+      - name: Run required witnesses
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=0
+          tree="$(git rev-parse HEAD:game)"
+          check_json() {
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["checkout"]==sys.argv[2] and d["game_tree"]==sys.argv[3] and d["checks"]>0 and d["failures"]==0' "$1" "$GITHUB_SHA" "$tree"
+          }
+          probe() {
+            local label="$1" marker="$2" limit="$3"
+            shift 3
+            local rc=0
+            mkdir -p "$GITHUB_WORKSPACE/evidence/$label"
+            export XDG_DATA_HOME="$RUNNER_TEMP/data-$label" XDG_CONFIG_HOME="$RUNNER_TEMP/config-$label"
+            timeout "$limit" "$@" 2>&1 | tee "$GITHUB_WORKSPACE/evidence/$label/run.log" || rc=$?
+            if [ "$rc" -ne 0 ] || ! grep -Eq "$marker" "$GITHUB_WORKSPACE/evidence/$label/run.log" || grep -Eq 'SCRIPT ERROR:|SHADER ERROR:|^ERROR:|^FAIL:|ObjectDB instances were leaked|Leaked instance:|resources still in use at exit|Orphan StringName:' "$GITHUB_WORKSPACE/evidence/$label/run.log"; then
+              echo "Probe failed: $label rc=$rc"
+              failed=1
+            fi
+          }
+          probe production '^ALPHA42_PRODUCTION_RUNTIME: [1-9][0-9]* checks, 0 failures' 45 "$ZT_ENGINE" --headless --path game --script res://tests/scenarios/alpha42_production_runtime_test.gd
+          probe traffic '^ALPHA42_TRAFFIC_CAPACITY: [1-9][0-9]* checks, 0 failures' 120 "$ZT_ENGINE" --headless --path game --script res://tests/scenarios/alpha42_traffic_capacity_test.gd
+          probe checkpoint-capacity '^CAMPAIGN_CAPACITY: [1-9][0-9]* checks, 0 failures' 90 "$ZT_ENGINE" --headless --path game --script res://tests/scenarios/campaign_capacity_test.gd
+          probe registry-runtime '^REGISTRY_RUNTIME: [1-9][0-9]* checks, 0 failures' 45 "$ZT_ENGINE" --headless --path game --script res://tests/scenarios/registry_runtime_test.gd
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stable-unbounded-save-long-campaign
+          path: evidence/
+          retention-days: 3

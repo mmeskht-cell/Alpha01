@@ -7,7 +7,6 @@ const Checkpoint = preload("res://src/persistence/checkpoint_format.gd")
 const CheckpointRepo = preload("res://src/persistence/checkpoint_repository.gd")
 const Registry = preload("res://src/domain/dormant_registry.gd")
 const Tracking = preload("res://src/domain/selective_tracking.gd")
-const Max = preload("res://src/domain/snapshot_format.gd")
 const CONTRACT: String = "registry-ab-pilot-1"
 var _root: String
 var _binding: String
@@ -48,7 +47,7 @@ func _read(path: String, slot: String, factory: Callable) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return _error("missing")
 	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null or f.get_length() > Max.MAX_BYTES:
+	if f == null:
 		return _error("save_io")
 	var json := JSON.new()
 	if json.parse(f.get_as_text()) != OK or not Rules.keys(json.data, ["body", "checksum"]):
@@ -175,8 +174,6 @@ func save(slot: String, partition: Dictionary, expected_storage_revision: int, j
 	if not _binding.is_empty():
 		body["binding"] = _binding
 	var encoded: String = Rules.canonical({"body": body, "checksum": Rules.canonical(body).sha256_text()})
-	if encoded.to_utf8_buffer().size() > Max.MAX_BYTES:
-		return _error("save_size")
 	if DirAccess.make_dir_recursive_absolute(_root) != OK:
 		return _error("save_directory")
 	var gen: String = "b" if latest.get("generation") == "a" else "a"

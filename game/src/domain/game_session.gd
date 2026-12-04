@@ -170,7 +170,7 @@ func restore(candidate: Dictionary) -> bool:
 	if _state.is_empty():
 		return false
 	var prepared: Dictionary = upgrade_state(candidate)
-	if not validate(prepared) or not SnapshotFormat.fits(prepared):
+	if not validate(prepared):
 		return false
 	_state = Rules.normalized(prepared)
 	return true
@@ -284,8 +284,6 @@ func _execute(command: Dictionary, world: bool) -> Dictionary:
 	if not _campaign_mode and (command.type == "record_component_hypothesis" or (command.type == "observe" and ComponentAppraisal.recognizes(command.payload.get("key")))):
 		ComponentHistory.compact(candidate, ComponentAppraisal.observation_keys())
 	_compact(candidate)
-	if not SnapshotFormat.fits(candidate):
-		return _error("save_capacity")
 	if not validate(candidate):
 		return _error("invariant")
 	_state = candidate
@@ -745,8 +743,6 @@ func _alpha_valid(state: Dictionary) -> bool:
 		replay.receipts[c.action_id] = {"fingerprint": fingerprint, "result": {"ok": true, "revision": replay.revision}}
 		replay.alpha_shop.commands.append(Rules.normalized(c))
 		_compact(replay)
-		if not SnapshotFormat.fits(replay):
-			return false
 	return Rules.canonical(replay) == Rules.canonical(state)
 
 func _calendar_valid(state: Dictionary) -> bool:
@@ -807,7 +803,7 @@ func _calendar_valid(state: Dictionary) -> bool:
 		replay.receipts[command.action_id] = {"fingerprint": fingerprint, "result": {"ok": true, "revision": replay.revision}}
 		replay.calendar.commands.append(Rules.normalized(command))
 		_compact(replay)
-		if not Objects.validate(replay, _definitions) or not SnapshotFormat.fits(replay):
+		if not Objects.validate(replay, _definitions):
 			return false
 		if CalendarLife.enabled(replay) and not CalendarLife.valid(replay,_definitions):
 			return false
@@ -887,7 +883,7 @@ func _day_one_valid(state: Dictionary) -> bool:
 	var marker_fields: Array = ["base", "commands", "service", "closing", "settlements", "news"]
 	if _composite_pilot_mode and marker is Dictionary and marker.has("composite_pilot"):
 		marker_fields.append("composite_pilot")
-	if not Rules.keys(marker, marker_fields) or not marker.commands is Array or marker.commands.size() > int(state.revision) or not SnapshotFormat.fits(state):
+	if not Rules.keys(marker, marker_fields) or not marker.commands is Array or marker.commands.size() > int(state.revision):
 		return false
 	if marker.base == null:
 		return marker == DayOne.marker() and Opening.valid(state)
@@ -940,7 +936,7 @@ func _apply_component_market(state: Dictionary, command: Dictionary) -> String:
 
 func _component_market_valid(state: Dictionary) -> bool:
 	var marker: Variant = state.get("component_market")
-	if not Rules.keys(marker, ["base", "open_action", "sale_command"]) or not SnapshotFormat.fits(state):
+	if not Rules.keys(marker, ["base", "open_action", "sale_command"]):
 		return false
 	if marker.base == null:
 		if marker != ComponentMarket.marker() or state.phase != "workshop" or state.game_minutes != 600 or not state.ledger.is_empty() or not state.visits.is_empty():

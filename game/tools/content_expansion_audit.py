@@ -34,6 +34,9 @@ def authority_limits():
     if not found or 'state.get("calendar",{}).get("profile",{}).get("id")=="campaign_42"' not in game:
         raise ValueError("game_session seven/forty-two-day economic guard changed; manual review required")
     wallets_42, wallets, inventories_42, inventories, active_items = map(int, found.groups())
+    snapshot_format = (GAME / "src/domain/snapshot_format.gd").read_text(encoding="utf-8")
+    if not re.search(r"(?m)^const HAS_FIXED_BYTE_LIMIT:\s*bool\s*=\s*false\s*$", snapshot_format):
+        raise ValueError("save byte policy changed; manual review required")
     return {
         "wallets": wallets, "inventories": inventories,
         "wallets_campaign_42": wallets_42, "inventories_campaign_42": inventories_42,
@@ -47,7 +50,7 @@ def authority_limits():
         "reentry_rules": int_const("src/domain/calendar_lifecycle.gd", "MAX_RETURN_RULES"),
         "dormant_roots": int_const("src/domain/dormant_registry.gd", "LIMIT"),
         "tracked_live": int_const("src/domain/selective_tracking.gd", "MAX_TRACKED"),
-        "save_bytes": int_const("src/domain/snapshot_format.gd", "MAX_BYTES"),
+        "save_bytes": None,
         "campaign_minutes": int_const("src/domain/business_clock.gd", "CAMPAIGN_END"),
     }
 
@@ -187,7 +190,7 @@ def self_test():
     wrong_definition["trades"][1][3] = "different_definition"
     assert any("definition changed" in e for e in authored_baseline(wrong_definition)["errors"])
     limits = authority_limits()
-    assert limits["save_bytes"] == 1048576 and limits["wallets"] == 32
+    assert limits["save_bytes"] is None and limits["wallets"] == 32
     assert limits["wallets_campaign_42"] == 64 and limits["inventories_campaign_42"] == 64
     assert limits["observations"] == 128 and limits["observations_campaign_42_lossless_total"] >= 177
     sample = projection(limits, 42, 6, 0.7, 40, 10)

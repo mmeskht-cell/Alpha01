@@ -6,7 +6,6 @@ const Legacy = preload("res://src/domain/snapshot_format.gd")
 const Lifecycle = preload("res://src/domain/campaign_lifecycle.gd")
 const Selection = preload("res://src/domain/calendar_tracking.gd")
 const VERSION: int = 4
-const MAX_BYTES: int = Legacy.MAX_BYTES
 const MAX_JOURNAL: int = 16
 const MAX_COMMAND_BYTES: int = 4096
 const CONTRACT: String = "checkpoint-pilot-1"
@@ -19,13 +18,12 @@ static func encode(slot: String, checkpoint: Dictionary, journal: Array, termina
 		return ""
 	var body: Dictionary = {"schema_version": VERSION, "content_version": Legacy.CONTENT_VERSION, "contract": CONTRACT, "slot_id": slot, "revision": terminal.revision, "checkpoint": checkpoint, "journal": journal, "terminal_hash": Rules.canonical(terminal).sha256_text()}
 	var envelope: Dictionary = {"body": body, "checksum": Rules.canonical(body).sha256_text()}
-	var encoded: String = Rules.canonical(envelope)
-	return encoded if encoded.to_utf8_buffer().size() <= MAX_BYTES else ""
+	return Rules.canonical(envelope)
 
 ## factory MUST create a fresh initialized GameSession, never the live session.
 ## The same authoritative command rules validate the checkpoint and bounded tail.
 static func decode(encoded: String, slot: String, factory: Callable) -> Dictionary:
-	if not Rules.identifier(slot) or encoded.to_utf8_buffer().size() > MAX_BYTES:
+	if not Rules.identifier(slot):
 		return error("save_size_or_slot")
 	var parser := JSON.new()
 	if parser.parse(encoded) != OK or not Rules.keys(parser.data, ["body", "checksum"]):

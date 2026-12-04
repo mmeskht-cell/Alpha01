@@ -4,7 +4,6 @@ const Rules = preload("res://src/domain/value_rules.gd")
 const SnapshotFormat = preload("res://src/domain/snapshot_format.gd")
 const SCHEMA_VERSION: int = SnapshotFormat.SCHEMA_VERSION
 const CONTENT_VERSION: String = "0.1.0"
-const MAX_BYTES: int = SnapshotFormat.MAX_BYTES
 var _root: String
 
 func _init(root: String = "user://zt_rebuild/saves") -> void:
@@ -25,9 +24,6 @@ func save_session(session: RefCounted, slot: String) -> Dictionary:
 		return _error("lifecycle_requires_checkpoint")
 	if not session.validate(candidate):
 		return _error("save_state")
-	# A short slot name can fit on disk even when GameSession cannot restore it.
-	if not SnapshotFormat.fits(candidate):
-		return _error("save_size")
 	var a: Dictionary = _read(slot, "a", session)
 	var b: Dictionary = _read(slot, "b", session)
 	if a.get("error") == "future_schema" or b.get("error") == "future_schema":
@@ -54,8 +50,6 @@ func save_session(session: RefCounted, slot: String) -> Dictionary:
 		generation = "b"
 	var payload: String = Rules.canonical(candidate)
 	var encoded: String = SnapshotFormat.encode(candidate, slot)
-	if encoded.to_utf8_buffer().size() > MAX_BYTES:
-		return _error("save_size")
 	var destination: String = _path(slot, generation)
 	var temporary: String = destination + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
@@ -112,7 +106,7 @@ func _read_path(path: String, slot: String, session: RefCounted) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return _error("missing")
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > MAX_BYTES:
+	if file == null:
 		return _error("save_io")
 	var json := JSON.new()
 	if json.parse(file.get_as_text()) != OK:
@@ -139,15 +133,13 @@ func _read_path(path: String, slot: String, session: RefCounted) -> Dictionary:
 		return _error("unsupported_schema")
 	if not session.validate(state) or state.revision != envelope.revision:
 		return _error("save_state")
-	if not SnapshotFormat.fits(state):
-		return _error("save_size")
 	return {"ok": true, "state": state}
 
 ## No across-action cache. Re-read final disk bytes, including size; invalid or
 ## unreadable file fails closed. Only used immediately after validated temp rename.
 func _matches_bytes(path: String, expected: PackedByteArray) -> bool:
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or expected.size() > MAX_BYTES or file.get_length() != expected.size():
+	if file == null or file.get_length() != expected.size():
 		return false
 	return file.get_buffer(expected.size()) == expected
 

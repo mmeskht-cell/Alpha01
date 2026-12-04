@@ -15,7 +15,7 @@ func _read(path: String, slot: String, factory: Callable) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return Format.error("missing")
 	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null or file.get_length() > Format.MAX_BYTES:
+	if file == null:
 		return Format.error("save_io")
 	return Format.decode(file.get_as_text(), slot, factory)
 

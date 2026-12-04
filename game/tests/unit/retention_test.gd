@@ -22,53 +22,58 @@ func archive_fixture(count: int) -> Dictionary:
 		fixture.receipt_archive[("a".repeat(52) + "%012d" % index)] = ["a".repeat(64), index + 1, "move"]
 	return fixture
 
-func _trim_archive_ids(state: Dictionary, size_reduction: int) -> void:
-	var left := size_reduction
-	var i := 0
-	while left > 0:
-		var suffix := "%012d" % i
-		var previous := "a".repeat(52) + suffix
-		var cut := mini(52, left)
-		state.receipt_archive["a".repeat(52 - cut) + suffix] = state.receipt_archive[previous]
-		state.receipt_archive.erase(previous)
-		left -= cut
-		i += 1
-
-func _short_slot_capacity(definitions: Dictionary, first_over_limit: int, dir: String, previous: Dictionary) -> void:
-	var over := archive_fixture(first_over_limit)
-	_trim_archive_ids(over, Format.encoded_size(over) - Format.MAX_BYTES - 1)
-	var exact := over.duplicate(true)
-	# Shorten one untouched identifier while keeping its receipt and revision.
-	var suffix := "%012d" % (first_over_limit - 1)
-	var last := "a".repeat(52) + suffix
-	exact.receipt_archive["a".repeat(51) + suffix] = exact.receipt_archive[last]
-	exact.receipt_archive.erase(last)
-	var over_state := Session.new()
-	var exact_state := Session.new()
-	var disk := Saves.new(dir)
-	var encoded := Format.encode(over, "test")
-	var previous_path := dir.path_join("test.a.json")
-	var previous_bytes := FileAccess.get_file_as_bytes(previous_path)
-	check(Format.encoded_size(over) == Format.MAX_BYTES + 1 and encoded.to_utf8_buffer().size() < Format.MAX_BYTES
-		and over_state.initialize(definitions, over), "valid structure one byte beyond restore limit fits only a short slot")
-	check(disk.save_session(over_state, "test").get("error") == "save_size"
-		and FileAccess.get_file_as_bytes(previous_path) == previous_bytes, "short slot write cannot create an unrestorable generation")
-	var sibling := FileAccess.open(dir.path_join("test.b.json"), FileAccess.WRITE)
-	if sibling == null:
-		check(false, "write isolated prior-format boundary fixture")
-		return
-	sibling.store_string(encoded)
-	sibling.close()
+## Synthetic archive stress: structurally valid history, not a played campaign.
+func _large_save_roundtrip(definitions: Dictionary, dir: String) -> int:
+	var large: Dictionary = archive_fixture(7000)
+	var encoded_bytes: int = Format.encoded_size(large)
+	var live := Session.new()
 	var cold := Session.new()
-	cold.initialize(definitions, Fixture.make())
-	var result := disk.load_session(cold, "test", true)
-	check(result.get("ok", false) and result.get("generation") == "a" and result.get("recovered", false)
-		and cold.snapshot() == previous and FileAccess.get_file_as_string(dir.path_join("test.b.json")) == encoded,
-		"unrestorable higher revision falls back to its intact sibling without overwriting bytes")
-	check(Format.encoded_size(exact) == Format.MAX_BYTES and exact_state.initialize(definitions, exact)
-		and disk.save_session(exact_state, "edge").get("ok", false)
-		and disk.load_session(cold, "edge").get("ok", false) and cold.snapshot() == exact_state.snapshot(),
-		"exactly 1 MiB under the canonical capacity contract remains writable and loadable")
+	var disk := Saves.new(dir)
+	var ready := live.initialize(definitions, Fixture.make()) and cold.initialize(definitions, Fixture.make())
+	check(ready and live.validate(large) and encoded_bytes > 1048576, "valid archive exceeds retired one MiB quota")
+	if not ready:
+		return encoded_bytes
+	check(live.restore(large) and live.snapshot() == large, "large direct restore preserves every receipt")
+	var capacity: Dictionary = live.save_capacity_view()
+	check(capacity.bytes == encoded_bytes and capacity.limit_bytes == null and not capacity.limited, "size telemetry has no gameplay quota")
+	if not live.snapshot() == large:
+		return encoded_bytes
+	var slot := "s".repeat(64)
+	if not disk.save_session(live,slot).get("ok",false):
+		check(false,"large original generation saves")
+		return encoded_bytes
+	check(true,"large original generation saves")
+	var a_path := dir.path_join(slot+".a.json")
+	var b_path := dir.path_join(slot+".b.json")
+	var a_bytes := FileAccess.get_file_as_bytes(a_path)
+	check(a_bytes.size() == encoded_bytes and a_bytes.size()>1048576,"long slot envelope above former quota")
+	check(disk.load_session(cold,slot).get("ok",false) and cold.snapshot()==large,"large original generation roundtrip")
+	var command := {"action_id":"large_next","expected_revision":7000,"type":"advance_time","payload":{"minutes":1}}
+	var advanced := live.execute(command)
+	check(advanced.get("ok",false) and live.snapshot().revision==7001,"valid command commits beyond former byte quota")
+	var next: Dictionary = live.snapshot()
+	check(next.receipt_archive==large.receipt_archive and live.execute(command)==advanced and live.snapshot()==next,"archived receipts and idempotent new command preserved")
+	var saved := disk.save_session(live,slot)
+	check(saved.get("ok",false) and saved.get("generation")=="b" and FileAccess.get_file_as_bytes(a_path)==a_bytes,"large next generation preserves original bytes")
+	check(disk.load_session(cold,slot).get("ok",false) and cold.snapshot()==next,"large newest generation restores")
+	var encoded := FileAccess.get_file_as_string(b_path)
+	if encoded.is_empty():
+		check(false,"large newer file present for corruption probe")
+		return encoded_bytes
+	var damaged := FileAccess.open(b_path, FileAccess.WRITE)
+	if damaged == null:
+		check(false,"open large damaged generation fixture")
+		return encoded_bytes
+	damaged.store_string(encoded.left(encoded.length()-1))
+	damaged.close()
+	var damaged_bytes := FileAccess.get_file_as_bytes(b_path)
+	var recovered := disk.load_session(cold,slot,true)
+	check(recovered.get("ok",false) and recovered.get("recovered",false) and recovered.get("generation")=="a" and cold.snapshot()==large,"truncated large newest generation falls back")
+	check(FileAccess.get_file_as_bytes(a_path)==a_bytes and FileAccess.get_file_as_bytes(b_path)==damaged_bytes,"recovery never rewrites either generation")
+	check(disk.save_session(live,slot).get("ok",false) and disk.load_session(cold,slot).get("ok",false) and cold.snapshot()==next,"retry repairs large generation without duplicate command")
+	var short_saved := disk.save_session(live,"large_short")
+	check(short_saved.get("ok",false) and disk.load_session(cold,"large_short").get("ok",false) and cold.snapshot()==next,"short slot and long slot accept same large state")
+	return encoded_bytes
 
 func _initialize() -> void:
 	var definitions: Dictionary = Catalog.load_file("res://data/catalog/foundation.json").definitions
@@ -137,40 +142,11 @@ func _initialize() -> void:
 	invalid = state.duplicate(true)
 	invalid.receipt_archive.trade_0[1] = 2
 	check(not session.validate(invalid), "duplicate archived revision rejected")
-	# The current restore contract rejects oversized states before installing them.
-	var large: Dictionary = archive_fixture(7000)
-	var encoded_bytes: int = Format.encode(large, "test").to_utf8_buffer().size()
-	check(session.validate(large), "oversize synthetic archive structurally valid")
-	check(encoded_bytes > Format.MAX_BYTES and not Format.fits(large), "UTF8 encoded envelope exceeds fixed 1MiB")
-	var original_state: Dictionary = restored.snapshot()
 	var previous_file: String = FileAccess.get_file_as_string(dir.path_join("test.a.json"))
-	check(not restored.restore(large) and restored.snapshot() == original_state, "oversize direct restore rejected atomically")
-	# Find the largest fitting synthetic archive. Its next receipt exceeds the bound.
-	var low: int = 0
-	var high: int = 7000
-	while low + 1 < high:
-		var mid: int = (low + high) / 2
-		if Format.fits(archive_fixture(mid)):
-			low = mid
-		else:
-			high = mid
-	var near: Dictionary = archive_fixture(low)
-	var near_ready: bool = Format.fits(near) and not Format.fits(archive_fixture(low + 1)) and restored.restore(near)
-	check(near_ready, "maximum fitting archive fixture restores")
-	if near_ready:
-		var before: Dictionary = restored.snapshot()
-		var capacity_result: Dictionary = restored.execute({"action_id": "b".repeat(64), "expected_revision": low, "type": "advance_time", "payload": {"minutes": 1}})
-		check(capacity_result.get("error", "") == "save_capacity" and restored.snapshot() == before, "capacity failure before any state mutation")
-	else:
-		check(false, "capacity failure cannot be evaluated without fitting archive")
-	check(FileAccess.get_file_as_string(dir.path_join("test.a.json")) == previous_file, "rejected operations preserve good generation")
-	check(saves.load_session(restored, "test").ok and restored.snapshot() == state, "previous valid save still loads")
-	var bad := FileAccess.open(dir.path_join("test.b.json"), FileAccess.WRITE)
-	bad.store_string("x".repeat(Format.MAX_BYTES + 1))
-	bad.close()
-	check(saves.load_session(restored, "test").ok and restored.snapshot() == state, "oversized disk generation falls back")
-	_short_slot_capacity(definitions, low + 1, dir, state)
-	print("RETENTION: %d checks, %d failures; 160-trade save=%d bytes, oversize fixture=%d bytes" % [checks, failures, previous_file.to_utf8_buffer().size(), encoded_bytes])
+	var encoded_bytes: int = _large_save_roundtrip(definitions,dir)
+	check(FileAccess.get_file_as_string(dir.path_join("test.a.json")) == previous_file, "independent stress leaves prior valid generation untouched")
+	check(saves.load_session(restored,"test").get("ok",false) and restored.snapshot()==state,"previous valid save still loads")
+	print("RETENTION: %d checks, %d failures; 160-trade save=%d bytes, large fixture=%d bytes" % [checks,failures,previous_file.to_utf8_buffer().size(),encoded_bytes])
 	var folder := DirAccess.open(dir)
 	for name: String in folder.get_files():
 		folder.remove(name)

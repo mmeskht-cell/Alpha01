@@ -2,7 +2,8 @@ extends RefCounted
 const Rules = preload("res://src/domain/value_rules.gd")
 const SCHEMA_VERSION: int = 3
 const CONTENT_VERSION: String = "0.1.0"
-const MAX_BYTES: int = 1048576
+## No gameplay byte quota. Physical disk and memory still constrain I/O.
+const HAS_FIXED_BYTE_LIMIT: bool = false
 
 static func encode(state: Dictionary, slot: String) -> String:
 	var payload: String = Rules.canonical(state)
@@ -14,7 +15,8 @@ static func encoded_size(state: Dictionary) -> int:
 
 static func capacity(state: Dictionary) -> Dictionary:
 	var used: int = encoded_size(state)
-	return {"bytes": used, "limit_bytes": MAX_BYTES, "remaining_bytes": maxi(0, MAX_BYTES - used), "warning": used >= int(MAX_BYTES * 0.8), "fits": used <= MAX_BYTES}
+	return {"bytes": used, "limit_bytes": null, "remaining_bytes": null, "warning": false, "fits": true, "limited": HAS_FIXED_BYTE_LIMIT}
 
-static func fits(state: Dictionary) -> bool:
-	return encoded_size(state) <= MAX_BYTES
+## Compatibility query only: size is no longer a validity condition.
+static func fits(_state: Dictionary) -> bool:
+	return true

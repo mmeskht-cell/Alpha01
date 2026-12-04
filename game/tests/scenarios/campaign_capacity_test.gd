@@ -42,7 +42,7 @@ func measure(day: int, repo: RefCounted) -> bool:
 	start = Time.get_ticks_usec()
 	var loaded: Dictionary = repo.load_state(slot, fresh)
 	var load_us: int = Time.get_ticks_usec() - start
-	var ok: bool = bytes > 0 and bytes <= Format.MAX_BYTES and saved.get("ok", false) and loaded.get("ok", false) and loaded.get("state") == snapshot and snapshot.game_minutes == day * 1440 and snapshot.ledger.size() == day and snapshot.wallets.player.VKC == 180 - day and snapshot.receipt_archive.size() > 0
+	var ok: bool = bytes > 0 and saved.get("ok", false) and loaded.get("ok", false) and loaded.get("state") == snapshot and snapshot.game_minutes == day * 1440 and snapshot.ledger.size() == day and snapshot.wallets.player.VKC == 180 - day and snapshot.receipt_archive.size() > 0
 	print("ZT_CAPACITY_SAMPLE ", JSON.stringify({"days": day, "revision": snapshot.revision, "active": snapshot.items.size(), "dormant_roots": snapshot.lifecycle.dormant.size(), "visits": snapshot.visits.size(), "archived_receipts": snapshot.receipt_archive.size(), "v4_bytes": bytes, "schema3_guard_bytes": Legacy.encoded_size(snapshot), "save_us": save_us, "load_us": load_us, "ok": ok}))
 	return ok
 
