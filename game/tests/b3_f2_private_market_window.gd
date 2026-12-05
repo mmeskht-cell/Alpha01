@@ -1,4 +1,4 @@
-extends "res://tests/b3_r2_product_integration_window.gd"
+extends "res://tests/fixtures/current_ui_window_harness.gd"
 ## Private V2 native acceptance. Preparation uses genuine authoritative
 ## commands, not injected wallets/items/quotes. All post-load counter actions
 ## are native UI pointers. Do not register this private scene in public CI.

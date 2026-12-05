@@ -1,9 +1,8 @@
-extends "res://tests/b3_r2_product_integration_window.gd"
+extends "res://tests/fixtures/current_ui_window_harness.gd"
 const Slots = preload("res://src/content/b3_campaign_slots.gd")
 const Catalog = preload("res://src/domain/b3_integrated_catalog.gd")
 const Play = preload("res://tests/fixtures/b3_campaign_play.gd")
 const TitlePreferences = preload("res://src/presentation/ui_preferences.gd")
-const LegacyCounter = preload("res://scenes/app/b3_campaign_shop.tscn")
 const DayReceipt = preload("res://src/presentation/b3_rx_day_receipt.gd")
 const RXCounterHost = preload("res://src/presentation/b3_rx_shop.gd")
 const TARGETS := {"food":"CS01","essentials":"CS05","hardware":"CS20","sealed":"CS17"}
@@ -14,13 +13,12 @@ class RefusedSave extends RefCounted:
 	func save_session(_session: RefCounted,_slot: String) -> Dictionary:
 		return {"ok":false,"error":"test_write_refusal"}
 
-func boot_title(location: String, use_historical_counter: bool=false) -> bool:
+func boot_title(location: String) -> bool:
 	var scene: String = ProjectSettings.get_setting("application/run/main_scene")
 	if not check(scene=="res://scenes/app/main_menu.tscn","use production project entry"):
 		return false
 	title = (load(scene) as PackedScene).instantiate()
 	title.set("save_directory_override",location)
-	if use_historical_counter: title.set("campaign_scene_override",LegacyCounter)
 	root.add_child(title)
 	current_scene = title
 	await frames()
@@ -460,191 +458,6 @@ func integrated_service_route(size: Vector2i,location: String,prefs: Dictionary)
 	if not await click_navigation(host,"close_drawer") or not await to_title() or not await wait_for_shop("menu_continue"): return false
 	return check(host.session.snapshot()==final,"integrated service settlement cold-replays exactly")
 
-func settle_quote() -> bool:
-	return await click_navigation(host,"use_counter_quote") and await actions([["offer","CUSTOMER_ACTIVE"],["settle_trade","CUSTOMER_EXIT"],["alpha_ack_exit","OPEN_IDLE"]])
-
-func check_quote_reply(size: Vector2i,ask: int) -> bool:
-	var before: Dictionary = host.session.snapshot()
-	if not await click_navigation(host,"ratio_plus_fine"): return false
-	if not await click("offer","CUSTOMER_ACTIVE"): return false
-	var declined: Dictionary = host.session.snapshot()
-	var view: Dictionary = host.session.alpha_view()
-	var status := host.find_child("negotiation_status",true,false) as Label
-	if not check(view.npc_context.current_offer.response=="declined" and view.appraisal.offers.back().amount>ask
-		and view.appraisal.accepted.is_empty() and not visible_action("settle_trade") and status!=null
-		and status.text.contains(str(view.appraisal.offers.back().amount))
-		and declined.ledger==before.ledger and declined.items==before.items and declined.wallets==before.wallets,
-		"actual quote response rejects a higher purchase proposal without making a trade"): return false
-	await capture("campaign_offer_declined_"+str(size.y),size)
-	if not await click_navigation(host,"use_counter_quote") or not await click("offer","CUSTOMER_ACTIVE"): return false
-	var accepted: Dictionary = host.session.snapshot()
-	if not check(host.session.alpha_view().appraisal.accepted.get("amount",0)==ask
-		and visible_action("agreed_price") and visible_action("settlement_status") and not visible_action("offer")
-		and accepted.ledger==declined.ledger and accepted.items==declined.items and accepted.wallets==declined.wallets,
-		"quote agreement is visible before actual settlement"): return false
-	if not await click("settle_trade","CUSTOMER_EXIT"): return false
-	if not check(not visible_action("settle_trade") and host.session.snapshot().ledger.size()==accepted.ledger.size()+1,
-		"settling closes the confirmation and creates exactly one ledger entry"): return false
-	return await click("alpha_ack_exit","OPEN_IDLE")
-
-func appraise_model(target: String,row: Dictionary,model: Texture2D,size: Vector2i) -> bool:
-	if not check(host.session.alpha_view().appraisal.item_id==target and visible_model(host.counter_item,model),"matching counter specimen "+target): return false
-	if not await start_counter_appraisal(visible_action("reappraise")): return false
-	if not check(visible_model(host.counter_item,model),"same physical article in inspection "+target) or not fitted_specimen(target): return false
-	if row.functional:
-		if not await click_navigation(host,"tool_function_detail") or not await click("apply_tool","CUSTOMER_ACTIVE"): return false
-		if not check(host.session.alpha_view().appraisal.cards.any(func(card: Dictionary)->bool: return card.slot=="function_detail" and not card.public_active),"private function observation "+target): return false
-		var recorded := host.find_child("tool_result_text",true,false) as Label
-		if not check(recorded!=null and recorded.is_visible_in_tree() and not recorded.text.is_empty()
-			and not visible_action("r2_observed_sample") and not visible_action("r2_surface_frame")
-			and fitted_specimen(target+" with function tool"),"function-only item shows its recorded result and no empty surface plate"): return false
-	if not str(row.family).is_empty():
-		if not await inspect_product_surface("wear_detail",row.family): return false
-		# Carry the earlier W19 repeat-observation invariant into the real campaign.
-		var observed_once: Dictionary = host.session.snapshot()
-		if not await click_navigation(host,"apply_tool"): return false
-		if not check(host.session.snapshot()==observed_once,"reopening the same acquired surface is free and preserves the entire authority "+target): return false
-		await frames()
-		var caption := host.find_child("surface_caption",true,false) as Label
-		var fold := host.find_child("lens",true,false) as Button
-		var release := host.find_child("close_mat",true,false) as Button
-		await capture("campaign_surface_geometry_"+target+"_"+str(size.y),size)
-		if caption!=null and fold!=null and release!=null:
-			print("B3_SURFACE_GEOMETRY ",JSON.stringify({"target":target,"caption":str(caption.get_global_rect()),"lines":caption.get_line_count(),"visible_lines":caption.get_visible_line_count(),"caption_min":str(caption.get_combined_minimum_size()),"caption_text":caption.text,"fold":str(fold.get_global_rect()),"release":str(release.get_global_rect()),"fold_min":str(fold.get_combined_minimum_size()),"release_min":str(release.get_combined_minimum_size())}))
-		if not check(caption!=null and fold!=null and release!=null and caption.is_visible_in_tree() and fold.is_visible_in_tree() and release.is_visible_in_tree()
-			and not caption.text.strip_edges().is_empty()
-			and caption.get_visible_line_count()==caption.get_line_count()
-			and caption.get_combined_minimum_size().x<=caption.size.x and caption.get_combined_minimum_size().y<=caption.size.y
-			and caption.get_global_rect().position.x>=fold.get_global_rect().position.x-2.0
-			and caption.get_global_rect().end.x<=release.get_global_rect().end.x+2.0
-			and caption.get_global_rect().end.y<=minf(fold.get_global_rect().position.y,release.get_global_rect().position.y)
-			and not fold.get_global_rect().intersects(release.get_global_rect()),"150 percent surface reading and lens actions remain separate "+target): return false
-		# The integrated title uses the shared appraisal UI too. Verify the
-		# open guide in the actual campaign, including read-only comparison.
-		var before_guide: Dictionary = host.session.snapshot()
-		if not await click_navigation(host,"quick_surface"): return false
-		if not check(host.drawer=="notes" and host.book_tab==1 and host.session.snapshot()==before_guide,"direct comparison opens the surface guide without a new observation"): return false
-		var book := host.find_child("r2_reference_desk",true,false) as Control
-		var sample := host.find_child("r2_observed_sample",true,false) as Control
-		if not check(book!=null and book.is_visible_in_tree() and sample!=null and sample.is_visible_in_tree()
-			and not book.get_global_rect().intersects(sample.get_global_rect())
-			and fitted_specimen(target+" beside guide") and host.session.snapshot()==before_guide,"real campaign guide coexists with observed article and does not change authority"): return false
-		var scroll: ScrollContainer = host.r2_book.scroll
-		scroll.scroll_vertical = 0
-		await frames()
-		for id: String in ["reference_base","reference_wear_0","reference_wear_1","reference_wear_2"]:
-			var plate := host.find_child(id,true,false) as Control
-			var swatch: Rect2 = plate.call("sample_rect") if plate else Rect2()
-			if not check(plate!=null and plate.is_visible_in_tree() and swatch.size.x>=120 and is_equal_approx(swatch.size.x,swatch.size.y)
-				and scroll.get_global_rect().encloses(plate.get_global_rect()),"real campaign square reference is visible: "+id): return false
-		await capture("campaign_reference_comparison_"+target+"_"+str(size.y),size)
-		var material := host.find_child("material_write",true,false) as Button
-		if not check(material!=null and material.size.x>=44 and material.size.y>=44,"campaign material judgment has a readable target"): return false
-		scroll.ensure_control_visible(material)
-		await frames()
-		if not check(scroll.get_global_rect().encloses(material.get_global_rect()),"campaign material judgment remains reachable"): return false
-		if not await click_navigation(host,"close_drawer"): return false
-		if not check(host.session.snapshot()==before_guide,"closing actual comparison preserves acquired facts"): return false
-	elif not row.functional:
-		if not await click_navigation(host,"tool_identity") or not await click("apply_tool","CUSTOMER_ACTIVE"): return false
-		if not check(host.session.alpha_view().appraisal.surface_profiles.is_empty(),"uncertain sealed packaging has no fabricated specimen projection"): return false
-	await capture("campaign_appraised_"+target+"_"+str(size.y),size)
-	return await leave_counter_appraisal()
-
-func product_route(target: String,size: Vector2i,location: String) -> bool:
-	var route := Play.trade_witness(target)
-	if not check(not route.is_empty(),"real opening plan produces both counterparties "+target): return false
-	var session := Play.fresh(route.source)
-	if not check(session!=null and session.restore(route.buy),"genuine pre-purchase replay fixture"): return false
-	var prefs := TitlePreferences.defaults()
-	prefs.language = "ko" if size.y==720 else "en"
-	prefs.font_size = 24
-	prefs.motion = false
-	if not check(TitlePreferences.write(Slots.preferences_path(location),prefs) and ProductRepo.new(Slots.directory(location,0)).save_session(session,Slots.KEY).get("ok",false),"isolated profile and preferences ready"): return false
-	if not await boot_title(location,true) or not await wait_for_shop("menu_continue"): return false
-	if not check(host.session.snapshot()==route.buy and host.reading_scale==100 and host.counter_language==prefs.language,"product cold-load with fixed reading size and chosen language"): return false
-	var public_models: PackedStringArray = host.session.public_model_index()
-	var expected_models := PackedStringArray()
-	for model: String in route.source.defs: expected_models.append(model)
-	expected_models.sort()
-	if not check(public_models==expected_models,"reference index includes every actual source definition, no specimen IDs"): return false
-	var row: Dictionary = Catalog.models()[target]
-	var specimen: Texture2D = CounterArt.ITEMS.model_texture(row.model,"inspection",target)
-	var ask: int = int(host.session.alpha_view().customer_ask_vkc)
-	var public_view: Dictionary = host.session.alpha_view()
-	if not check(host._counter_speech(public_view).contains(str(ask)),"actual asking amount in localized customer line"): return false
-	if target=="CS01":
-		var before_quick: Dictionary = host.session.snapshot()
-		if not await click_navigation(host,"start_bargaining"): return false
-		if not check(visible_action("offer") and host.offer_basis.get("amount",0)==ask
-			and not host.zoom and host.session.snapshot()==before_quick,
-			"a public quote starts an offer draft without requiring an appraisal"): return false
-	if not await appraise_model(target,row,specimen,size): return false
-	if not check(host.offer_basis.get("amount",0)==ask,"appraisal returns to the actual quote without another selection"): return false
-	if target=="CS01":
-		if not await check_quote_reply(size,ask): return false
-	elif not await settle_quote(): return false
-	var purchased: Dictionary = host.session.snapshot()
-	if not check(purchased.items[target].owner_id=="player" and purchased.items[target].basis.VKC==ask,"physical purchase and cost basis"): return false
-	if not await click_navigation(host,"stockroom") or not await click_navigation(host,"stock_"+target): return false
-	var capacity := host.find_child("inventory_capacity",true,false) as Label
-	if not check(capacity!=null and capacity.text.contains("/ 60") and capacity.text.contains("Occupied" if prefs.language=="en" else "사용"),"localized actual grid capacity"): return false
-	var ownership := host.find_child("inventory_custody",true,false) as Label
-	var basis_label := host.find_child("inventory_basis",true,false) as Label
-	if not check(ownership!=null and basis_label!=null
-		and ownership.text.contains("Owner Shop" if prefs.language=="en" else "소유 상점")
-		and basis_label.text.begins_with("Item basis" if prefs.language=="en" else "물품 원가"),
-		"actual ownership and cost basis use the selected product language"): return false
-	var token := host.find_child("stock_"+target,true,false) as Control
-	var sprite := token.get_node_or_null("ItemArt") as Sprite2D if token else null
-	if not check(sprite!=null and sprite.is_visible_in_tree() and exact_model_face(sprite.texture,CounterArt.ITEMS.model_texture(row.model,"stock",target)),"stock image keeps exact same model "+target): return false
-	# New click alternative is only a preview. Keep the original manual
-	# placement route as a separate real pointer regression.
-	if not await click_navigation(host,"preview_shelf_move"): return false
-	if not check(host.session.snapshot()==purchased and host.draft.get("kind")=="alpha_display"
-		and host.draft.result.ok and host.storage=="storefront_grid","shelf shortcut previews actual fit without mutation"): return false
-	if not await click_navigation(host,"discard_draft"): return false
-	if not check(host.session.snapshot()==purchased and host.draft.is_empty() and host.storage=="player_stock","cancel returns to original physical storage"): return false
-	# Carry the earlier W18 manual preview/cancel witness into the actual campaign.
-	if not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0"): return false
-	if not check(not host.draft.is_empty() and host.draft.result.ok and host.session.snapshot()==purchased,"manual placement preview preserves item, cash and ledger "+target): return false
-	if not await click_navigation(host,"discard_draft"): return false
-	if not check(host.draft.is_empty() and host.selected==target and host.storage=="player_stock" and host.session.snapshot()==purchased,"manual preview cancellation preserves selection and authority "+target): return false
-	if not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0") or not await click("confirm_work","OPEN_IDLE"): return false
-	if not check(host.session.snapshot().items[target].inventory=="storefront_grid","the real shelf holds the purchased article"): return false
-	if not verify_feedback_geometry("Placement done" if prefs.language=="en" else "배치 완료"): return false
-	var displayed: Dictionary = host.session.snapshot()
-	if not await click_navigation(host,"preview_stock_move"): return false
-	if not check(host.session.snapshot()==displayed and host.draft.get("kind")=="alpha_withdraw_display" and host.draft.result.ok,"return shortcut remains read-only until confirmed"): return false
-	if not await click("confirm_work","OPEN_IDLE"): return false
-	var returned: Dictionary = host.session.snapshot()
-	if not check(returned.items[target].inventory=="player_stock" and target not in returned.alpha_shop.displayed
-		and returned.wallets==displayed.wallets and returned.ledger==displayed.ledger,"confirmed return preserves money and identity"): return false
-	if not await click_navigation(host,"preview_shelf_move") or not await click("confirm_work","OPEN_IDLE"): return false
-	var listed: Dictionary = host.session.snapshot()
-	if not check(listed.items[target].inventory=="storefront_grid" and target in listed.alpha_shop.displayed
-		and listed.wallets==returned.wallets and listed.ledger==returned.ledger,"confirmed shortcut re-lists the same physical stock"): return false
-	await capture("campaign_display_"+target+"_"+str(size.y),size)
-	if not await click_navigation(host,"close_drawer"): return false
-	for day: int in range(int(purchased.alpha_shop.day),int(route.sale_day)):
-		if not await next_morning(): return false
-	if not await serve_until(Catalog.visit_id(target,false)): return false
-	var bid: int = int(host.session.alpha_view().customer_bid_vkc)
-	if not check(visible_model(host.counter_item,specimen),"repeat presentation preserves same specimen "+target): return false
-	if not await start_counter_appraisal() or not await leave_counter_appraisal() or not await settle_quote(): return false
-	var final: Dictionary = host.session.snapshot()
-	var buyer: String = route.source.state.visits[Catalog.visit_id(target,false)].buyer
-	if not check(final.items[target].owner_id==buyer and final.items[target].provenance_id==route.buy.items[target].provenance_id and final.items[target].basis.VKC==ask
-		and final.wallets.player.VKC==route.buy.wallets.player.VKC-ask+bid
-		and final.wallets[buyer].VKC==route.buy.wallets[buyer].VKC-bid+(ask if buyer==route.buy.items[target].owner_id else 0)
-		and final.ledger.size()==route.buy.ledger.size()+2,"actual finite settlements and lineage for "+target): return false
-	await capture("campaign_resold_"+target+"_"+str(size.y),size)
-	if target=="CS20":
-		return await maintenance_ledger_route(size,location)
-	return true
-
-# Construct a real, paid workshop lifecycle in an isolated save and use
-# the normal product title and document UI to read the resulting ledger.
 func maintenance_ledger_route(size: Vector2i,location: String) -> bool:
 	var route := Play.trade_witness("CS20",true)
 	if not check(not route.is_empty(),"real faulty catalog hardware for ledger witness"): return false
@@ -725,8 +538,7 @@ func maintenance_ledger_route(size: Vector2i,location: String) -> bool:
 	await capture("campaign_market_news_"+str(size.y),size)
 	return true
 
-## The original geometry and legacy-specific routes remain above with all
-## assertions. The actual title's default product gets this second witness.
+## Current product: one actual RX trade route per catalog class.
 func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	var route := Play.trade_witness(target)
 	if not check(not route.is_empty(),"RX: purchase and eligible shelf buyer use a real plan"): return false
@@ -810,9 +622,36 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	var bought: Dictionary = host.session.snapshot()
 	if not check(bought.items[target].owner_id=="player" and bought.items[target].inventory=="player_stock"
 		and bought.ledger.size()==opening.ledger.size()+1,"RX: actual purchase of the inspected physical item"): return false
+	var purchase: Dictionary = bought.ledger.back()
+	var cost: int = int(purchase.amounts.VKC)
+	var seller: String = str(opening.items[target].owner_id)
+	if not check(cost>0 and bought.items[target].basis.VKC==cost
+		and bought.items[target].provenance_id==opening.items[target].provenance_id
+		and bought.wallets.player.VKC==opening.wallets.player.VKC-cost
+		and bought.wallets[seller].VKC==opening.wallets[seller].VKC+cost,
+		"RX: purchase moves exact cash, basis and the same item"): return false
 
-	if (not await click_navigation(host,"stockroom") or not await click_navigation(host,"stock_"+target)
-		or not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0")): return false
+	if not await click_navigation(host,"stockroom") or not await click_navigation(host,"stock_"+target): return false
+	var capacity := host.find_child("inventory_capacity",true,false) as Label
+	var ownership := host.find_child("inventory_custody",true,false) as Label
+	var basis_label := host.find_child("inventory_basis",true,false) as Label
+	if not check(capacity!=null and capacity.text.contains("/ 60") and capacity.text.contains("Occupied" if prefs.language=="en" else "사용")
+		and ownership!=null and basis_label!=null
+		and ownership.text.contains("Owner Shop" if prefs.language=="en" else "소유 상점")
+		and basis_label.text.begins_with("Item basis" if prefs.language=="en" else "물품 원가"),
+		"RX: real grid capacity, owner and basis in the chosen language"): return false
+	var row: Dictionary = Catalog.models()[target]
+	var token := host.find_child("stock_"+target,true,false) as Control
+	var sprite := token.get_node_or_null("ItemArt") as Sprite2D if token else null
+	if not check(sprite!=null and sprite.is_visible_in_tree() and exact_model_face(sprite.texture,CounterArt.ITEMS.model_texture(row.model,"stock",target)),
+		"RX: stock image keeps the actual model"): return false
+	if not await click_navigation(host,"preview_shelf_move"): return false
+	if not check(host.session.snapshot()==bought and host.draft.get("kind")=="alpha_display"
+		and host.draft.result.ok and host.storage=="storefront_grid","RX: shelf shortcut is read-only"): return false
+	if not await click_navigation(host,"discard_draft"): return false
+	if not check(host.session.snapshot()==bought and host.draft.is_empty() and host.storage=="player_stock",
+		"RX: cancelling shortcut restores original storage"): return false
+	if not await click_navigation(host,"tab_storefront_grid") or not await click_navigation(host,"cell_0_0"): return false
 	if not check(host.draft.result.ok and host.session.snapshot()==bought,"RX: stock placement preview has no game side effect"): return false
 	await capture("rx3_main_display_preview_"+target+"_"+str(size.y),size)
 	if not await click_navigation(host,"discard_draft"): return false
@@ -821,20 +660,40 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 	var displayed: Dictionary = host.session.snapshot()
 	if not check(displayed.items[target].inventory=="storefront_grid" and target in displayed.alpha_shop.displayed,
 		"RX: only the confirmed placement supplies the sale counter"): return false
+	if not verify_feedback_geometry("Placement done" if prefs.language=="en" else "배치 완료"): return false
+	if not await click_navigation(host,"preview_stock_move"): return false
+	if not check(host.session.snapshot()==displayed and host.draft.get("kind")=="alpha_withdraw_display"
+		and host.draft.result.ok,"RX: return to stock previews only"): return false
+	if not await click("confirm_work","OPEN_IDLE"): return false
+	var returned: Dictionary = host.session.snapshot()
+	if not check(returned.items[target].inventory=="player_stock" and target not in returned.alpha_shop.displayed
+		and returned.wallets==displayed.wallets and returned.ledger==displayed.ledger,"RX: return preserves cash and ledger"): return false
+	if not await click_navigation(host,"preview_shelf_move") or not await click("confirm_work","OPEN_IDLE"): return false
+	displayed = host.session.snapshot()
+	if not check(displayed.items[target].inventory=="storefront_grid" and target in displayed.alpha_shop.displayed
+		and displayed.wallets==returned.wallets and displayed.ledger==returned.ledger,"RX: same item is relisted without settlement"): return false
 	if not await click_navigation(host,"close_drawer"): return false
 	for day: int in range(int(displayed.alpha_shop.day),int(route.sale_day)):
 		if not await next_morning(): return false
 	if not await serve_until(Catalog.visit_id(target,false)): return false
+	var before_sale: Dictionary = host.session.snapshot()
+	var buyer: String = str(before_sale.visits[Catalog.visit_id(target,false)].buyer)
 	if not await rx_press("rx_use_quote") or not await rx_press("rx_make_offer") or not await rx_press("rx_settle_trade"): return false
 	var sold: Dictionary = host.session.snapshot()
 	if not check(sold.items[target].owner_id!="player" and sold.items[target].provenance_id==bought.items[target].provenance_id
 		and sold.ledger.size()==bought.ledger.size()+1 and sold.wallets.player.VKC>bought.wallets.player.VKC,
 		"RX: resale uses the same acquired item and a real funded buyer"): return false
 	var payout: Dictionary = sold.ledger.back()
+	var bid: int = int(payout.amounts.VKC)
+	if not check(sold.items[target].owner_id==buyer and sold.items[target].basis.VKC==cost
+		and sold.wallets.player.VKC==before_sale.wallets.player.VKC+bid
+		and sold.wallets[buyer].VKC==before_sale.wallets[buyer].VKC-bid,
+		"RX: resale settles exact finite counterparty balances and carries the original cost basis"): return false
 	var accounts := DayReceipt.project(sold,int(sold.alpha_shop.day))
 	if not check(accounts.merchandise_sales>=1 and accounts.cash_in.VKC>=payout.amounts.VKC
 		and accounts.margin.VKC==int(payout.amounts.VKC)-int(payout.basis.VKC),
 		"RX: sale margin is separate from cash flow and uses the transferred basis"): return false
+	await capture("campaign_resold_"+target+"_"+str(size.y),size)
 	return await click("alpha_ack_exit","OPEN_IDLE")
 
 func rx_choose_tool(slot: String) -> bool:
@@ -877,10 +736,9 @@ func run() -> void:
 		if args[2]=="menu":
 			passed = await menu_route(resolution,location)
 		else:
-			passed = await product_route(TARGETS[args[2]],resolution,location)
-			if passed:
-				await release_host()
-				passed = await rx_trade_route(TARGETS[args[2]],resolution,location+"_rx")
+			passed = await rx_trade_route(TARGETS[args[2]],resolution,location)
+			if passed and args[2]=="hardware":
+				passed = await maintenance_ledger_route(resolution,location)
 		check(passed,"complete native product route "+args[1]+"/"+args[2])
 	if is_instance_valid(title) and title==current_scene:
 		title.get("_sound").shutdown_audio()
