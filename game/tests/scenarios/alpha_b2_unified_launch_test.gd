@@ -1,18 +1,10 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B2 opt-in entry uses the existing multi-service scene and an isolated A/B
 ## slot. Legacy New Game, cards and commission saves are not silently migrated.
 const Entry = preload("res://src/presentation/b2_launch_route.gd")
 const Cards = preload("res://scenes/app/alpha_b2_cards.tscn")
 const Commission = preload("res://scenes/app/alpha_b2_commission.tscn")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
-	return ok
 
 func _initialize() -> void:
 	_run.call_deferred()

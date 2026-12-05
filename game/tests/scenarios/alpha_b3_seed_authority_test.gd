@@ -1,19 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Preserve randomized campaign seed across empty first-run and two A/B saves.
 const Authority = preload("res://src/content/alpha_b3_seed_authority.gd")
 const Source = preload("res://src/content/alpha_b3_random_runtime_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const SLOT: String = "b3_m5_authority"
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, name: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", name)
-	return ok
 
 func fresh(seed: int) -> RefCounted:
 	var src: Dictionary = Source.content(seed)

@@ -1,18 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Stage5: Add D8 SKU, funded NPC and D9 conditional fact without altering
 ## GameSession, Calendar or the seven-day canonical seed.
 const Watch=preload("res://tests/fixtures/p2_watch_state.gd")
 const Context=preload("res://tests/fixtures/gate0_c_state.gd")
 const Session=preload("res://src/domain/game_session.gd")
 const Objects=preload("res://src/domain/object_schema.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func money(n:int)->Dictionary:
 	return {"VKC":n,"USD":0}

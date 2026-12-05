@@ -1,18 +1,10 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Session = preload("res://src/domain/game_session.gd")
 const Catalog = preload("res://src/content/catalog_loader.gd")
 const Fixture = preload("res://tests/fixtures/foundation_state.gd")
 const Saves = preload("res://src/persistence/save_repository.gd")
 const Format = preload("res://src/domain/snapshot_format.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var failures: int = 0
-var checks: int = 0
-
-func check(value: bool, label: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func archive_fixture(count: int) -> Dictionary:
 	var fixture: Dictionary = Fixture.make()

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Paired real asset/finite-money demonstrations and cold replay:
 ## 1) paid pawn loan + repayment, 2) automatic forfeiture,
 ## 3) fully escrowed order delivery, 4) cancel/refund, 5) forged saves.
@@ -6,14 +6,7 @@ const Watch=preload("res://tests/fixtures/p2_watch_state.gd")
 const Objects=preload("res://src/domain/object_schema.gd")
 const Session=preload("res://src/domain/game_session.gd")
 const Merchant=preload("res://src/domain/calendar_merchant_contracts.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func money(n:int)->Dictionary:
 	return {"VKC":n,"USD":0}

@@ -1,13 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Lineage = preload("res://src/domain/item_lineage.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func entry(minute: int, buyer: String, seller: String, roots: Array, ids: Array) -> Dictionary:
 	return {"game_minutes": minute, "from": buyer, "to": seller, "root_ids": roots, "item_ids": ids, "amounts": {"VKC": 100, "USD": 0}, "private": "hidden"}

@@ -1,15 +1,8 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Authority = preload("res://src/domain/visit_appraisal_observation.gd")
 const Objects = preload("res://src/domain/object_schema.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool,label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
 
 func fixture() -> Dictionary:
 	var items: Dictionary = {}

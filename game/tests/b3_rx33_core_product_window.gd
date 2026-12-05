@@ -357,9 +357,18 @@ func _work_route(location: String,prefs: Dictionary,limit: Vector2i,resale: bool
 		and detached.wallets==before.wallets and detached.items[Composite.BAD].provenance_id==before.items[Composite.BAD].provenance_id,
 		"drag and confirm move the same component without settling a trade"): return false
 	await capture("rx33_work_detached",limit)
-	if not await click_navigation(host,"work_socket_f3_module_b") or not await click_navigation(host,"stock_"+Composite.BAD): return false
+	var socket_target := _control("work_socket_f3_module_b")
+	var drag_data := {"item":Composite.BAD,"origin":"player_stock","revision":detached.revision}
+	if not check(socket_target!=null and socket_target.call("accepts",drag_data),"RX socket accepts the exact detached part"):
+		return false
+	drag_data.revision -= 1
+	if not check(not socket_target.call("accepts",drag_data) and host.session.snapshot()==detached,
+		"RX socket rejects stale component drags without changing the assembly"): return false
+	if not await drag_between(_control("stock_"+Composite.BAD),socket_target): return false
 	await capture("rx33_work_attach_preview",limit)
-	if not check(host.session.snapshot()==detached and host.draft.kind=="spatial_attach","socket and grid tap target the real detached component"): return false
+	if not check(host.session.snapshot()==detached and host.draft.kind=="spatial_attach"
+		and host.draft.payload.child_id==Composite.BAD and not host.draft.result.get("body_after",{}).is_empty(),
+		"grid-to-socket drag projects the physical body and exact part without mutation"): return false
 	if not _work_order_reading(true): return false
 	if not await click("confirm_work","EVENING_WORK"): return false
 	var attached: Dictionary = host.session.snapshot()

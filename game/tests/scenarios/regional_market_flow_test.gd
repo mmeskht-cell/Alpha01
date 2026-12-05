@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## One physical W001 / W002, same real actor, two region outcomes,
 ## an actual next-day negotiated quote and a finite third-day buyer.
 const Watch=preload("res://tests/fixtures/p2_watch_state.gd")
@@ -8,14 +8,7 @@ const Market=preload("res://src/domain/regional_market_flow.gd")
 const Population=preload("res://src/domain/npc_population.gd")
 const Rules=preload("res://src/domain/value_rules.gd")
 const Repo=preload("res://src/persistence/save_repository.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func money(amount:int)->Dictionary:
 	return {"VKC":amount,"USD":0}

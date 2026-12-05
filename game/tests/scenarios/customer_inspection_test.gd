@@ -1,17 +1,12 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Runtime = preload("res://src/application/foundation_runtime.gd")
 const Customer = preload("res://src/domain/customer_inspection.gd")
 var rt: RefCounted
 var directory: String
-var checks: int = 0
-var failures: int = 0
+
+
 var serial: int = 0
 
-func check(ok: bool, name: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", name)
 
 func fresh(policy: String) -> bool:
 	serial += 1

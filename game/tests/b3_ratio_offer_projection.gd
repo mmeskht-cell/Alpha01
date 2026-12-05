@@ -1,14 +1,7 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Isolated arithmetic and provenance contract. Not a live session test.
 const Quote = preload("res://src/presentation/b3_ratio_offer.gd")
-var checks := 0
-var failures := 0
 
-func check(ok: bool,label: String) -> void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func _initialize() -> void:
 	var known := {"estimate":{"VKC":{"low":180,"high":220}}}

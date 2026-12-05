@@ -1,13 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Appraisal = preload("res://src/domain/appraisal_primitives.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(value: bool, label: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", label)
 
 const Clock = preload("res://src/domain/business_clock.gd")
 const Policy = preload("res://src/domain/negotiation_policy.gd")

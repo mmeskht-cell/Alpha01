@@ -1,13 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Probe = preload("res://tests/fixtures/checkpoint_campaign_probe.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, message: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", message)
 
 func send(s: RefCounted, kind: String, id: String, payload: Dictionary = {}) -> bool:
 	return s.execute({"action_id": id, "expected_revision": s.snapshot().revision, "type": kind, "payload": payload}).ok

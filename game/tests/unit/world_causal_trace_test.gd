@@ -1,14 +1,7 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Trace = preload("res://src/domain/world_causal_trace.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool, label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func _receipt(command:Dictionary,revision:int)->Dictionary:
 	return {"fingerprint":Rules.canonical(command),"result":{"ok":true,"revision":revision}}

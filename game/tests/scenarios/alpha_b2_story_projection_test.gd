@@ -1,18 +1,10 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Source-bound representative story beats; no new encounter, quest or payout.
 const Seed = preload("res://src/content/alpha_b2_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Story = preload("res://src/domain/alpha_story_projection.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
-	return ok
 
 func go(s: RefCounted, action: String) -> bool:
 	var state: Dictionary = s.snapshot()

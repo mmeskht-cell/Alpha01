@@ -1,18 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## An actual D3 mercenary encounter materialized from finite authored
 ## actor, physical item and original money, before GameSession replay seed.
 const Watch=preload("res://tests/fixtures/p2_watch_state.gd")
 const Objects=preload("res://src/domain/object_schema.gd")
 const Session=preload("res://src/domain/game_session.gd")
 const VisitSource=preload("res://src/domain/npc_generated_visits.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func money(v:int)->Dictionary:
 	return {"VKC":v,"USD":0}

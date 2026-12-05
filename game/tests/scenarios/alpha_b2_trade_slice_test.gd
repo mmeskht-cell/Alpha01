@@ -1,15 +1,8 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Seed = preload("res://src/content/alpha_b2_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, name: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", name)
 
 func fresh() -> RefCounted:
 	var data: Dictionary = Seed.content()

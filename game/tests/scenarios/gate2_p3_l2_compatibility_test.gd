@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Bounded real calendar transaction + seven-day idle closure, not a campaign bot.
 const Fixture=preload("res://tests/fixtures/p2_watch_state.gd")
 const Registry=preload("res://src/domain/dormant_registry.gd")
@@ -9,14 +9,7 @@ const Checkpoint=preload("res://src/persistence/checkpoint_format.gd")
 const Legacy=preload("res://src/domain/snapshot_format.gd")
 const Repo=preload("res://src/persistence/save_repository.gd")
 const Rules=preload("res://src/domain/value_rules.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func fresh()->RefCounted:
 	return Fixture.fresh(true,false,true)

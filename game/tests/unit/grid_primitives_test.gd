@@ -1,13 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Grid = preload("res://src/domain/grid_primitives.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(value: bool, label: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func placement(id: String, x: int, y: int, w: int, h: int, rotated: bool = false) -> Dictionary:
 	return {"item_id": id, "x": x, "y": y, "width": w, "height": h, "rotated": rotated}

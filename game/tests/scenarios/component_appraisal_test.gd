@@ -1,14 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Runtime = preload("res://src/application/foundation_runtime.gd")
 var rt: RefCounted
-var failures: int = 0
-var checks: int = 0
-
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func send(kind: String, payload: Dictionary) -> Dictionary:
 	var revision: int = rt.component_workshop_view().revision

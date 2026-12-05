@@ -1,15 +1,9 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const PagedRows = preload("res://src/presentation/paged_rows.gd")
 const Inventory = preload("res://src/presentation/day_one_inventory.gd")
-var failures: int = 0
-var checks: int = 0
+
 var intents: Array = []
 
-func check(ok: bool, name: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", name)
 
 func translate(key: String, _args: Dictionary) -> String:
 	return key

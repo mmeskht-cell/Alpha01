@@ -1,0 +1,80 @@
+name: B3 final post-T2 acceptance
+on:
+  push:
+    branches: ['diagnostics/b3-stable-final-t2-acceptance-20261205']
+permissions:
+  contents: read
+concurrency:
+  group: zt-b3-final-post-t2-acceptance
+  cancel-in-progress: false
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      shards: ${{ steps.scope.outputs.shards }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: scope
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          FORCED: ${{ github.event.forced }}
+        run: |
+          set -euo pipefail
+          scope=full
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          python3 game/tools/run_validation.py --list-shards "$scope" | sed 's/^/shards=/' >> "$GITHUB_OUTPUT"
+  validate:
+    needs: select
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.select.outputs.shards) }}
+    env:
+      SCOPE: ${{ needs.select.outputs.scope }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned engine and native display tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine_dir="$RUNNER_TEMP/zt-engine"
+          mkdir -p "$engine_dir"
+          curl -fL --retry 3 --retry-all-errors --max-time 120 -o "$engine_dir/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $engine_dir/engine.zip" | sha256sum -c -
+          unzip -q "$engine_dir/engine.zip" -d "$engine_dir"
+          engine="$engine_dir/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          echo "ZT_ENGINE=$engine" >> "$GITHUB_ENV"
+          case "$SHARD" in
+            window-*|campaign|surface-*)
+              if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null || ! command -v xdotool >/dev/null; then
+                sudo apt-get update -qq
+                sudo apt-get install -y --no-install-recommends xvfb xauth xdotool
+              fi ;;
+          esac
+      - name: Validate exact checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD:game)" = aed4c70c73f0966f69c906401a52cecd47eba338
+          python3 game/tools/run_validation.py --godot "$ZT_ENGINE" --scope "$SCOPE" --shard "$SHARD" --out evidence
+      - name: Preserve receipts, logs and screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: b3-final-post-t2-${{ matrix.shard }}-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 3

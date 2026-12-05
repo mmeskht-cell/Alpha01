@@ -1,13 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Plan = preload("res://src/domain/gate2_contract_plan.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(condition: bool, label: String) -> void:
-	checks += 1
-	if not condition:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func _initialize() -> void:
 	var loaded: Dictionary = Plan.load_candidate()

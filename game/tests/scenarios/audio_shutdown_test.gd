@@ -1,17 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const FeedbackScript = preload("res://src/presentation/commit_feedback.gd")
 const MainScore = preload("res://src/presentation/score_resource.gd")
-var checks: int = 0
-var failures: int = 0
+
 
 func _initialize() -> void:
 	run.call_deferred()
 
-func check(ok: bool,label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
 
 func count_playing(node: Node) -> int:
 	var count: int = 0

@@ -1,15 +1,8 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Runtime = preload("res://src/application/foundation_runtime.gd")
 const Appraisal = preload("res://src/domain/gate1_appraisal.gd")
 const Negotiation = preload("res://src/domain/gate1_negotiation.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(value: bool, label: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func cmd(rt: RefCounted, id: String, kind: String, payload: Dictionary = {}) -> Dictionary:
 	return {"action_id": id, "expected_revision": rt.counter_view().revision, "type": kind, "payload": payload}

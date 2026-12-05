@@ -1,16 +1,9 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Fixture = preload("res://tests/fixtures/p2_watch_state.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const Deck = preload("res://src/domain/visit_negotiation_deck.gd")
 const Receipt = preload("res://src/domain/receipt_primitives.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool,label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
 
 func cmd(s: RefCounted,kind: String,id: String,p: Dictionary = {}) -> Dictionary:
 	return {"action_id":id,"expected_revision":s.snapshot().revision,"type":kind,"payload":p}

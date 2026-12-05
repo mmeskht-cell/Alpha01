@@ -1,16 +1,8 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Future Godot runtime evidence; this test is not a claim of execution.
 const Scene = preload("res://scenes/app/alpha_b2_trade_slice.tscn")
 var host: Control
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, name: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", name)
-	return ok
 
 func click(name: String) -> bool:
 	var b := host.find_child(name, true, false) as Button

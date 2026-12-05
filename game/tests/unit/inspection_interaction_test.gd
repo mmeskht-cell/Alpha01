@@ -1,15 +1,10 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Gesture = preload("res://src/presentation/inspection_gesture.gd")
 const Bench = preload("res://src/presentation/radio_workbench.gd")
-var checks: int = 0
-var failures: int = 0
+
+
 var requests: Array = []
 
-func check(value: bool, name: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", name)
 
 func dto(known: bool = false) -> Dictionary:
 	return {"tools": [

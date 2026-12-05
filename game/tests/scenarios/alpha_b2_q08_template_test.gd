@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Q08 technical expansion proof, NOT authored 42-day story or human acceptance.
 ## One additional data-only commission profile reuses existing G03/Ian visits,
 ## actual TL04/HY05 and finite original funds. Nothing is minted or dispatched.
@@ -10,15 +10,7 @@ const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
 const Q08_ID: String = "b2_commission_q08_capacity_1"
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, description: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", description)
-	return ok
 
 func _initialize() -> void:
 	var registered: Dictionary = Commission.profiles()

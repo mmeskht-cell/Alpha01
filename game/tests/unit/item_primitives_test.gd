@@ -1,13 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Primitives = preload("res://src/domain/item_primitives.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(value: bool, label: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func _initialize() -> void:
 	var weights := {"X01": 2, "X01_A": 3, "X01_B": 1, "X01_C": 1}

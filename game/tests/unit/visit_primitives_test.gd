@@ -1,13 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Visit = preload("res://src/domain/visit_primitives.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(value: bool, label: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func _initialize() -> void:
 	var ordinary: Dictionary = {"visit_id": "V1", "kind": "ordinary", "purpose": "purchase", "completed": false, "required_ids": []}

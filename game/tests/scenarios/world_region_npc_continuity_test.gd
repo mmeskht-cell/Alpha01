@@ -1,18 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Watch=preload("res://tests/fixtures/p2_watch_state.gd")
 const Session=preload("res://src/domain/game_session.gd")
 const Rules=preload("res://src/domain/value_rules.gd")
 const Regional=preload("res://src/domain/regional_world_state.gd")
 const Npc=preload("res://src/domain/npc_continuity.gd")
 const Queue=preload("res://src/domain/campaign_visit_queue.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func content()->Dictionary:
 	var old:RefCounted=Watch.fresh()

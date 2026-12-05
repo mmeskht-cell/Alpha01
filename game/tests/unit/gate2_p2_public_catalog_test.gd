@@ -1,15 +1,9 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Catalog = preload("res://src/domain/public_appraisal_catalog.gd")
 const Radio = preload("res://src/domain/gate1_appraisal.gd")
 const Docs = preload("res://src/content/packaged_documents.gd")
 const PATH: String = "res://data/campaign/gate2/watch_public_catalog.json"
-var checks: int = 0
-var failures: int = 0
-func check(ok: bool,label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
+
 
 func _initialize() -> void:
 	var raw: Dictionary = Docs.read_object(PATH)

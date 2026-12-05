@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Format = preload("res://src/persistence/checkpoint_format.gd")
 const Repo = preload("res://src/persistence/checkpoint_repository.gd")
 const LegacyRepo = preload("res://src/persistence/save_repository.gd")
@@ -7,16 +7,11 @@ const Rules = preload("res://src/domain/value_rules.gd")
 const Catalog = preload("res://src/content/catalog_loader.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Fixture = preload("res://tests/fixtures/foundation_state.gd")
-var checks: int = 0
-var failures: int = 0
+
+
 var defs: Dictionary
 var directory: String = "user://zt_rebuild/checkpoint_tests_" + str(Time.get_ticks_usec())
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func fresh() -> RefCounted:
 	var s := Session.new()

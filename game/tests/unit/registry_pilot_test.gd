@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Registry = preload("res://src/domain/dormant_registry.gd")
 const Tracking = preload("res://src/domain/selective_tracking.gd")
 const Codec = preload("res://src/persistence/registry_pilot_format.gd")
@@ -6,14 +6,7 @@ const Fixture = preload("res://tests/fixtures/gate0_c_state.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Objects = preload("res://src/domain/object_schema.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func _initialize() -> void:
 	var s := Session.new()

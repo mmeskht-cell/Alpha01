@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Repo = preload("res://src/persistence/registry_pilot_repository.gd")
 const Legacy = preload("res://src/persistence/save_repository.gd")
 const Registry = preload("res://src/domain/dormant_registry.gd")
@@ -6,15 +6,10 @@ const Tracking = preload("res://src/domain/selective_tracking.gd")
 const Fixture = preload("res://tests/fixtures/gate0_c_state.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var checks: int = 0
-var failures: int = 0
+
+
 var directory: String = "user://zt_rebuild/registry_ab_" + str(Time.get_ticks_usec())
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func fresh() -> RefCounted:
 	var state: Dictionary = Fixture.make()

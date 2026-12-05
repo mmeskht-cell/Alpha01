@@ -1,18 +1,12 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Catalog = preload("res://src/content/catalog_loader.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Fixture = preload("res://tests/fixtures/foundation_state.gd")
 const Repository = preload("res://src/persistence/save_repository.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var failures: int = 0
-var checks: int = 0
+
 var save_test_dir: String = "user://zt_rebuild/test_saves_" + str(Time.get_ticks_usec())
 
-func check(condition: bool, label: String) -> void:
-	checks += 1
-	if not condition:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func put(path: String, text: String) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)

@@ -1,19 +1,13 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Exercise actual host controls; headless signals, not a human/device acceptance.
 const Scene=preload("res://scenes/app/demo7.tscn")
 const Runtime=preload("res://src/application/demo7_runtime.gd")
 const Repo=preload("res://src/persistence/checkpoint_repository.gd")
 const Seed=preload("res://src/content/demo7_seed.gd")
-var checks:int=0
-var failures:int=0
+
+
 var host:Control
 
-func check(ok:bool,label:String)->bool:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
-	return ok
 
 func click(id:String)->bool:
 	var b:=host.find_child(id,true,false) as Button

@@ -1,18 +1,10 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## One real, finite D1 counter session: buy R001 from G01, list it, accept
 ## G02's independently owned W001 for service, sell R001 to that same G02,
 ## then accept G03's unrelated tool commission. No synthetic wallets/items.
 const Scene = preload("res://scenes/app/alpha_b2_service_multi.tscn")
 var host: Control
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, title: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", title)
-	return ok
 
 func press(id: String) -> bool:
 	var button := host.find_child(id,true,false) as Button

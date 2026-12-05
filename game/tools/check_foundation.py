@@ -11,6 +11,7 @@ root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument('--godot', required=True)
 parser.add_argument('--scope', choices=['all', 'regression', 'gate0c', 'gate1'], default='all')
+parser.add_argument('--prepared', action='store_true', help='Reuse the asset, locale and editor import completed by run_validation.py')
 parser.add_argument('--report-dir', type=Path, help='New directory for incremental per-command logs; never overwrites previous reports')
 args = parser.parse_args()
 report = args.report_dir.resolve() if args.report_dir else None
@@ -142,6 +143,10 @@ def record_step(index, command, output, code, status):
         (report / f'{index:02d}.log').write_text('$ ' + ' '.join(command) + '\n' + output, encoding='utf-8')
         (report / f'{index:02d}.json').write_text(json.dumps({'command': command, 'exit_code': code, 'status': status, 'finished_utc': datetime.now(timezone.utc).isoformat()}, indent=2), encoding='utf-8')
 
+if args.prepared:
+    commands = commands[3:]
+    check_shutdown()
+
 for index, command in enumerate(commands, start=1):
     print('$ ' + ' '.join(command), flush=True)
     if report:
@@ -198,7 +203,7 @@ for index, command in enumerate(commands, start=1):
     record_step(index, command, output, result.returncode or (1 if failed else 0), 'failed' if failed else 'passed')
     if failed:
         raise SystemExit(result.returncode or 1)
-    if index == 3:
+    if not args.prepared and index == 3:
         check_shutdown()
 if report:
     (report / 'complete.json').write_text(json.dumps({'scope': args.scope, 'steps': len(commands), 'status': 'passed', 'finished_utc': datetime.now(timezone.utc).isoformat()}, indent=2), encoding='utf-8')

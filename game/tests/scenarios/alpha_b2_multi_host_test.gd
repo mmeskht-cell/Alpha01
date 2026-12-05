@@ -1,17 +1,9 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Same B2 counter and UI controller, original customers G02 and G04.
 ## No separate quest menus, invented funds, or virtual repair inventory.
 const Scene = preload("res://scenes/app/alpha_b2_service_multi.tscn")
 var host: Control
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, name: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",name)
-	return ok
 
 func press(id: String) -> bool:
 	var button := host.find_child(id,true,false) as Button

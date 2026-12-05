@@ -1,13 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Relations = preload("res://src/domain/object_relation_primitives.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(value: bool, label: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func node(kind: String = "atomic", parent: String = "", container: String = "", capable: bool = false) -> Dictionary:
 	return {"kind": kind, "parent_id": parent, "container_id": container, "owner_id": "player", "custodian_id": "player", "container_capable": capable, "locked": false}

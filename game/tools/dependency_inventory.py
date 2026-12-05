@@ -12,21 +12,19 @@ import re
 from collections import deque
 from pathlib import Path
 
+from run_validation import CORE, campaign_cases, domain_cases, window_cases
+
 RESOURCE = re.compile(r"res://[A-Za-z0-9_./-]+")
 RUNNER_TEST = re.compile(r"(?:unit|scenarios)/[A-Za-z0-9_]+")
 MANUAL = (
-    "scenarios/alpha42_traffic_capacity_test.gd",
-    "scenarios/alpha_cross_system_42day_test.gd",
     "scenarios/alpha_42day_real_office_test.gd",
     "scenarios/merchant_office_ui_test.gd",
 )
 SCAN_SUFFIXES = {".gd", ".tscn", ".tres", ".godot", ".json", ".gdshader"}
-WINDOW_WORKFLOW = ".github/workflows/gate1-window.yml"
 
 
 def discover(project: Path) -> dict:
-    root = project.parent
-    files = {p.relative_to(project).as_posix(): p for p in project.rglob("*") if p.is_file()}
+    files = {p.relative_to(project).as_posix(): p for p in project.rglob("*") if p.is_file() and ".godot" not in p.relative_to(project).parts}
     edges = {}
     unresolved = {}
     for relative, path in files.items():
@@ -75,19 +73,14 @@ def discover(project: Path) -> dict:
                 fixed.add(p)
         if "audio_shutdown_test.gd" in script:
             fixed.add("tests/scenarios/audio_shutdown_test.gd")
-    window = set()
-    workflow_path = root / WINDOW_WORKFLOW
-    if workflow_path.is_file():
-        source = workflow_path.read_text(encoding="utf-8")
-        for target in RESOURCE.findall(source):
-            if target.startswith("res://tests/window/"):
-                relative = target.removeprefix("res://")
-                if relative in files:
-                    window.add(relative)
+    native = (*window_cases("720", "ko", focused=False), *campaign_cases())
+    window = {f"tests/{case.entry}.gd" for case in native} | {f"tests/{CORE}.gd"}
+    authority = {f"tests/{case.entry}.gd" for case in domain_cases() if not case.entry.endswith(".py")}
     manual = {"tests/" + entry for entry in MANUAL if "tests/" + entry in files}
     runtime = closure({main})
     fixed_reach = closure(fixed)
     window_reach = closure(window)
+    authority_reach = closure(authority)
     manual_reach = closure(manual)
     classified = {}
     for path in sorted(p for p in files if p.endswith((".gd", ".tscn"))):
@@ -98,6 +91,8 @@ def discover(project: Path) -> dict:
             uses.append("fixed_ci_static")
         if path in window_reach:
             uses.append("window_ci_static")
+        if path in authority_reach:
+            uses.append("authority_ci_static")
         if path in manual_reach:
             uses.append("manual_static")
         classified[path] = uses or ["unclassified_static"]
@@ -106,14 +101,15 @@ def discover(project: Path) -> dict:
         "entry_scene": main,
         "counts": {
             "game_files": len(files), "player_static": len(runtime),
-            "fixed_test_roots": len(fixed), "window_test_roots_from_local_workflow": len(window),
+            "fixed_test_roots": len(fixed), "window_test_roots_from_runner": len(window),
+            "authority_test_roots_from_runner": len(authority),
             "manual_test_roots": len(manual),
             "unclassified_code_or_scene": sum(v == ["unclassified_static"] for v in classified.values()),
             "unresolved_literal_references": sum(map(len, unresolved.values())),
         },
         "roots": {
             "player": [main], "fixed_ci": sorted(fixed),
-            "window_ci_local_workflow": sorted(window), "manual": sorted(manual),
+            "window_ci_runner": sorted(window), "authority_ci_runner": sorted(authority), "manual": sorted(manual),
         },
         "classifications": classified,
         "unresolved_literals": unresolved,

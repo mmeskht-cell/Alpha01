@@ -1,18 +1,13 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Fixture = preload("res://tests/fixtures/p2_watch_state.gd")
 const GenericAppraisalPanelScript = preload("res://src/presentation/generic_appraisal_panel.gd")
-var checks: int = 0
-var failures: int = 0
+
+
 var session: RefCounted
 var panel: ScrollContainer
 var last: Dictionary = {}
 var serial: int = 0
 
-func check(ok: bool,label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
 
 func _initialize() -> void:
 	run.call_deferred()

@@ -1,19 +1,14 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Runtime = preload("res://src/application/foundation_runtime.gd")
 const Legacy = preload("res://src/persistence/save_repository.gd")
 const Probe = preload("res://tests/fixtures/checkpoint_campaign_probe.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var checks: int = 0
-var failures: int = 0
+
+
 var rt: RefCounted
 var serial: int = 0
 var directory: String
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func cmd(kind: String, p: Dictionary = {}) -> Dictionary:
 	serial += 1

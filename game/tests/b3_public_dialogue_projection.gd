@@ -1,15 +1,8 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Alpha = preload("res://src/domain/alpha_shop_cycle.gd")
 const Dialogue = preload("res://src/presentation/b3_counter_dialogue.gd")
 const Quote = preload("res://src/presentation/b3_ratio_offer.gd")
-var checks := 0
-var failures := 0
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ",label)
 
 func _initialize() -> void:
 	var notes := {"offers":[{"action_id":"z_offer"}],"claim_challenges":[{"action_id":"a_challenge","slot":"function_detail","verified_reading":"SECRET"}],"statements":[{"action_id":"m_withdraw","kind":"withdraw","slot":"wear_detail"}]}

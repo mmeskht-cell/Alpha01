@@ -1,14 +1,6 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Runtime = preload("res://src/application/foundation_runtime.gd")
 const Fixture = preload("res://tests/fixtures/foundation_state.gd")
-var failures: int = 0
-var checks: int = 0
-
-func check(condition: bool, label: String) -> void:
-	checks += 1
-	if not condition:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func _initialize() -> void:
 	var directory: String = "user://zt_rebuild/integration_" + str(Time.get_ticks_usec())

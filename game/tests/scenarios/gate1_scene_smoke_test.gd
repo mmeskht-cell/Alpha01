@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Initialization/DTO smoke only. Never opens the persistent campaign slot.
 const PATHS: Array = [
 	"res://scenes/app/gate1_day_one.tscn",
@@ -9,14 +9,7 @@ const PATHS: Array = [
 	"res://scenes/app/customer_inspection_refusal_preview.tscn",
 	"res://scenes/app/component_market_preview.tscn"
 ]
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func _initialize() -> void:
 	_run.call_deferred()

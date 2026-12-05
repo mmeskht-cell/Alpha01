@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Play = preload("res://tests/fixtures/b3_campaign_play.gd")
 const Catalog = preload("res://src/domain/b3_integrated_catalog.gd")
 const Seed = preload("res://src/content/b3_integrated_campaign_seed.gd")
@@ -18,15 +18,7 @@ const EXISTING := {
 	"utility_08_multimeter":["EL06","demo_electronics",["electronics_buy","electronics_sale"]],
 	"utility_10_control_module":["F3S01","f3_module_b",["f3_spare_buy"]]
 }
-var checks := 0
-var failures := 0
 
-func check(condition: bool,message: String) -> bool:
-	checks+=1
-	if not condition:
-		failures+=1
-		printerr("FAIL: ",message)
-	return condition
 
 func subset(expected: Dictionary,actual: Dictionary) -> bool:
 	for id: Variant in expected:

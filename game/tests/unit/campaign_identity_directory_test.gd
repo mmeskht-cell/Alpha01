@@ -1,17 +1,10 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Directory = preload("res://src/domain/campaign_identity_directory.gd")
 const Fixture = preload("res://tests/fixtures/gate0_c_state.gd")
 const Objects = preload("res://src/domain/object_schema.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
 const Format = preload("res://src/domain/snapshot_format.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, message: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", message)
 
 func _initialize() -> void:
 	var defs: Dictionary = Fixture.definitions()

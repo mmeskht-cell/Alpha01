@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## A 42-day profile with 33 genuine watch visits, 132 instrument readings.
 ## Unlike synthetic state edits, EVERY reading is a GameSession command.
 const Watch=preload("res://tests/fixtures/p2_watch_state.gd")
@@ -7,14 +7,7 @@ const Objects=preload("res://src/domain/object_schema.gd")
 const Retention=preload("res://src/domain/appraisal_history_retention.gd")
 const Rules=preload("res://src/domain/value_rules.gd")
 const Checkpoint=preload("res://src/persistence/checkpoint_format.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func command(s:RefCounted,kind:String,id:String,p:Dictionary={})->bool:
 	var result:Dictionary=s.execute({"action_id":id,"expected_revision":s.snapshot().revision,"type":kind,"payload":p})

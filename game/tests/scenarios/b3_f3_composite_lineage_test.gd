@@ -79,6 +79,7 @@ func f3_route(integrated:bool=false)->bool:
 		check(f3_basis(purchased,[F3.ROOT,"F3R01_A",F3.BAD])==70 and f3_basis(disassembled,[F3.ROOT,"F3R01_A",F3.BAD])==70,"actual allocated purchase basis preserved on detach")
 		check(disassembled.items[F3.BAD].parent_id=="" and disassembled.items[F3.BAD].owner_id=="player" and disassembled.items.size()==purchased.items.size(),"detached original identity remains real stock")
 		var attach:Dictionary={"actor":"player","root_id":F3.ROOT,"child_id":F3.SPARE}
+		if not _expanded_footprint(fork_session(src,incomplete),attach): return false
 		if not f3_work(s,"spatial_attach",attach): return false
 		var assembled:Dictionary=s.snapshot()
 		check(not s.spatial_action_preview("spatial_attach",{"actor":"player","root_id":F3.ROOT,"child_id":F3.BAD}).get("ok",false) and s.snapshot()==assembled,"duplicate compatible tag rejected without mutation")
@@ -139,6 +140,50 @@ func f3_route(integrated:bool=false)->bool:
 			print("B3_INTEGRATED_COMPOSITE_WITNESS ",JSON.stringify({"seed":seed_value,"root":F3.ROOT,"replacement":F3.SPARE,"ledger_entries":final.ledger.size(),"work_entries":history.work_records.size()}))
 		return true
 	return false
+
+func _expanded_footprint(s: RefCounted,attach: Dictionary) -> bool:
+	if not check(s!=null,"independent composition fixture"): return false
+	var before: Dictionary = s.snapshot()
+	var projected: Dictionary = s.spatial_action_preview("spatial_attach",attach)
+	if not check(projected.get("ok",false) and projected.has("body_after") and s.snapshot()==before,
+		"free attachment projects a body without mutation"): return false
+	var body: Dictionary = projected.body_after
+	var origin := Vector2i(int(body.x),int(body.y))
+	var completed := Rect2i(origin,Vector2i(int(body.width),int(body.height)))
+	var dimensions: Array = s.spatial_dimensions(F3.ROOT)
+	var rotated: bool = before.items[F3.ROOT].rotated
+	var current_size := Vector2i(int(dimensions[1] if rotated else dimensions[0]),int(dimensions[0] if rotated else dimensions[1]))
+	var current := Rect2i(origin,current_size)
+	var obstruction := {"actor":"player","item_id":F3.BAD,"inventory":"player_stock","rotated":false}
+	for y: int in range(completed.position.y,completed.end.y):
+		for x: int in range(completed.position.x,completed.end.x):
+			if current.has_point(Vector2i(x,y)): continue
+			obstruction.x = x
+			obstruction.y = y
+			if s.spatial_action_preview("spatial_move",obstruction).get("ok",false): break
+		if obstruction.has("x") and s.spatial_action_preview("spatial_move",obstruction).get("ok",false): break
+	if not check(obstruction.has("x") and s.spatial_action_preview("spatial_move",obstruction).get("ok",false),
+		"detachment frees a real cell in the completed footprint"): return false
+	if not f3_work(s,"spatial_move",obstruction): return false
+	var blocked: Dictionary = s.snapshot()
+	var refused: Dictionary = s.spatial_action_preview("spatial_attach",attach)
+	if not check(refused.get("error")=="inventory_placement"
+		and not s.execute(command(s,"spatial_attach",attach)).get("ok",false) and s.snapshot()==blocked,
+		"overlap blocks both preview and commit without consuming either part"): return false
+	obstruction.x = before.items[F3.BAD].x
+	obstruction.y = before.items[F3.BAD].y
+	obstruction.rotated = before.items[F3.BAD].rotated
+	if not f3_work(s,"spatial_move",obstruction) or not f3_work(s,"spatial_attach",attach): return false
+	var after: Dictionary = s.snapshot()
+	dimensions = s.spatial_dimensions(F3.ROOT)
+	return check(after.items[F3.SPARE].parent_id==F3.ROOT and after.items[F3.BAD].parent_id==""
+		and after.items[F3.BAD].provenance_id==before.items[F3.BAD].provenance_id
+		and after.items[F3.BAD].owner_id==before.items[F3.BAD].owner_id and after.items[F3.BAD].basis==before.items[F3.BAD].basis
+		and after.items[F3.BAD].x==before.items[F3.BAD].x and after.items[F3.BAD].y==before.items[F3.BAD].y
+		and after.items.size()==before.items.size() and after.wallets==before.wallets and after.ledger==before.ledger
+		and int(after.items[F3.ROOT].x)==body.x and int(after.items[F3.ROOT].y)==body.y
+		and int(dimensions[1 if rotated else 0])==body.width and int(dimensions[0 if rotated else 1])==body.height,
+		"clearing the footprint restores the same spare and the exact projected body without loss or payment")
 
 func f3_choices()->bool:
 	for seed_value:int in range(101,125):

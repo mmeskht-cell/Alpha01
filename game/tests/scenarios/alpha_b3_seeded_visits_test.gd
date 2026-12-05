@@ -1,16 +1,9 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B3-M5 pure planner checks. No new NPC wallets/goods/trades are created.
 ## These are authored candidate slots, NOT claimed actual funded visits.
 const Source = preload("res://src/content/alpha_b3_fx_seed.gd")
 const Randomizer = preload("res://src/domain/alpha_b3_visit_randomizer.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func _finish() -> void:
 	print("ALPHA_B3_SEEDED_VISIT_CHECKS=", checks, " failures=", failures)

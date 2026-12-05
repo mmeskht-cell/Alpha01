@@ -1,18 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Seed=preload("res://src/content/demo7_seed.gd")
 const Runtime=preload("res://src/application/demo7_runtime.gd")
 const CivilianSeed=preload("res://src/content/civilian_candidate_seed.gd")
 const ConditionSession=preload("res://src/domain/game_session.gd")
 const CheckpointFormat=preload("res://src/persistence/checkpoint_format.gd")
 const ValueRules=preload("res://src/domain/value_rules.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func action(r:RefCounted,kind:String,p:Dictionary={})->bool:
 	var v:Dictionary=r.view()
@@ -445,7 +438,16 @@ func _design_conformance()->void:
 	check(not condition_command(owned,"observe",p).ok and owned.snapshot()==inspected,"same known review refused")
 	if not condition_action(owned,"calendar_close",{"contract_choices":{}}):
 		return
+	var untended: Dictionary = owned.snapshot()
+	var care := {"actor":"player","item_id":"CR06"}
+	if not check(condition_action(owned,"clean_exterior",care),"owned condition V2 item accepts cosmetic care"): return
 	var evening:Dictionary=owned.snapshot()
+	check(evening.items==untended.items and evening.wallets==untended.wallets
+		and evening.game_minutes==untended.game_minutes and evening.ledger==untended.ledger,
+		"exterior care has no physical, money, or time effect")
+	check(evening.object_events.size()==untended.object_events.size()+1 and evening.object_events.back().type=="clean_exterior"
+		and not condition_command(owned,"clean_exterior",care).ok and owned.snapshot()==evening,
+		"care records the original item once and rejects a repeat")
 	p.key="complete"
 	var first:Dictionary=owned.execute({"action_id":"zz_b_review","expected_revision":evening.revision,"type":"observe","payload":p})
 	check(first.ok and owned.snapshot().game_minutes==evening.game_minutes and owned.snapshot().wallets==evening.wallets,"owned evening review free")

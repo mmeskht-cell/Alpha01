@@ -1,16 +1,9 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## A real opt-in 42-day exchange on the common GameSession wallet authority.
 const Watch=preload("res://tests/fixtures/p2_watch_state.gd")
 const Session=preload("res://src/domain/game_session.gd")
 const Finance=preload("res://src/domain/calendar_exchange_market.gd")
-var checks:int=0
-var failures:int=0
 
-func check(value:bool,label:String)->void:
-	checks+=1
-	if not value:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func fixture()->Dictionary:
 	var original:RefCounted=Watch.fresh()

@@ -1,17 +1,12 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Stage3 native office wiring. A bounded public projection controls
 ## visible buttons; the button payload is always action+exact revision.
 const Office=preload("res://src/presentation/native_office.gd")
-var checks:int=0
-var failures:int=0
+
+
 var actions:Array=[]
 var office:VBoxContainer
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func money(n:int)->Dictionary:
 	return {"VKC":n,"USD":0}

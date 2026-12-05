@@ -1,15 +1,9 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Scene = preload("res://scenes/app/alpha_b1.tscn")
-var checks: int = 0
-var failures: int = 0
+
+
 var host: Control
 
-func check(ok: bool, name: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", name)
-	return ok
 
 func click(name: String) -> bool:
 	var button := host.find_child(name, true, false) as Button

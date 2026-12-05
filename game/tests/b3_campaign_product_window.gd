@@ -641,9 +641,10 @@ func rx_trade_route(target: String,size: Vector2i,location: String) -> bool:
 		and basis_label.text.begins_with("Item basis" if prefs.language=="en" else "물품 원가"),
 		"RX: real grid capacity, owner and basis in the chosen language"): return false
 	var row: Dictionary = Catalog.models()[target]
+	if not check(str(row.model)==str(bought.items[target].def_id),"RX: catalog model and acquired definition agree"): return false
 	var token := host.find_child("stock_"+target,true,false) as Control
 	var sprite := token.get_node_or_null("ItemArt") as Sprite2D if token else null
-	if not check(sprite!=null and sprite.is_visible_in_tree() and exact_model_face(sprite.texture,CounterArt.ITEMS.model_texture(row.model,"stock",target)),
+	if not check(sprite!=null and sprite.is_visible_in_tree() and exact_model_face(sprite.texture,CurrentItemArt.article(str(row.model),target,false)),
 		"RX: stock image keeps the actual model"): return false
 	if not await click_navigation(host,"preview_shelf_move"): return false
 	if not check(host.session.snapshot()==bought and host.draft.get("kind")=="alpha_display"

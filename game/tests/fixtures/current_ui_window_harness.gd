@@ -1,8 +1,7 @@
 extends "res://tests/fixtures/native_window_harness.gd"
 ## Shared native product witness: exact real pointer, capture, lifecycle and domain-facing navigation.
-## Legacy F2/F5 migration routes use the same pointer contract until their remaining witnesses are replaced.
 const ProductRepo = preload("res://src/persistence/save_repository.gd")
-const CounterArt = preload("res://src/presentation/native_v23_art.gd")
+const CurrentItemArt = preload("res://src/presentation/b3_rx3_art.gd")
 var host: Control
 var out: String
 
@@ -26,14 +25,8 @@ func click(name: String, phase: String) -> bool:
 	if not check(root.get_visible_rect().has_point(point), "button inside visible viewport " + name):
 		return false
 	var before: int = int(host.session.snapshot().revision)
-	for down: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = down
-		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
-		event.position = point
-		event.global_position = point
-		root.push_input(event, true)
+	pointer(point,true)
+	pointer(point,false)
 	await frames()
 	if name == "intro_skip":
 		return check(not host._intro and host.session.snapshot().revision == before, "skip intro without state effect")
@@ -50,14 +43,8 @@ func click_navigation(scene: Control, button_id: String) -> bool:
 	if not check(root.get_visible_rect().has_point(point),
 			"navigation pointer within 720p " + button_id):
 		return false
-	for down: bool in [true,false]:
-		var event := InputEventMouseButton.new()
-		event.button_index=MOUSE_BUTTON_LEFT
-		event.pressed=down
-		event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
-		event.position=point
-		event.global_position=point
-		root.push_input(event,true)
+	pointer(point,true)
+	pointer(point,false)
 	await frames()
 	return true
 
@@ -75,14 +62,6 @@ func release_host() -> void:
 		host.queue_free()
 	await frames()
 
-func finish() -> void:
-	await release_host()
-	print("B3_SPATIAL_WEEK_WINDOW: ", checks, " checks, ", failures, " failures")
-	# All nested await continuations must unwind before SceneTree teardown.
-	# Keep the CI leak detector strict: never suppress the engine warning.
-	Node.print_orphan_nodes()
-	call_deferred("quit", 0 if failures == 0 else 1)
-
 func visible_action(id: String) -> bool:
 	var action_node := host.find_child(id,true,false) as Control
 	return action_node!=null and action_node.is_visible_in_tree()
@@ -94,32 +73,6 @@ func counter_key(key: Key) -> void:
 		event.pressed = pressed
 		root.push_input(event,true)
 	await frames()
-
-func wait_for_counter_view() -> void:
-	if not host.reduce_motion: await create_timer(0.30).timeout
-	await frames()
-
-func start_counter_appraisal(use_space: bool = false) -> bool:
-	var before: Dictionary = host.session.snapshot()
-	if use_space:
-		await counter_key(KEY_SPACE)
-	else:
-		if not await click_navigation(host,"specimen"): return false
-	await wait_for_counter_view()
-	return (check(host.counter_view.is_visible_in_tree() and is_equal_approx(host.counter_view.pitch,1.0) and not host.scenery.is_visible_in_tree(),"physical tabletop fills the downward view")
-		and check(host.zoom and not visible_action("offer") and host.session.snapshot()==before,"appraisal input changes the view only, with no offer control"))
-
-func leave_counter_appraisal(use_key: bool = false) -> bool:
-	var before: Dictionary = host.session.snapshot()
-	if use_key:
-		await counter_key(KEY_F)
-	else:
-		if not await click_navigation(host,"finish_appraisal"): return false
-	await wait_for_counter_view()
-	return (check(host.scenery.is_visible_in_tree() and not host.counter_view.is_visible_in_tree(),"raise head to the front room")
-		and check(not host.zoom and visible_action("counter_offer") and host.session.snapshot()==before,"return to the same customer and specimen without an authority change"))
-
-## Same protected 100 VKC fixture; actual native pointer controls only.
 
 func configure_native_window(resolution: Vector2i) -> bool:
 	root.mode = Window.MODE_WINDOWED
@@ -179,19 +132,18 @@ func drag_with_result(source: Control,target: Control,expected: bool) -> bool:
 	var prior := start
 	for step in range(11):
 		var point := start.lerp(end,float(step)/10)
-		if not check(await sync_pointer(point),"native pointer matches drag motion"): return false
-		var move := InputEventMouseMotion.new()
-		move.position=point
-		move.global_position=point
-		move.relative=point-prior
-		move.button_mask=0 if step==0 else MOUSE_BUTTON_MASK_LEFT
-		root.push_input(move,true)
 		if step==10:
-			await process_frame
-			var final_hover := root.gui_get_hovered_control()
-			print("W20_DRAG_RELEASE requested=",point," actual=",root.get_mouse_position()," local=",target.get_local_mouse_position()," target_size=",target.size," hover=",str(final_hover.get_path()) if is_instance_valid(final_hover) else "none")
-			if not check(Rect2(Vector2.ZERO,target.size).has_point(target.get_local_mouse_position()),"native release inside intended target"): return false
+			point = await _follow_drag_target(target,prior)
+			if not check(point.is_finite(),"native release inside the moving target"): return false
 			if not check(root.gui_is_dragging(),"drag still active before native release"): return false
+		else:
+			if not check(await sync_pointer(point),"native pointer matches drag motion"): return false
+			var move := InputEventMouseMotion.new()
+			move.position=point
+			move.global_position=point
+			move.relative=point-prior
+			move.button_mask=0 if step==0 else MOUSE_BUTTON_MASK_LEFT
+			root.push_input(move,true)
 		if step==0 or step==10:
 			var press := InputEventMouseButton.new()
 			press.position=point
@@ -212,6 +164,23 @@ func drag_with_result(source: Control,target: Control,expected: bool) -> bool:
 	print("W20_DRAG_END started=",saw_drag," successful=",root.gui_is_drag_successful()," revision=",host.session.snapshot().revision)
 	return check(saw_drag,"real GUI drag started") and check(root.gui_is_drag_successful()==expected,"real GUI drop accepted" if expected else "real GUI drop rejected")
 
+# Paper, gaze and hover animations can move a live drop target during the
+# gesture. Release only when the native pointer actually reaches that control.
+func _follow_drag_target(target: Control, prior: Vector2) -> Vector2:
+	for attempt: int in range(8):
+		if not is_instance_valid(target) or not target.is_visible_in_tree(): break
+		var point := target.get_global_transform_with_canvas()*(target.size*0.5)
+		if not root.get_visible_rect().has_point(point) or not await sync_pointer(point): break
+		motion(point,prior)
+		await process_frame
+		if not is_instance_valid(target) or not root.gui_is_dragging(): break
+		var actual := root.get_mouse_position()
+		if Rect2(Vector2.ZERO,target.size).has_point(target.get_local_mouse_position()):
+			print("RX_DRAG_RELEASE attempt=",attempt+1," requested=",point," actual=",actual)
+			return actual
+		prior = point
+	return Vector2.INF
+
 func actions(steps: Array) -> bool:
 	for step: Array in steps:
 		if not await click(step[0],step[1]): return false
@@ -224,6 +193,7 @@ func exact_model_face(shown: Texture2D, original: Texture2D) -> bool:
 	if shown==null or original==null: return false
 	var pixels := original.get_image()
 	if pixels==null or pixels.is_empty(): return false
+	if pixels.is_compressed() and pixels.decompress()!=OK: return false
 	var used := pixels.get_used_rect()
 	if not used.has_area(): return false
 	if used.size==pixels.get_size():

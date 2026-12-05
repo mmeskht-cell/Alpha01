@@ -429,6 +429,49 @@ func commission_memory()->bool:
 		return true
 	return false
 
+func battery_cold_settlement() -> bool:
+	for seed_value: int in range(101,125):
+		var source := trial(seed_value,"regional_late_v2")
+		var session := fresh(source)
+		if session==null or not go(session,"alpha_open") or not next_open(session): return false
+		if not enter(session,"battery_buy"): continue
+		if not settle_item(session,"BAT02",40) or not display_item(session,"BAT02"): return false
+		if not next_open(session) or not next_open(session): return false
+		if FOUR not in session.snapshot().alpha_shop.random_visits.plan: continue
+		if not enter(session,FOUR): return false
+		var view: Dictionary = session.alpha_view()
+		var bid := int(view.get("customer_bid_vkc",0))
+		if bid<=0: continue
+		var before: Dictionary = session.snapshot()
+		if not check(view.active.id==FOUR and view.appraisal.item_id=="BAT02"
+			and view.market_bulletin.split("\n",false).size()==14 and session.snapshot()==before,
+			"V2 buyer and public seven-market report are bound to the active visit"): return false
+		if not go(session,"alpha_price_offer",{"amount":bid}): return false
+		var agreed: Dictionary = session.snapshot()
+		if not check(session.alpha_view().appraisal.accepted.get("amount")==bid
+			and agreed.wallets==before.wallets and agreed.ledger==before.ledger and agreed.items==before.items,
+			"agreement leaves funds and physical battery pending"): return false
+		var repo := Repo.new("user://zt_rebuild/f2_v2_battery_%d"%seed_value)
+		var cold := fresh(source)
+		if not check(cold!=null and repo.save_session(session,"battery").get("ok",false)
+			and repo.load_session(cold,"battery").get("ok",false)
+			and cold.snapshot()==agreed and cold.alpha_view()==session.alpha_view(),
+			"V2 cold agreement resolves against the original source"): return false
+		var fit: Dictionary = cold.spatial_fit("BAT02","G11_grid")
+		if not fit.get("ok",false): return false
+		var sale := trade(FOUR,"player","G11",bid,"G11_grid",fit.x,fit.y)
+		sale.merge({"item_id":"BAT02","rotated":fit.rotated},true)
+		if not go(cold,"alpha_trade",sale) or not go(cold,"alpha_ack_exit"): return false
+		var paid: Dictionary = cold.snapshot()
+		if not check(paid.items.BAT02.owner_id=="G11" and paid.items.BAT02.basis.VKC==40
+			and paid.ledger.size()==before.ledger.size()+1 and paid.ledger.back().basis.VKC==40
+			and paid.wallets.player.VKC==before.wallets.player.VKC+bid and paid.wallets.G11.VKC==before.wallets.G11.VKC-bid,
+			"V2 settles the same item, cost basis and finite counterparty once"): return false
+		return check(repo.save_session(cold,"battery").get("ok",false) and repo.load_session(session,"battery").get("ok",false)
+			and session.snapshot()==paid and not session.alpha_view().has("customer_bid_vkc"),
+			"V2 paid generation reloads without projecting a stale bid")
+	return false
+
 func _initialize()->void:
 	var args:=OS.get_cmdline_user_args()
 	var part:String = args[0] if args.size()==1 else "all"
@@ -445,7 +488,9 @@ func _initialize()->void:
 	if part in ["all","scope"]: expanded_scope()
 	if part in ["all","week"]: check(complete_tool_week(),"expanded paid seven-day route reached")
 	if part in ["all","supplier"]: check(expanded_supply(),"expanded actual repeat supplier branches reached")
-	if part in ["all","authority"]: check(authority_audit(),"V2 authority and archive audit path reached")
+	if part in ["all","authority"]:
+		check(authority_audit(),"V2 authority and archive audit path reached")
+		check(battery_cold_settlement(),"V2 battery settlement and cold generations reached")
 	if part in ["all","service_memory"]: check(service_memory(),"real paid and unpaid service memory branches reached")
 	if part in ["all","commission_memory"]: check(commission_memory(),"real fulfilled and cancelled commission memory branches reached")
 	print("B3_F2_REGIONAL_PART ",part,": ",checks," checks, ",failures," failures")

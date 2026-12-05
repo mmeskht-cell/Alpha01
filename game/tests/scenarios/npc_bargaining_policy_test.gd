@@ -1,18 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## 42-day same real seller, actual trade-backed memory reprices a repeat
 ## encounter without editing a prior receipt, inventing liquidity or exposing
 ## the customer's private negotiation trait.
 const Watch=preload("res://tests/fixtures/p2_watch_state.gd")
 const Session=preload("res://src/domain/game_session.gd")
 const Policy=preload("res://src/domain/npc_bargaining_policy.gd")
-var checks:int=0
-var failures:int=0
 
-func check(ok:bool,label:String)->void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func fixture()->Dictionary:
 	var old:RefCounted=Watch.fresh()

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## One bounded engineering workload, not a simulated story or player campaign.
 ## Existing generic fixture, 1 new atomic stock and 1 purchase per day.
 const Session = preload("res://src/domain/game_session.gd")
@@ -6,17 +6,12 @@ const Fixture = preload("res://tests/fixtures/gate0_c_state.gd")
 const Format = preload("res://src/persistence/checkpoint_format.gd")
 const Repo = preload("res://src/persistence/checkpoint_repository.gd")
 const Legacy = preload("res://src/domain/snapshot_format.gd")
-var checks: int = 0
-var failures: int = 0
+
+
 var directory: String = "user://zt_rebuild/capacity_" + str(Time.get_ticks_usec())
 var session: RefCounted
 var serial: int = 0
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func fresh() -> RefCounted:
 	var initial: Dictionary = Fixture.make()

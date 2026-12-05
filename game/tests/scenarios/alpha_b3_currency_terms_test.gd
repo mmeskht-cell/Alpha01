@@ -1,18 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B3 currency access must follow visible, immutable source terms; no
 ## invented citywide VKC collapse, dealer wallet leak or minting.
 const Source = preload("res://src/content/alpha_b3_fx_seed.gd")
 const M2 = preload("res://src/content/alpha_b3_market_m2_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Money = preload("res://src/domain/alpha_b3_currency_terms.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, reason: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", reason)
 
 func fresh(src: Dictionary) -> RefCounted:
 	var s := Session.new()

@@ -5,13 +5,8 @@ import re
 import subprocess
 
 UI_FILES = {
-    "game/src/presentation/spatial_management.gd",
-    "game/src/presentation/generic_trade_history.gd",
-    "game/src/presentation/native_history_browser.gd",
-    "game/src/presentation/native_office.gd",
-    "game/tests/window/civilian_candidate_window.gd",
-    "game/tests/window/native_v23_window.gd",
-    "game/tests/window/composition_inventory_window.gd",
+    "game/src/presentation/b3_work_tray.gd",
+    "game/tests/b3_rx33_core_product_window.gd",
     "game/locales/keys.json",
     "game/locales/core.pot",
     "game/locales/ko/core.po",
@@ -30,7 +25,7 @@ def classify(paths):
     return "full"
 
 def self_test():
-    ui = "game/src/presentation/spatial_management.gd"
+    ui = "game/src/presentation/b3_work_tray.gd"
     assert classify([ui, "PROJECT_STATE.json"]) == "focused"
     assert classify(["game/locales/en/core.po"]) == "focused"
     assert classify([ui, "game/src/domain/wallet.gd"]) == "full"
@@ -39,6 +34,8 @@ def self_test():
     assert classify([ui, "game/src/presentation/spatial_demo7_host.gd"]) == "full"
     assert classify([ui, ".github/workflows/game-ci.yml"]) == "full"
     assert classify([ui, "game/tools/select_ci_scope.py"]) == "full"
+    assert classify([ui, "game/tools/run_validation.py"]) == "full"
+    assert classify([ui, "game/src/presentation/b3_rx_shop.gd"]) == "full"
     assert classify([ui, "development/FULL_CI_CHECKPOINT.md"]) == "full"
     assert classify(["PROJECT_STATE.json"]) == "full"
     assert classify([]) == "full"

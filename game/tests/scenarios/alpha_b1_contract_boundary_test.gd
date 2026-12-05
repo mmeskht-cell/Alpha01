@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## Authored D1 offer -> D4 due/extension -> D5 delivery -> D6 factual news.
 ## The new profile uses real VKC transfers only, no minute-spending or mint.
 const B1 = preload("res://src/content/alpha_b1_seed.gd")
@@ -6,14 +6,7 @@ const B2 = preload("res://src/content/alpha_b2_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const Story = preload("res://src/domain/alpha_story_projection.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, name: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", name)
 
 func fresh(data: Dictionary) -> RefCounted:
 	var s := Session.new()

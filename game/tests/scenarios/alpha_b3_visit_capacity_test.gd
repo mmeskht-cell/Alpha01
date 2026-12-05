@@ -1,16 +1,9 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## B3-M1: audit real 7-day B2 source, never compensate for a schedule gap
 ## by adding an imaginary visit, item, buyer or currency unit.
 const Source = preload("res://src/content/alpha_b2_service_multi_seed.gd")
 const Capacity = preload("res://src/domain/alpha_b3_visit_capacity.gd")
-var checks: int=0
-var failures: int=0
 
-func check(ok: bool, label: String) -> void:
-	checks+=1
-	if not ok:
-		failures+=1
-		printerr("FAIL: ",label)
 
 func _initialize() -> void:
 	var source: Dictionary=Source.content()

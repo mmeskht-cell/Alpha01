@@ -1,17 +1,12 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Session = preload("res://src/domain/game_session.gd")
 const Fixture = preload("res://tests/fixtures/foundation_state.gd")
 const Catalog = preload("res://src/content/catalog_loader.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
-var checks: int = 0
-var failures: int = 0
+
+
 var directory: String = "user://zt_rebuild/calendar_pilot_" + str(Time.get_ticks_usec())
 
-func check(ok: bool, label: String) -> void:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func fresh(days: int, cash: int = 1000, version: String = "synthetic-1") -> RefCounted:
 	var seed: Dictionary = Fixture.make()

@@ -1,19 +1,11 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 ## A pre-authored narrative-linked commission is protected from RNG only
 ## after genuine counter acceptance. Unaccepted pickups never materialize.
 const Source = preload("res://src/content/alpha_b3_random_runtime_seed.gd")
 const Session = preload("res://src/domain/game_session.gd")
 const Repo = preload("res://src/persistence/save_repository.gd")
 const Commission = preload("res://src/domain/alpha_commission.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(ok: bool, label: String) -> bool:
-	checks += 1
-	if not ok:
-		failures += 1
-		printerr("FAIL: ", label)
-	return ok
 
 func go(s: RefCounted, type: String, payload: Dictionary = {}) -> bool:
 	var rev: int = int(s.snapshot().revision)

@@ -1,15 +1,8 @@
-extends SceneTree
+extends "res://tests/fixtures/assertion_harness.gd"
 const Evidence = preload("res://src/domain/evidence_primitives.gd")
 const Observation = preload("res://src/domain/observation_record.gd")
 const Rules = preload("res://src/domain/value_rules.gd")
-var checks: int = 0
-var failures: int = 0
 
-func check(value: bool, label: String) -> void:
-	checks += 1
-	if not value:
-		failures += 1
-		printerr("FAIL: ", label)
 
 func _initialize() -> void:
 	var record: Dictionary = {"evidence_id": "R001.wear", "item_id": "R001", "observation_key": "appearance_wear", "observed_value": "visible", "source_type": "visual", "visibility": "player", "observed_at": 5, "dependent_field_versions": {"appearance": 1}, "private_truth": "must_not_leak", "source_ref": "internal_ref"}
