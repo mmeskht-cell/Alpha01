@@ -10,7 +10,7 @@ concurrency:
 jobs:
   select:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
       shards: ${{ steps.scope.outputs.shards }}
@@ -26,7 +26,7 @@ jobs:
           FORCED: ${{ github.event.forced }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:game)" = d861d645036f331fb79021f5695718ff6e287f79
+          test "$(git rev-parse HEAD:game)" = a1038edb44924433d89f613a7022c233459f9287
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
@@ -40,6 +40,42 @@ jobs:
           scope=full
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           python3 game/tools/run_validation.py --list-shards "$scope" | sed 's/^/shards=/' >> "$GITHUB_OUTPUT"
+      - name: Gate matrix on exact engine import
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine_dir="$RUNNER_TEMP/zt-preflight"
+          mkdir -p "$engine_dir" evidence/setup
+          curl -fL --retry 3 --retry-all-errors --max-time 120 -o "$engine_dir/engine.zip" 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip'
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $engine_dir/engine.zip" | sha256sum -c -
+          unzip -q "$engine_dir/engine.zip" -d "$engine_dir"
+          engine="$engine_dir/Godot_v4.7.2-stable_linux.x86_64"
+          chmod +x "$engine"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/zt-preflight-config"
+          export XDG_DATA_HOME="$RUNNER_TEMP/zt-preflight-data"
+          if ! timeout 180 "$engine" --headless --editor --path game --import --quit > evidence/setup/import.log 2>&1; then
+            tail -n 120 evidence/setup/import.log
+            exit 1
+          fi
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+          sys.path.insert(0, "game/tools")
+          from run_validation import FATAL
+          log = Path("evidence/setup/import.log").read_text(errors="replace")
+          if FATAL.search(log):
+              print("\n".join(line for line in log.splitlines() if FATAL.search(line)))
+              raise SystemExit(1)
+          print("PA-F1 preflight: import passed")
+          PY
+      - name: Preserve preflight import log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pa-f1-t2-preflight-${{ github.sha }}
+          path: evidence/setup/import.log
+          if-no-files-found: warn
+          retention-days: 3
   validate:
     needs: select
     runs-on: ubuntu-24.04
@@ -79,8 +115,15 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD:game)" = d861d645036f331fb79021f5695718ff6e287f79
+          test "$(git rev-parse HEAD:game)" = a1038edb44924433d89f613a7022c233459f9287
           python3 game/tools/run_validation.py --godot "$ZT_ENGINE" --scope "$SCOPE" --shard "$SHARD" --out evidence
+      - name: Print failed import diagnostics
+        if: failure()
+        shell: bash
+        run: |
+          if test -f evidence/setup/import.log; then
+            tail -n 100 evidence/setup/import.log
+          fi
       - name: Preserve receipts, logs and screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

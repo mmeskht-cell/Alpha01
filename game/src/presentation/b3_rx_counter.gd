@@ -1493,7 +1493,7 @@ func _draw_surface_leaf() -> void:
 	var picker := _guide_picker(_guide_page,"rx375_material_index",Surface.REFERENCE_MATERIALS,names,_material,_select_material)
 	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker.accessibility_name = _copy("표본 재질","Print material")
-	var can_file := _material in Surface.MATERIALS and _view.card_slots.has("material")
+	var can_file: bool = _material in Surface.MATERIALS and _view.card_slots.has("material")
 	if _surface_expanded:
 		var spread := _row(_guide_page)
 		spread.add_theme_constant_override("separation",12)
