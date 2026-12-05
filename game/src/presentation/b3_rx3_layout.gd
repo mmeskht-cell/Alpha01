@@ -51,6 +51,12 @@ const CLOSED_GUIDE := Rect2(270,476,164,65)
 const LOWERED_CLOSED_GUIDE := Rect2(100,345,181,75)
 const OPEN_GUIDE := Rect2(38,198,413,238)
 const GUIDE_SAMPLE := Rect2(54,214,374,207)
+# Logical 1280 × 720 regions. The tall book ends above the existing tool rack.
+const GUIDE_BOOK := Rect2(32,105,424,504)
+const GUIDE_CHAPTERS := Rect2(53,114,382,48)
+const GUIDE_BODY := Rect2(54,177,378,422)
+const GUIDE_PAGE_ACTIONS := Rect2(53,511,380,53)
+const GUIDE_OBSERVATION_NAV := Rect2(474,94,313,49)
 const TOOL_LABEL := Rect2(39,601,401,32)
 
 static func safe_content(control: Control) -> Rect2:

@@ -140,6 +140,7 @@ def domain_cases():
         ("document", "b3_rx373_document_test", "B3_RX373_DOCUMENT", True, True, 1200),
         ("experiment", "b3_rx2_experiment_test", "B3_RX2_EXPERIMENT", False, False, 1200),
         ("art", "b3_rx31_art_contract", "B3_RX31_ART_CONTRACT", False, False, 180),
+        ("pa-f1-references", "b3_pa_f1_reference_test", "B3_PA_F1_REFERENCE", False, False, 180),
         ("42day-cross-system", "scenarios/alpha_cross_system_42day_test", "ALPHA_CROSS_SYSTEM_42DAY", False, False, 180),
         ("42day-traffic", "scenarios/alpha42_traffic_capacity_test", "ALPHA42_TRAFFIC_CAPACITY", False, False, 120),
     ):

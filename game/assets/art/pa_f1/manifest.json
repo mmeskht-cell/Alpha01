@@ -1,0 +1,573 @@
+{
+  "assets": {
+    "folio.png": {
+      "role": "tall counter guide paper",
+      "sha256": "25a44c8ec60817f5e62490c1f2ffa7a72efc1e83e99a315e716001fd756687f1",
+      "size": [
+        212,
+        252
+      ]
+    },
+    "marks/ardelle.png": {
+      "role": "public maker mark",
+      "sha256": "bf3afb391e77a7e8199ae9f663dafc0a4f50f998fc4b72d168be3e0e2ebdb5ff",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/aster.png": {
+      "role": "public maker mark",
+      "sha256": "8aefedbd97f32ac91d70c5fee5e7e82c55a69a1826cc4f38b27357745544789b",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/avelin.png": {
+      "role": "public maker mark",
+      "sha256": "4c8f214609410e822cf28a4178d7f19d3150cbb40d110abd8a503579dbebbc52",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/bellardi.png": {
+      "role": "public maker mark",
+      "sha256": "a0cf8872f55e936ef9b67d9ba1be5988f4d7b0628681c15b7ac219071747fb7b",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/belorin.png": {
+      "role": "public maker mark",
+      "sha256": "b67feab4d048d2e684ead060e16f307e3b21f982f7301294ca213b9f292f5b2f",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/brastel.png": {
+      "role": "public maker mark",
+      "sha256": "81db51bbdbf2bdd88a26aed62b65f876fdbeec95d1106e8f9034986f78640cef",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/brezna.png": {
+      "role": "public maker mark",
+      "sha256": "3dc4c59ef8fc0eb2973147cb1202835c4de6bc56b19178983bbb2c10e35ec348",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/colburn.png": {
+      "role": "public maker mark",
+      "sha256": "3a7974d5c9b99bdb3417bd6d9365e1df5143028e563ee3d8191376c254bcef1b",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/darnovec.png": {
+      "role": "public maker mark",
+      "sha256": "76bc145f3892a24b0290e258e822a7d67fef33a7cdaf6cb706c4b1ca3eb806bd",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/dawson.png": {
+      "role": "public maker mark",
+      "sha256": "1f2e555e58302f175e900ca53e9967f2aaca6926cfea871ac3308d84ce6f758b",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/doskava.png": {
+      "role": "public maker mark",
+      "sha256": "1b12bbfa5990ea11a15f7231ffba8127890bc5cea4b75a6d0e76595050393afb",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/drovessa.png": {
+      "role": "public maker mark",
+      "sha256": "76f936442fc2c90c979d6baa2cc280884ab33dfb1217ca9733287d9438c83fce",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/estava.png": {
+      "role": "public maker mark",
+      "sha256": "50342f12cff74ba2bcf176815eff0c598759e5c17c724f6a81003ef1a58b8d15",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/falken.png": {
+      "role": "public maker mark",
+      "sha256": "18185760e210a814e4892f7e0be826214dc192660ab1728c38d5463d092f007c",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/gravelin.png": {
+      "role": "public maker mark",
+      "sha256": "4019d1c517aa2fd9843370d4005eb1636120d39da560d5881596c7bfd084dec0",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/gronauer.png": {
+      "role": "public maker mark",
+      "sha256": "2751d9d2d4e235e9c562199612cb2254bcee65d6212720dc806df418fed7ac2d",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/hartmann_kruger.png": {
+      "role": "public maker mark",
+      "sha256": "aca1c49b8a81e802fbc695819234aacc701ff5b160629ae14e4cf7f786e4e360",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/ilvaren.png": {
+      "role": "public maker mark",
+      "sha256": "b52c268d4be4f927cf8fb74784843e895f7bed752d3ecbbe6d25c38afb15f92f",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/izvar.png": {
+      "role": "public maker mark",
+      "sha256": "129f0cceb8234f83e24c8c99682c15c595b747393bd073f9d376d8d97825ca48",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/kalinov.png": {
+      "role": "public maker mark",
+      "sha256": "7ebc41efb855105c553c5c84a90faea8c754d319cadd0e9746b4e85c6dcb55a8",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/karsava.png": {
+      "role": "public maker mark",
+      "sha256": "702903192ce3d714d267007dd9a966ade893c64cea754210226c461470b11d25",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/keldro.png": {
+      "role": "public maker mark",
+      "sha256": "cc3ab2595ed5d62c570894579778af1e942c68d193842263e46b7e6cc12eaf4e",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/korvetz.png": {
+      "role": "public maker mark",
+      "sha256": "fea8d6b19a688601459a354c282d5cfcceaf65f5d1e17fc3d35dfa6448523405",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/lenovar.png": {
+      "role": "public maker mark",
+      "sha256": "6b51ccf7ee6810b0cc2db19392c8a59c802ebc94fb9144f826a18d936c2d8c83",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/lorvane.png": {
+      "role": "public maker mark",
+      "sha256": "83f6cc21d751dcc4b03a96420502f7fe17a72949a13a9ace35a1aae53cce2ed4",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/meren.png": {
+      "role": "public maker mark",
+      "sha256": "fb09b760f74491ddcde8d19a4d9d0bd49c54c79361f6e5181f49ad0684e220ed",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/meridian.png": {
+      "role": "public maker mark",
+      "sha256": "75fce28082e61f947a7a9cb8b8759265abd7f5a9b6a7cc1a47172f8dc442745d",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/mirelda.png": {
+      "role": "public maker mark",
+      "sha256": "9f88dbd8eb98103d36e1e50e4d6d7ac6f4adf9a91d4cdf6600aeb65505ef8d54",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/moldren.png": {
+      "role": "public maker mark",
+      "sha256": "77dbd75a1f0ceede695ed85958f0ca2b97645b25792cbde5f9257de2aaea72de",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/moravska.png": {
+      "role": "public maker mark",
+      "sha256": "f829833b73917d8cef68e884071f0f8a9b90f35552b0c0ac3ed6627911036616",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/namur.png": {
+      "role": "public maker mark",
+      "sha256": "9343f1729b66b9f324207f08a25140c479dbd67489cc69aa691b7b74e372523c",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/neroval.png": {
+      "role": "public maker mark",
+      "sha256": "f55e2d05863e0ad211b09527e9104796c3ae62180db827c24c1e43ee11036151",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/nesvor.png": {
+      "role": "public maker mark",
+      "sha256": "90b0546539d4de40729abd96828b802c8759726084922677adfad42a3afaaa70",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/northglass.png": {
+      "role": "public maker mark",
+      "sha256": "4a73263e3cdad5cbe519857f5a14bdf32b0b275c423ef8d8bf2f1657474abf92",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/orvena.png": {
+      "role": "public maker mark",
+      "sha256": "587aaa5736601158767fe2feaa69ef1ef87c9eec293fd088440a050361bd3996",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/ostrelin.png": {
+      "role": "public maker mark",
+      "sha256": "e4e842034fbf3c672b88b81f02a12059881559e529fdbbb5526197e5c89d76e9",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/precision_intl.png": {
+      "role": "public maker mark",
+      "sha256": "124ab5b840dcf22060fccd77ef1695dbaf11a1fb06133db4e353c6d5096cfd24",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/rostavan.png": {
+      "role": "public maker mark",
+      "sha256": "88e7de50eba30170860f46e71363cc8d05bf445dca076f7aa900c4fe020d593d",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/selvara.png": {
+      "role": "public maker mark",
+      "sha256": "9df56221f5966c739a7f62207397b02709a54a2f29b477782e1d52df8b63dec2",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/siger_adler.png": {
+      "role": "public maker mark",
+      "sha256": "f447bf850adb7e1e68401b2e2db79e313e37538605a9253193743ba15772473f",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/sorevik.png": {
+      "role": "public maker mark",
+      "sha256": "f0cc26afb12ba5d7293eb6c84facf4703c4cc515d9c5aafd5a3afa8c6856a3ab",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/steinberg.png": {
+      "role": "public maker mark",
+      "sha256": "98e6ae46be93966c99e97c800ce8de24a552b8cace6d99150cb92169c3e3dca3",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/tarnel.png": {
+      "role": "public maker mark",
+      "sha256": "e7b11a5e43d4a203c838c98e0a10167bba51a9a9ae07df7b811f899d89e30f09",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/tervika.png": {
+      "role": "public maker mark",
+      "sha256": "6a65aa7061e0e76d839c8c01f12781b0273cbfe9ac446e87cf7abe2ac1d8b8e2",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/vektor.png": {
+      "role": "public maker mark",
+      "sha256": "87b4c4abb8fe74860cecaa82143bd5541fe639a430548645bc558f445181f018",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/velodra.png": {
+      "role": "public maker mark",
+      "sha256": "64493d47c3bc64183bb9be2345b667a943827ee97dc7aa778ac9e9c014af1623",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/vorska.png": {
+      "role": "public maker mark",
+      "sha256": "093fb1165600665c40c39b1b93a5ac1714f97c598dca9ab3802de1691d28c57e",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/vrenik.png": {
+      "role": "public maker mark",
+      "sha256": "3fdcbc795e84d48c478db37a9cd05564a6dd7215c95ec542e99b958945a59560",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "marks/zorya.png": {
+      "role": "public maker mark",
+      "sha256": "7ba070923dd196d55ebfef0aa9feb1a487463c8d93797f2c37f4e1c372c8dda2",
+      "size": [
+        176,
+        66
+      ]
+    },
+    "reading_glyphs.png": {
+      "role": "public observation typography",
+      "sha256": "a402a3f64eddbb3a7781c8b9b9713ee114d396f82661da35a8a159700cc0acf8",
+      "size": [
+        390,
+        18
+      ]
+    },
+    "surfaces/ceramic_base.png": {
+      "role": "reference material",
+      "sha256": "ecdc6c1ff884cba00fa6b8b2f68e031244ab7ee7888bea81a05a5e64f22464be",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/ceramic_wear_1.png": {
+      "role": "reference wear overlay",
+      "sha256": "2096fc1712e35f04e031879e6f2806ae96b52fa687af5ad88ccbe92afb0a5fb3",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/ceramic_wear_2.png": {
+      "role": "reference wear overlay",
+      "sha256": "528a1b894c7288a9f499e9e4519fd52aa449b1c6c5a78125450ea48680aefdd3",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/ceramic_wear_3.png": {
+      "role": "reference wear overlay",
+      "sha256": "64a1d308d7fcdf936d3e9306ec9da9e31cd913bff947e61f32b432e434f900db",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/ceramic_wear_4.png": {
+      "role": "reference wear overlay",
+      "sha256": "4ed57aa24ec7d5c0acc746d1328fa8037701b40f02f960c3623182c48f63c217",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/leather_base.png": {
+      "role": "reference material",
+      "sha256": "3cc49caed38f7d88c2d33f50d57867a103b61cf8df710f9a6aced4d515b590a5",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/leather_wear_1.png": {
+      "role": "reference wear overlay",
+      "sha256": "6554b51dd5cc4683994415aabb93069270cf8e275b47cbf11b88ee07d19c4a92",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/leather_wear_2.png": {
+      "role": "reference wear overlay",
+      "sha256": "5b12cb6f2a0c3a8384b3ab41decd883973f0d62fc086cabf0f96728b38191b51",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/leather_wear_3.png": {
+      "role": "reference wear overlay",
+      "sha256": "f7216f185c24f7e22f7ba8ff7f65af50fddaf86eb36f97bcbfa265228533bc5b",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/leather_wear_4.png": {
+      "role": "reference wear overlay",
+      "sha256": "27a925bdd8367657b6f0bd4fa97c5b30f20b595a250a28195c83d8fa123da2b8",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/rubber_base.png": {
+      "role": "reference material",
+      "sha256": "1da7a5202ee889cf90f327c33c8d0d8efb6305b8e9056476b8c79a742d929e10",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/rubber_wear_1.png": {
+      "role": "reference wear overlay",
+      "sha256": "31afec283cb052cebd4e9def951b6535d1df022845385beae38672a73fc1c7fe",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/rubber_wear_2.png": {
+      "role": "reference wear overlay",
+      "sha256": "b6527e33c84af207b274335ec47156627d3d1b4f8a9251efd029e95c5c227eaa",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/rubber_wear_3.png": {
+      "role": "reference wear overlay",
+      "sha256": "2c66ce101c48e363b967e433e726c12c44474aa2f6b9ee55e7601530f7087446",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/rubber_wear_4.png": {
+      "role": "reference wear overlay",
+      "sha256": "fcc7036e40dd0e341fade0570105556ea5097d10c453fba7226026760c32c5c2",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/wood_base.png": {
+      "role": "reference material",
+      "sha256": "c28534e3c6bff438419722a61854a806e0dc9d966a58fa56595cec2e2372dcb8",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/wood_wear_1.png": {
+      "role": "reference wear overlay",
+      "sha256": "d4cebee615c8055c2f11e9d8a227696f066d7e161d6ffe87314bba97595e94b0",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/wood_wear_2.png": {
+      "role": "reference wear overlay",
+      "sha256": "89c048eb14a5e8d24f4ecde59ee8adb46b9a059aa22772084a21f0f43af64c84",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/wood_wear_3.png": {
+      "role": "reference wear overlay",
+      "sha256": "a9014427d3caaabc911bb0ef0e9215f4d9538b628f8fe6c15a20c91277cbb285",
+      "size": [
+        96,
+        96
+      ]
+    },
+    "surfaces/wood_wear_4.png": {
+      "role": "reference wear overlay",
+      "sha256": "23201898df9cc1b7036a52568e02e2953d15c904fcfb306bcb0cf81054fc7487",
+      "size": [
+        96,
+        96
+      ]
+    }
+  },
+  "source": "tools/paint_paf1_assets.py"
+}

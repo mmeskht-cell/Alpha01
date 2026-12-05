@@ -2,6 +2,7 @@ extends "res://tests/b3_rx374_document_gaze_window.gd"
 ## Args: out, 720|1080, ko|en, 100 (fixed), checkout SHA, game tree, capture|verify.
 ## The inherited capture-only route retains the RX374 paper/viewport checks.
 ## Verify is scheduled separately for all 12 window, language and reading combinations.
+const GUIDE_MARKS = preload("res://src/presentation/b3_marking_reference.gd")
 const GUIDE_SURFACE = preload("res://src/presentation/surface_visuals.gd")
 const FUNCTION := "function_detail"
 const FUNCTION_HYPOTHESIS := "rx371_deck_hypothesis_function_detail"
@@ -26,6 +27,7 @@ func run() -> void:
 	if ready: ready = await _all_surface_prints(size)
 	if ready: ready = await _identification_sources(size)
 	if ready: ready = await _function_documents(size)
+	if ready: ready = await _pa_f1_reference_routes(size)
 	check(ready,"G06–G12: original guide, observation, filing and submission")
 	var report := FileAccess.open(out.path_join("rx375_witness.json"),FileAccess.WRITE)
 	if report:
@@ -218,3 +220,124 @@ func _check_text_ghost(source: Control) -> bool:
 	_left(start,false)
 	await frames()
 	return okay
+
+
+func _pa_f1_reference_routes(size: Vector2i) -> bool:
+	if not await rx_press("rx_inspect"): return false
+	var before: Dictionary = host.session.snapshot()
+	if not await _choose_printed_option("rx375_chapter_index","marking"): return false
+	var counter: Control = host.rx_counter
+	var generation: int = counter.get("_drag_generation")
+	var scroll := _control("rx_paf1_mark_scroll") as ScrollContainer
+	if not check(scroll!=null and _control("rx_paf1_extracted_text")==null,"browse cannot reveal an unacquired mark"): return false
+	var first := _control("rx_paf1_maker_kalinov") as Button
+	if not check(first!=null,"public list shows markers before any observation"): return false
+	first.grab_focus()
+	await counter_key(KEY_DOWN)
+	var focus := root.gui_get_focus_owner()
+	if not check(focus!=null and focus!=first and scroll.is_ancestor_of(focus),
+		"keyboard stays within the navigable maker list"): return false
+
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.factor = 4.0
+	wheel.position = _point(scroll)
+	wheel.global_position = wheel.position
+	root.push_input(wheel,true)
+	await frames()
+	if not check(scroll.scroll_vertical>0 and counter.get("_drag_generation")==generation and not root.gui_is_dragging(),
+		"wheel changes only the independent list"): return false
+	var book = counter.get("_guide_book")
+	if not await _swipe_makers(scroll): return false
+	if not check(book.selected.is_empty() and counter.get("_drag_generation")==generation
+		and host.session.snapshot()==before and not root.gui_is_dragging(),"swipe never selects or files a maker"): return false
+	var chosen := _control("rx_paf1_maker_precision_intl") as Button
+	if not check(chosen!=null,"last entry is reachable by scrolling"): return false
+	scroll.ensure_control_visible(chosen)
+	await frames()
+	if not await _touch(str(chosen.name)): return false
+	var scroll_position := scroll.scroll_vertical
+	if not check(book.selected=="precision_intl" and _control("rx_paf1_reference_image")!=null,
+		"explicit choice opens a large public plate"): return false
+	if not check(not counter.call("_accept_guide_drop",Vector2.ZERO,
+		{"rx_drag":"guide_to_deck","id":"rx_paf1_maker_precision_intl","scope":counter.get("_scope")},"",""),
+		"public maker row cannot masquerade as a filed observation"): return false
+	await capture("paf1_public_mark_comparison",size)
+	if not await rx_press("rx_inspect_close") or not await rx_press("rx_inspect"): return false
+	var original: Dictionary = counter.get("_view").duplicate(true)
+	var translated := original.duplicate(true)
+	translated.language = "en" if original.language=="ko" else "ko"
+	counter.bind(translated)
+	await frames()
+	scroll = _control("rx_paf1_mark_scroll") as ScrollContainer
+	if not check(book.chapter=="marking" and book.category==0 and book.selected=="precision_intl"
+		and scroll!=null and scroll.scroll_vertical==scroll_position and host.session.snapshot()==before,
+		"chapter, selected maker, and scroll survive gaze and localized rebind without a session write"): return false
+	counter.bind(original)
+	await frames()
+	var groups := GUIDE_MARKS.categories()
+	for category: int in groups.size():
+		if not await _choose_printed_option("rx_paf1_categories",str(category)): return false
+		for maker: Dictionary in groups[category].makers:
+			if not check(_control("rx_paf1_maker_"+str(maker.id))!=null,"public access to "+str(maker.id)): return false
+	if not _layout(["rx_paf1_guide_title","rx_paf1_reference_caption"],
+		["rx375_chapter_index","rx_paf1_categories","rx375_observation_index"]): return false
+
+	if not await _choose_printed_option("rx375_chapter_index","surface"): return false
+	for family: String in GUIDE_SURFACE.REFERENCE_ONLY:
+		if not await _choose_printed_option("rx375_material_index",family): return false
+		for grade: String in GRADES:
+			var sample := _control("rx375_wear_print_"+grade) as TextureRect
+			if not check(sample!=null and sample.texture!=null and not sample.has_meta("guide_origin"),
+				"new surfaces are visible with no filing source "+family+"/"+grade): return false
+		if not check(visible_action("rx_paf1_material_reference_only") and host.session.snapshot()==before,
+			"read-only material browsing leaves authority untouched"): return false
+	await capture("paf1_material_comparison",size)
+
+	if not await rx_apply_tool("batch_detail"): return false
+	var observed: Dictionary = host.session.snapshot()
+	var marker := _control("rx371_observed_batch_detail")
+	if not check(marker!=null and marker.get_meta("card_kind")=="fact" and visible_action("rx_paf1_extracted_text")
+		and visible_action("rx_paf1_extracted_image") and observed.revision==before.revision+1
+		and _money_unchanged(before,observed),"real lot reading is bound to one existing observation command"): return false
+	if not await rx_apply_tool("batch_detail"): return false
+	if not check(host.session.snapshot()==observed,"looking at the same extracted mark again emits no command"): return false
+	if not await drag_between(_control("rx371_observed_batch_detail"),
+		_control("rx371_deposit")): return false
+	if not check(visible_action("rx371_deck_fact_batch_detail") and _money_unchanged(observed,host.session.snapshot()),
+		"only the acquired marking files through existing fact authority"): return false
+	await capture("paf1_acquired_mark_filed",size)
+	var moved := original.duplicate(true)
+	moved.item = "paf1_other_fixture"
+	counter.bind(moved)
+	await frames()
+	var reset: bool = book.category==0 and book.selected.is_empty() and book.scroll_row==0 and book.chapter!="marking"
+	host.refresh()
+	return check(reset,"different item resets the local guide state")
+
+func _swipe_makers(scroll: ScrollContainer) -> bool:
+	scroll.scroll_vertical = 0
+	await frames()
+	var transform := root.get_screen_transform()
+	var start := _point(scroll)+Vector2(0,60)
+	var press := InputEventScreenTouch.new()
+	press.index = 0
+	press.position = transform*start
+	press.pressed = true
+	Input.parse_input_event(press)
+	var position_at := press.position
+	for step: int in range(1,7):
+		var move := InputEventScreenDrag.new()
+		move.index = 0
+		move.position = transform*(start-Vector2(0,22*step))
+		move.relative = move.position-position_at
+		position_at = move.position
+		Input.parse_input_event(move)
+		await process_frame
+	var release := InputEventScreenTouch.new()
+	release.index = 0
+	release.position = position_at
+	Input.parse_input_event(release)
+	await frames()
+	return check(scroll.scroll_vertical>0,"touch swipe scrolls the maker list")

@@ -9,6 +9,7 @@ const RXCounter = preload("res://src/presentation/b3_rx_counter.gd")
 const PixelArt = preload("res://src/presentation/b3_rx3_art.gd")
 const CounterRoom = preload("res://src/presentation/b3_rx35_room.gd")
 const SurfaceContext = preload("res://src/presentation/b3_surface_context.gd")
+const MarkingReference = preload("res://src/presentation/b3_marking_reference.gd")
 const TOOL_ORDER := ["wear_detail","material_detail","display_damage_detail","identity",
 	"casing_detail","batch_detail","function_detail","condition_detail","basic_function_v1","f3_configuration","f3_part_a","f3_part_b"]
 var rx_counter: RXCounter
@@ -384,6 +385,8 @@ func _rx_appraisal(model: Dictionary, a: Dictionary) -> void:
 		if model.get("guide_deck",false):
 			fact["current"] = card.get("deck_current",false)
 			fact["value"] = "surface_observed" if surface else str(card.value)
+			if slot in MarkingReference.SLOTS and fact.current:
+				fact["texture"] = MarkingReference.reading_texture(slot,fact)
 		fact["speech"] = _rx_speech_actions("fact",slot,a.get("statement_actions",{}))
 		model.observations[slot] = fact
 		if not rows.any(func(tool:Dictionary)->bool:return tool.slot==slot):
@@ -581,8 +584,8 @@ func _rx_instrument(slot: String,row: Dictionary,acquired: bool) -> Dictionary:
 		"material_detail": handle = _counter_copy("재질","Material")
 		"display_damage_detail": handle = _counter_copy("표시부","Display")
 		"identity": handle = _counter_copy("대조","Match")
-		"casing_detail": handle = _counter_copy("각인","Marks")
-		"batch_detail": handle = _counter_copy("로트","Batch")
+		"casing_detail": handle = _counter_copy("각인 추출기","Mark extractor")
+		"batch_detail": handle = _counter_copy("로트 추출","Read lot mark")
 		"function_detail","condition_detail","basic_function_v1":
 			handle = _counter_copy("기능","Test")
 		"f3_configuration": handle = CardPriceCopy.text(slot,counter_language)

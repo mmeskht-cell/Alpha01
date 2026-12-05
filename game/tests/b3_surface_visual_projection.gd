@@ -37,7 +37,7 @@ func _initialize() -> void:
 	var severe: Dictionary = Surface.observed([{"slot":"wear_detail","value":"90"}],"wear_detail",42)
 	check("larger observed signal changes coverage",float(severe.coverage)>float(sample.coverage) and severe.overlay==sample.overlay)
 	check("no mutation",cards==copy)
-	check("unknown reference rejected",Surface.reference_sample("wood",0).is_empty())
+	check("unknown reference rejected",Surface.reference_sample("stone",0).is_empty())
 	check("five reference families",Surface.MATERIALS.size()==5)
 	for material: String in Surface.MATERIALS:
 		var low: Dictionary = Surface.reference_sample(material,0)

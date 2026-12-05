@@ -5,7 +5,11 @@ const ROOT = "res://assets/art/items/surface_v01/"
 const RX_BASE := "res://assets/art/rx3/surfaces/"
 const RX32_BASE := "res://assets/art/rx32_surfaces/"
 const RX33_BASE := "res://assets/art/rx33_surfaces/"
+# Stable observation families. Additional guide prints carry no observation authority.
 const MATERIALS = ["metal","plastic","paper","fabric","glass"]
+const REFERENCE_ONLY := ["wood","rubber","leather","ceramic"]
+const REFERENCE_MATERIALS := MATERIALS + REFERENCE_ONLY
+const PA_F1_REFERENCE_ART := "res://assets/art/pa_f1/surfaces/"
 const MATERIAL_NAMES = ["금속","플라스틱","종이","직물","유리"]
 const SLOTS = ["material_detail","wear_detail","display_damage_detail"]
 const SLOT_NAMES = ["표면 무늬","외장 마모","표시부 훼손"]
@@ -107,7 +111,7 @@ static func _secondary_marks(family: String,primary: int,geometry: String,propor
 
 ## These are labelled reference swatches, not an item-specific reading.
 static func reference_sample(material: String, grade: int,variant_index: int=0) -> Dictionary:
-	if material not in MATERIALS or grade<0 or grade>2 or variant_index<0 or variant_index>3:
+	if material not in REFERENCE_MATERIALS or grade<0 or grade>2 or variant_index<0 or variant_index>3:
 		return {}
 	# Each plate shows different representative marks at comparable scales.
 	var overlay_index := (variant_index+grade)%4
@@ -122,14 +126,16 @@ static func reference_sample(material: String, grade: int,variant_index: int=0) 
 
 static func rx_texture(sample: Dictionary) -> Texture2D:
 	var family := str(sample.get("base",""))
-	if family not in MATERIALS: return texture_for(sample,RX_BASE,96)
+	if family in REFERENCE_ONLY and not sample.has("reference_variant"): return null
+	if family not in REFERENCE_MATERIALS: return texture_for(sample,RX_BASE,96)
 	var display := sample
 	if sample.has("reference_variant"):
 		display = sample.duplicate()
 		var variant := int(display.reference_variant)
 		display["offset_x"] = [0.15,0.69,0.30,0.80][variant]
 		display["offset_y"] = [0.64,0.30,0.79,0.19][variant]
-	return texture_for(display,RX32_BASE,96,RX33_BASE)
+	var preferred := PA_F1_REFERENCE_ART if family in REFERENCE_ONLY else RX33_BASE
+	return texture_for(display,RX32_BASE,96,preferred)
 
 static func _surface_asset(key: String, root: String, preferred: String) -> Texture2D:
 	var filename := key+".png"
@@ -141,7 +147,9 @@ static func texture_for(sample: Dictionary, art_root: String = ROOT, art_size: i
 	if sample.is_empty():
 		return null
 	var base_key: String = str(sample.get("base",""))
-	if base_key not in MATERIALS+["neutral","parallel","cross"]:
+	if base_key in REFERENCE_ONLY and (not sample.has("reference_variant") or preferred!=PA_F1_REFERENCE_ART):
+		return null
+	if base_key not in REFERENCE_MATERIALS+["neutral","parallel","cross"]:
 		return null
 	var base := _surface_asset(base_key+"_base",art_root,preferred)
 	if base==null:
@@ -180,10 +188,10 @@ static func texture_for(sample: Dictionary, art_root: String = ROOT, art_size: i
 	image.convert(Image.FORMAT_RGBA8)
 	marks.convert(Image.FORMAT_RGBA8)
 	if guide_print: image.flip_x()
-	_blend_marks(image,marks,turns,mirrored,extent,offset,opacity,base_key in MATERIALS)
+	_blend_marks(image,marks,turns,mirrored,extent,offset,opacity,base_key in REFERENCE_MATERIALS)
 	if not secondary.is_empty():
 		var other := str(secondary.get("overlay",""))
-		if base_key not in MATERIALS or other not in allowed or other==overlay: return null
+		if base_key not in REFERENCE_MATERIALS or other not in allowed or other==overlay: return null
 		var other_texture := _surface_asset(other,art_root,preferred)
 		if other_texture==null: return null
 		var other_marks := other_texture.get_image()

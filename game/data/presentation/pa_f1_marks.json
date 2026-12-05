@@ -1,0 +1,682 @@
+{
+  "categories": [
+    {
+      "id": "firearm",
+      "name": {
+        "ko": "총기",
+        "en": "Firearms"
+      },
+      "makers": [
+        {
+          "id": "kalinov",
+          "name": {
+            "ko": "칼리노프 콘체른",
+            "en": "Kalinov Concern"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/kalinov.png"
+        },
+        {
+          "id": "izvar",
+          "name": {
+            "ko": "이즈바르 기계 제작소",
+            "en": "Izvar Mechanical Works"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/izvar.png"
+        },
+        {
+          "id": "hartmann_kruger",
+          "name": {
+            "ko": "하르트만 & 크뤼거",
+            "en": "Hartmann & Krüger"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/hartmann_kruger.png"
+        },
+        {
+          "id": "siger_adler",
+          "name": {
+            "ko": "지거 & 아들러",
+            "en": "Siger & Adler"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/siger_adler.png"
+        },
+        {
+          "id": "namur",
+          "name": {
+            "ko": "파브리크 드 나뮈르",
+            "en": "Fabrique de Namur"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/namur.png"
+        },
+        {
+          "id": "colburn",
+          "name": {
+            "ko": "콜번 암스",
+            "en": "Colburn Arms"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/colburn.png"
+        },
+        {
+          "id": "dawson",
+          "name": {
+            "ko": "도슨 디펜스",
+            "en": "Dawson Defense"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/dawson.png"
+        },
+        {
+          "id": "gronauer",
+          "name": {
+            "ko": "그로나우어",
+            "en": "Gronauer"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/gronauer.png"
+        },
+        {
+          "id": "bellardi",
+          "name": {
+            "ko": "벨라르디",
+            "en": "Bellardi"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/bellardi.png"
+        },
+        {
+          "id": "moravska",
+          "name": {
+            "ko": "모라브스카 즈브로요프카",
+            "en": "Moravská Zbrojovka"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/moravska.png"
+        },
+        {
+          "id": "steinberg",
+          "name": {
+            "ko": "슈타인베르크 암스",
+            "en": "Steinberg Arms"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/steinberg.png"
+        },
+        {
+          "id": "precision_intl",
+          "name": {
+            "ko": "프리시전 인터내셔널",
+            "en": "Precision International"
+          },
+          "note": {
+            "ko": "금속 외장에 찍는 제조소 표식의 대표 도안입니다.",
+            "en": "A reference design for a stamped factory mark."
+          },
+          "image": "res://assets/art/pa_f1/marks/precision_intl.png"
+        }
+      ]
+    },
+    {
+      "id": "optics",
+      "name": {
+        "ko": "광학장비",
+        "en": "Optics"
+      },
+      "makers": [
+        {
+          "id": "falken",
+          "name": {
+            "ko": "팔켄 옵티크",
+            "en": "Falken Optik"
+          },
+          "note": {
+            "ko": "광학장비 하우징의 상표 인쇄를 대조하는 자료입니다.",
+            "en": "A reference for housing marks on optical products."
+          },
+          "image": "res://assets/art/pa_f1/marks/falken.png"
+        },
+        {
+          "id": "vektor",
+          "name": {
+            "ko": "벡토르 사이트",
+            "en": "Vektor Sight"
+          },
+          "note": {
+            "ko": "광학장비 하우징의 상표 인쇄를 대조하는 자료입니다.",
+            "en": "A reference for housing marks on optical products."
+          },
+          "image": "res://assets/art/pa_f1/marks/vektor.png"
+        },
+        {
+          "id": "meridian",
+          "name": {
+            "ko": "메리디언 옵틱스",
+            "en": "Meridian Optics"
+          },
+          "note": {
+            "ko": "광학장비 하우징의 상표 인쇄를 대조하는 자료입니다.",
+            "en": "A reference for housing marks on optical products."
+          },
+          "image": "res://assets/art/pa_f1/marks/meridian.png"
+        },
+        {
+          "id": "northglass",
+          "name": {
+            "ko": "노스글래스",
+            "en": "Northglass"
+          },
+          "note": {
+            "ko": "광학장비 하우징의 상표 인쇄를 대조하는 자료입니다.",
+            "en": "A reference for housing marks on optical products."
+          },
+          "image": "res://assets/art/pa_f1/marks/northglass.png"
+        },
+        {
+          "id": "zorya",
+          "name": {
+            "ko": "조랴 광학 제작소",
+            "en": "Zorya Optical Works"
+          },
+          "note": {
+            "ko": "광학장비 하우징의 상표 인쇄를 대조하는 자료입니다.",
+            "en": "A reference for housing marks on optical products."
+          },
+          "image": "res://assets/art/pa_f1/marks/zorya.png"
+        },
+        {
+          "id": "aster",
+          "name": {
+            "ko": "애스터 포토닉스",
+            "en": "Aster Photonics"
+          },
+          "note": {
+            "ko": "광학장비 하우징의 상표 인쇄를 대조하는 자료입니다.",
+            "en": "A reference for housing marks on optical products."
+          },
+          "image": "res://assets/art/pa_f1/marks/aster.png"
+        }
+      ]
+    },
+    {
+      "id": "electronics_communications",
+      "name": {
+        "ko": "전자·통신기기",
+        "en": "Electronics & communications"
+      },
+      "makers": [
+        {
+          "id": "velodra",
+          "name": {
+            "ko": "벨로드라 계기",
+            "en": "Velodra Instruments"
+          },
+          "note": {
+            "ko": "계기판과 외장에 쓰는 공장 표식의 대표 도안입니다.",
+            "en": "A reference for panel and enclosure marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/velodra.png"
+        },
+        {
+          "id": "ostrelin",
+          "name": {
+            "ko": "오스트렐린 신호기",
+            "en": "Ostrelin Signal"
+          },
+          "note": {
+            "ko": "계기판과 외장에 쓰는 공장 표식의 대표 도안입니다.",
+            "en": "A reference for panel and enclosure marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/ostrelin.png"
+        },
+        {
+          "id": "darnovec",
+          "name": {
+            "ko": "다르노베츠 릴레이",
+            "en": "Darnovec Relay"
+          },
+          "note": {
+            "ko": "계기판과 외장에 쓰는 공장 표식의 대표 도안입니다.",
+            "en": "A reference for panel and enclosure marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/darnovec.png"
+        },
+        {
+          "id": "meren",
+          "name": {
+            "ko": "메렌 부두 전기",
+            "en": "Meren Quay Electric"
+          },
+          "note": {
+            "ko": "계기판과 외장에 쓰는 공장 표식의 대표 도안입니다.",
+            "en": "A reference for panel and enclosure marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/meren.png"
+        },
+        {
+          "id": "selvara",
+          "name": {
+            "ko": "셀바라 전자부품",
+            "en": "Selvara Components"
+          },
+          "note": {
+            "ko": "계기판과 외장에 쓰는 공장 표식의 대표 도안입니다.",
+            "en": "A reference for panel and enclosure marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/selvara.png"
+        }
+      ]
+    },
+    {
+      "id": "watch",
+      "name": {
+        "ko": "시계",
+        "en": "Watches"
+      },
+      "makers": [
+        {
+          "id": "vrenik",
+          "name": {
+            "ko": "브레니크 시계",
+            "en": "Vrenik Horology"
+          },
+          "note": {
+            "ko": "문자판이나 케이스의 상표를 대조하는 자료입니다.",
+            "en": "A reference for dial and case wordmarks."
+          },
+          "image": "res://assets/art/pa_f1/marks/vrenik.png"
+        },
+        {
+          "id": "ardelle",
+          "name": {
+            "ko": "아르델 다이얼 제작소",
+            "en": "Ardelle Dialworks"
+          },
+          "note": {
+            "ko": "문자판이나 케이스의 상표를 대조하는 자료입니다.",
+            "en": "A reference for dial and case wordmarks."
+          },
+          "image": "res://assets/art/pa_f1/marks/ardelle.png"
+        },
+        {
+          "id": "karsava",
+          "name": {
+            "ko": "카르사바 타임",
+            "en": "Karsava Time"
+          },
+          "note": {
+            "ko": "문자판이나 케이스의 상표를 대조하는 자료입니다.",
+            "en": "A reference for dial and case wordmarks."
+          },
+          "image": "res://assets/art/pa_f1/marks/karsava.png"
+        },
+        {
+          "id": "nesvor",
+          "name": {
+            "ko": "네스보르 세컨즈",
+            "en": "Nesvor Seconds"
+          },
+          "note": {
+            "ko": "문자판이나 케이스의 상표를 대조하는 자료입니다.",
+            "en": "A reference for dial and case wordmarks."
+          },
+          "image": "res://assets/art/pa_f1/marks/nesvor.png"
+        }
+      ]
+    },
+    {
+      "id": "jewelry",
+      "name": {
+        "ko": "귀금속",
+        "en": "Jewelry"
+      },
+      "makers": [
+        {
+          "id": "ilvaren",
+          "name": {
+            "ko": "일바렌 공방",
+            "en": "Ilvaren Guild"
+          },
+          "note": {
+            "ko": "공방 표식을 대조하는 자료입니다. 순도를 보증하지 않습니다.",
+            "en": "A workshop mark reference with no guarantee of purity."
+          },
+          "image": "res://assets/art/pa_f1/marks/ilvaren.png"
+        },
+        {
+          "id": "drovessa",
+          "name": {
+            "ko": "드로베사 금세공소",
+            "en": "Drovessa Goldsmiths"
+          },
+          "note": {
+            "ko": "공방 표식을 대조하는 자료입니다. 순도를 보증하지 않습니다.",
+            "en": "A workshop mark reference with no guarantee of purity."
+          },
+          "image": "res://assets/art/pa_f1/marks/drovessa.png"
+        },
+        {
+          "id": "avelin",
+          "name": {
+            "ko": "아벨린 세공대",
+            "en": "Avelin Bench"
+          },
+          "note": {
+            "ko": "공방 표식을 대조하는 자료입니다. 순도를 보증하지 않습니다.",
+            "en": "A workshop mark reference with no guarantee of purity."
+          },
+          "image": "res://assets/art/pa_f1/marks/avelin.png"
+        },
+        {
+          "id": "lorvane",
+          "name": {
+            "ko": "로르베인 하우스",
+            "en": "Lorvane House"
+          },
+          "note": {
+            "ko": "공방 표식을 대조하는 자료입니다. 순도를 보증하지 않습니다.",
+            "en": "A workshop mark reference with no guarantee of purity."
+          },
+          "image": "res://assets/art/pa_f1/marks/lorvane.png"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "name": {
+        "ko": "공구",
+        "en": "Tools"
+      },
+      "makers": [
+        {
+          "id": "korvetz",
+          "name": {
+            "ko": "코르베츠 단조소",
+            "en": "Korvetz Forge"
+          },
+          "note": {
+            "ko": "공구 몸체의 제작소 표식을 대조하는 자료입니다.",
+            "en": "A reference for tool-body maker marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/korvetz.png"
+        },
+        {
+          "id": "brastel",
+          "name": {
+            "ko": "브라스텔 제작소",
+            "en": "Brastel Works"
+          },
+          "note": {
+            "ko": "공구 몸체의 제작소 표식을 대조하는 자료입니다.",
+            "en": "A reference for tool-body maker marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/brastel.png"
+        },
+        {
+          "id": "neroval",
+          "name": {
+            "ko": "네로발 공구",
+            "en": "Neroval Toolworks"
+          },
+          "note": {
+            "ko": "공구 몸체의 제작소 표식을 대조하는 자료입니다.",
+            "en": "A reference for tool-body maker marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/neroval.png"
+        },
+        {
+          "id": "gravelin",
+          "name": {
+            "ko": "그라벨린 공구사",
+            "en": "Gravelin Bench Co."
+          },
+          "note": {
+            "ko": "공구 몸체의 제작소 표식을 대조하는 자료입니다.",
+            "en": "A reference for tool-body maker marks."
+          },
+          "image": "res://assets/art/pa_f1/marks/gravelin.png"
+        }
+      ]
+    },
+    {
+      "id": "military_personal_gear",
+      "name": {
+        "ko": "군용 개인장비",
+        "en": "Military personal gear"
+      },
+      "makers": [
+        {
+          "id": "rostavan",
+          "name": {
+            "ko": "로스타반 봉제소",
+            "en": "Rostavan Stitch"
+          },
+          "note": {
+            "ko": "장구류 라벨의 공급사 표식을 대조하는 자료입니다.",
+            "en": "A reference for supplier marks on equipment tags."
+          },
+          "image": "res://assets/art/pa_f1/marks/rostavan.png"
+        },
+        {
+          "id": "tarnel",
+          "name": {
+            "ko": "타르넬 야전용품",
+            "en": "Tarnel Field Goods"
+          },
+          "note": {
+            "ko": "장구류 라벨의 공급사 표식을 대조하는 자료입니다.",
+            "en": "A reference for supplier marks on equipment tags."
+          },
+          "image": "res://assets/art/pa_f1/marks/tarnel.png"
+        },
+        {
+          "id": "keldro",
+          "name": {
+            "ko": "켈드로 직조",
+            "en": "Keldro Webbing"
+          },
+          "note": {
+            "ko": "장구류 라벨의 공급사 표식을 대조하는 자료입니다.",
+            "en": "A reference for supplier marks on equipment tags."
+          },
+          "image": "res://assets/art/pa_f1/marks/keldro.png"
+        },
+        {
+          "id": "vorska",
+          "name": {
+            "ko": "보르스카 장구사",
+            "en": "Vorska Outfitters"
+          },
+          "note": {
+            "ko": "장구류 라벨의 공급사 표식을 대조하는 자료입니다.",
+            "en": "A reference for supplier marks on equipment tags."
+          },
+          "image": "res://assets/art/pa_f1/marks/vorska.png"
+        }
+      ]
+    },
+    {
+      "id": "food",
+      "name": {
+        "ko": "식품",
+        "en": "Food"
+      },
+      "makers": [
+        {
+          "id": "brezna",
+          "name": {
+            "ko": "브레즈나 통조림 공장",
+            "en": "Brezna Cannery"
+          },
+          "note": {
+            "ko": "식품 포장 제조사 표식의 대표 인쇄입니다.",
+            "en": "A packaging maker mark reference."
+          },
+          "image": "res://assets/art/pa_f1/marks/brezna.png"
+        },
+        {
+          "id": "moldren",
+          "name": {
+            "ko": "몰드렌 제분소",
+            "en": "Moldren Mill"
+          },
+          "note": {
+            "ko": "식품 포장 제조사 표식의 대표 인쇄입니다.",
+            "en": "A packaging maker mark reference."
+          },
+          "image": "res://assets/art/pa_f1/marks/moldren.png"
+        },
+        {
+          "id": "sorevik",
+          "name": {
+            "ko": "소레비크 저장식품",
+            "en": "Sorevik Preserves"
+          },
+          "note": {
+            "ko": "식품 포장 제조사 표식의 대표 인쇄입니다.",
+            "en": "A packaging maker mark reference."
+          },
+          "image": "res://assets/art/pa_f1/marks/sorevik.png"
+        },
+        {
+          "id": "estava",
+          "name": {
+            "ko": "에스타바 부두식품",
+            "en": "Estava Quay Foods"
+          },
+          "note": {
+            "ko": "식품 포장 제조사 표식의 대표 인쇄입니다.",
+            "en": "A packaging maker mark reference."
+          },
+          "image": "res://assets/art/pa_f1/marks/estava.png"
+        }
+      ]
+    },
+    {
+      "id": "medical_hygiene",
+      "name": {
+        "ko": "의료·위생품",
+        "en": "Medical & hygiene"
+      },
+      "makers": [
+        {
+          "id": "lenovar",
+          "name": {
+            "ko": "레노바르 위생용품",
+            "en": "Lenovar Supply"
+          },
+          "note": {
+            "ko": "의료·위생 포장의 공급사 표식 예시입니다.",
+            "en": "A supplier mark reference for medical and hygiene packaging."
+          },
+          "image": "res://assets/art/pa_f1/marks/lenovar.png"
+        },
+        {
+          "id": "tervika",
+          "name": {
+            "ko": "테르비카 의료용품",
+            "en": "Tervika Medical"
+          },
+          "note": {
+            "ko": "의료·위생 포장의 공급사 표식 예시입니다.",
+            "en": "A supplier mark reference for medical and hygiene packaging."
+          },
+          "image": "res://assets/art/pa_f1/marks/tervika.png"
+        },
+        {
+          "id": "orvena",
+          "name": {
+            "ko": "오르베나 비누 공장",
+            "en": "Orvena Soapworks"
+          },
+          "note": {
+            "ko": "의료·위생 포장의 공급사 표식 예시입니다.",
+            "en": "A supplier mark reference for medical and hygiene packaging."
+          },
+          "image": "res://assets/art/pa_f1/marks/orvena.png"
+        }
+      ]
+    },
+    {
+      "id": "household",
+      "name": {
+        "ko": "생활용품",
+        "en": "Household goods"
+      },
+      "makers": [
+        {
+          "id": "mirelda",
+          "name": {
+            "ko": "미렐다 생활용품",
+            "en": "Mirelda Homeware"
+          },
+          "note": {
+            "ko": "생활용품과 포장에 쓰는 제조사 표식 예시입니다.",
+            "en": "A reference for maker marks on household goods and packaging."
+          },
+          "image": "res://assets/art/pa_f1/marks/mirelda.png"
+        },
+        {
+          "id": "doskava",
+          "name": {
+            "ko": "도스카바 가정용품",
+            "en": "Doskava Domestic"
+          },
+          "note": {
+            "ko": "생활용품과 포장에 쓰는 제조사 표식 예시입니다.",
+            "en": "A reference for maker marks on household goods and packaging."
+          },
+          "image": "res://assets/art/pa_f1/marks/doskava.png"
+        },
+        {
+          "id": "belorin",
+          "name": {
+            "ko": "벨로린 협동조합",
+            "en": "Belorin Cooperative"
+          },
+          "note": {
+            "ko": "생활용품과 포장에 쓰는 제조사 표식 예시입니다.",
+            "en": "A reference for maker marks on household goods and packaging."
+          },
+          "image": "res://assets/art/pa_f1/marks/belorin.png"
+        }
+      ]
+    }
+  ]
+}

@@ -32,6 +32,10 @@ const LINES := {
 	"paper":["종이","Paper"],
 	"fabric":["직물","Fabric"],
 	"glass":["유리","Glass"],
+	"wood":["목재","Wood"],
+	"rubber":["고무","Rubber"],
+	"leather":["가죽","Leather"],
+	"ceramic":["세라믹","Ceramic"],
 	"serviceable":["정상","Working"],
 	"inoperable":["이상","Faulty"],
 	"complete":["완전","Complete"],
@@ -50,6 +54,10 @@ const SURFACE_NOTES := {
 	"paper":["종이 결이 끊기는 곳과 찢어진 가장자리를 보세요.","Look for torn grain and edges."],
 	"fabric":["짜임이 벌어진 곳과 바깥으로 이어진 실을 보세요.","Look for gaps and loose threads."],
 	"glass":["반사 띠와 갈라진 선의 위치를 따로 살피세요.","Compare reflections and cracks."],
+	"wood":["나뭇결을 따라 이어지는 밝은 긁힘과 어두운 홈을 살피세요.","Look for light scratches and dark grooves that run with the grain."],
+	"rubber":["눌린 테두리와 그 주변의 밝은 마찰 자국을 비교하세요.","Compare the depressed rim with pale scuffs around it."],
+	"leather":["겹친 주름의 융기와 가장자리의 표면 마모를 살피세요.","Look for raised creases and wear along their edges."],
+	"ceramic":["밝은 긁힘과 국소적으로 깨진 부분의 어두운 단면을 비교하세요.","Compare pale scratches with the darker interior of a local chip."],
 }
 const GUIDE_CRITERIA := {
 	"serviceable":["검사에서 작동이 확인된 경우.","The test shows operation."],
