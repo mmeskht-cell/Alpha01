@@ -264,9 +264,9 @@ func _pa_f1_reference_routes(size: Vector2i) -> bool:
 		{"rx_drag":"guide_to_deck","id":"rx_paf1_maker_precision_intl","scope":counter.get("_scope")},"",""),
 		"public maker row cannot masquerade as a filed observation"): return false
 	await capture("paf1_public_mark_comparison",size)
-	if not await rx_press("rx_inspect_close"): return false
+	if not await _click_post_touch_gaze("rx_inspect_close"): return false
 	if not check(not counter.looking_down() and visible_action("rx_inspect"),"mouse gaze closes after a touch selection"): return false
-	if not await rx_press("rx_inspect"): return false
+	if not await _click_post_touch_gaze("rx_inspect"): return false
 	if not check(counter.looking_down(),"mouse gaze reopens after a touch selection"): return false
 	var original: Dictionary = counter.get("_view").duplicate(true)
 	var translated := original.duplicate(true)
@@ -318,6 +318,30 @@ func _pa_f1_reference_routes(size: Vector2i) -> bool:
 	var reset: bool = book.category==0 and book.selected.is_empty() and book.scroll_row==0 and book.chapter!="marking"
 	host.refresh()
 	return check(reset,"different item resets the local guide state")
+
+# Unlike a mouse-only navigation route, touch injection changes the pointer
+# source. Synchronize the real window cursor and deliver a normal motion
+# before pressing. Never invoke the button callback directly.
+func _click_post_touch_gaze(id: String) -> bool:
+	var button := _control(id) as Button
+	if not check(button!=null and button.is_visible_in_tree() and not button.disabled,
+		"navigation control visible "+id): return false
+	var at := _point(button)
+	if not check(root.get_visible_rect().has_point(at),"post-touch gaze pointer inside viewport"): return false
+	if not check(await _pointer(at),"native mouse moves to gaze after touch"): return false
+	var hovered := root.gui_get_hovered_control()
+	print("PAF1_GAZE_POINTER id=",id," at=",at," actual=",root.get_mouse_position(),
+		" hover=",str(hovered.get_path()) if is_instance_valid(hovered) else "none",
+		" mask=",Input.get_mouse_button_mask()," down=",host.rx_counter.looking_down())
+	if not check(hovered==button or (is_instance_valid(hovered) and button.is_ancestor_of(hovered)),
+		"native pointer actually hits gaze button "+id): return false
+	_left(at,true)
+	await process_frame
+	_left(at,false)
+	await frames()
+	print("PAF1_GAZE_RESULT id=",id," down=",host.rx_counter.looking_down(),
+		" mask=",Input.get_mouse_button_mask())
+	return true
 
 func _swipe_makers(scroll: ScrollContainer) -> bool:
 	scroll.scroll_vertical = 0

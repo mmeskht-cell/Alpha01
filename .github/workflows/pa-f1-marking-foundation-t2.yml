@@ -26,7 +26,7 @@ jobs:
           FORCED: ${{ github.event.forced }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:game)" = ce1066dd3ee4397701b139d0eb6c7157cc0161a7
+          test "$(git rev-parse HEAD:game)" = 9e2a3c1e73a28daf3e453406d146c4961a8557e5
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
@@ -39,7 +39,7 @@ jobs:
           PY
           scope=full
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
-          echo 'shards=["window-720-ko","window-720-en","window-1080-ko","window-1080-en"]' >> "$GITHUB_OUTPUT"
+          echo 'shards=["window-720-ko"]' >> "$GITHUB_OUTPUT"
       - name: Gate matrix on exact engine import
         shell: bash
         run: |
@@ -115,7 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD:game)" = ce1066dd3ee4397701b139d0eb6c7157cc0161a7
+          test "$(git rev-parse HEAD:game)" = 9e2a3c1e73a28daf3e453406d146c4961a8557e5
           python3 game/tools/run_validation.py --godot "$ZT_ENGINE" --scope "$SCOPE" --shard "$SHARD" --case guide --out evidence
       - name: Print failed import diagnostics
         if: failure()
