@@ -26,7 +26,7 @@ jobs:
           FORCED: ${{ github.event.forced }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:game)" = bb03e0922134db5dbe5bd95d1d639d319f342416
+          test "$(git rev-parse HEAD:game)" = ce1066dd3ee4397701b139d0eb6c7157cc0161a7
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
@@ -115,7 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD:game)" = bb03e0922134db5dbe5bd95d1d639d319f342416
+          test "$(git rev-parse HEAD:game)" = ce1066dd3ee4397701b139d0eb6c7157cc0161a7
           python3 game/tools/run_validation.py --godot "$ZT_ENGINE" --scope "$SCOPE" --shard "$SHARD" --case guide --out evidence
       - name: Print failed import diagnostics
         if: failure()

@@ -264,7 +264,10 @@ func _pa_f1_reference_routes(size: Vector2i) -> bool:
 		{"rx_drag":"guide_to_deck","id":"rx_paf1_maker_precision_intl","scope":counter.get("_scope")},"",""),
 		"public maker row cannot masquerade as a filed observation"): return false
 	await capture("paf1_public_mark_comparison",size)
-	if not await rx_press("rx_inspect_close") or not await rx_press("rx_inspect"): return false
+	if not await rx_press("rx_inspect_close"): return false
+	if not check(not counter.looking_down() and visible_action("rx_inspect"),"mouse gaze closes after a touch selection"): return false
+	if not await rx_press("rx_inspect"): return false
+	if not check(counter.looking_down(),"mouse gaze reopens after a touch selection"): return false
 	var original: Dictionary = counter.get("_view").duplicate(true)
 	var translated := original.duplicate(true)
 	translated.language = "en" if original.language=="ko" else "ko"

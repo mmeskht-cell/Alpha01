@@ -13,7 +13,6 @@ class MakerScroll extends ScrollContainer:
 	var initial_scroll: int = 0
 	var swiped: bool = false
 	var tapped_row: Button
-	var emulated_press: bool = false
 
 	func _inside(control: Control, at: Vector2) -> bool:
 		return Rect2(Vector2.ZERO, control.size).has_point(
@@ -31,20 +30,13 @@ class MakerScroll extends ScrollContainer:
 		if not is_visible_in_tree():
 			finger = -1
 			tapped_row = null
-			emulated_press = false
 			return
-		if event.device == InputEvent.DEVICE_ID_EMULATION:
-			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-				if event.pressed and _inside(self, event.position):
-					emulated_press = true
-				if emulated_press or finger >= 0 or _inside(self, event.position):
-					if not event.pressed:
-						emulated_press = false
-					get_viewport().set_input_as_handled()
-				return
-			if event is InputEventMouseMotion and (emulated_press or finger >= 0):
+		# Suppress only the duplicate emulated press. The viewport must still
+		# receive mouse motion and release to update hover and clear mouse focus.
+		if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
+			if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _inside(self, event.position):
 				get_viewport().set_input_as_handled()
-				return
+			return
 		if event is InputEventScreenTouch:
 			if event.pressed:
 				if finger != -1 or not _inside(self, event.position):
@@ -188,12 +180,16 @@ func _show_mark(preview: VBoxContainer, entry: Dictionary, language: String) -> 
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	picture.custom_minimum_size.y = 80
+	picture.custom_minimum_size.y = 72
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview.add_child(picture)
 	var description := Label.new()
 	description.name = "rx_paf1_reference_note"
 	description.text = "%s · %s"%[Marks.localized(entry.name,language),Marks.localized(entry.note,language)]
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size",14)
+	description.max_lines_visible = 2
+	description.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	description.tooltip_text = description.text
 	description.add_theme_color_override("font_color",Color("#332e27"))
 	preview.add_child(description)
