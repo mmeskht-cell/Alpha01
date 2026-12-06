@@ -1,4 +1,4 @@
-name: PA-F1 marking foundation T2
+name: PA-F1 guide touch diagnostics
 on:
   push:
     branches: ['diagnostics/pa-f1-marking-foundation-t2-20261206']
@@ -26,7 +26,7 @@ jobs:
           FORCED: ${{ github.event.forced }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD:game)" = a1038edb44924433d89f613a7022c233459f9287
+          test "$(git rev-parse HEAD:game)" = bb03e0922134db5dbe5bd95d1d639d319f342416
           python3 - <<'PY'
           import hashlib, json
           from pathlib import Path
@@ -39,7 +39,7 @@ jobs:
           PY
           scope=full
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
-          python3 game/tools/run_validation.py --list-shards "$scope" | sed 's/^/shards=/' >> "$GITHUB_OUTPUT"
+          echo 'shards=["window-720-ko","window-720-en","window-1080-ko","window-1080-en"]' >> "$GITHUB_OUTPUT"
       - name: Gate matrix on exact engine import
         shell: bash
         run: |
@@ -115,8 +115,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD:game)" = a1038edb44924433d89f613a7022c233459f9287
-          python3 game/tools/run_validation.py --godot "$ZT_ENGINE" --scope "$SCOPE" --shard "$SHARD" --out evidence
+          test "$(git rev-parse HEAD:game)" = bb03e0922134db5dbe5bd95d1d639d319f342416
+          python3 game/tools/run_validation.py --godot "$ZT_ENGINE" --scope "$SCOPE" --shard "$SHARD" --case guide --out evidence
       - name: Print failed import diagnostics
         if: failure()
         shell: bash
