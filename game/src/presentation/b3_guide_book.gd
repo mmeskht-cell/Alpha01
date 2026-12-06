@@ -4,66 +4,77 @@ const Marks = preload("res://src/presentation/b3_marking_reference.gd")
 const Paper = preload("res://src/presentation/b3_paper_prop.gd")
 const BACKING := preload("res://assets/art/pa_f1/folio.png")
 
-# Native touch input is handled locally, without depending on desktop mouse
-# emulation or touchscreen detection. Mouse, wheel and keyboard remain native.
+# Use viewport-local touch capture. Mouse, wheel, scrollbar and keyboard keep
+# their standard GUI routing, including the native Button press/release cycle.
 class MakerScroll extends ScrollContainer:
-	var maker_rows: Array[Button] = []
-	var finger: int = -1
+	var finger := -1
 	var origin: Vector2
-	var initial_scroll: int = 0
-	var swiped: bool = false
-	var tapped_row: Button
+	var initial_scroll := 0
+	var swiped := false
+	var pressed_row: Button
 
-	func _inside(control: Control, at: Vector2) -> bool:
-		return Rect2(Vector2.ZERO, control.size).has_point(
-			control.get_global_transform_with_canvas().affine_inverse() * at)
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+			_cancel_touch()
+		elif what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE:
+			_cancel_touch()
 
-	func _row_at(at: Vector2) -> Button:
-		if not _inside(self, at):
-			return null
-		for row: Button in maker_rows:
-			if is_instance_valid(row) and row.is_visible_in_tree() and not row.disabled and _inside(row, at):
-				return row
-		return null
+	func _gui_input(event: InputEvent) -> void:
+		_route_pointer(event, self)
 
-	func _input(event: InputEvent) -> void:
-		if not is_visible_in_tree():
-			finger = -1
-			tapped_row = null
-			return
-		# Suppress only the duplicate emulated press. The viewport must still
-		# receive mouse motion and release to update hover and clear mouse focus.
-		if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION:
-			if event.button_index == MOUSE_BUTTON_LEFT and event.pressed and _inside(self, event.position):
-				get_viewport().set_input_as_handled()
+	func route_row(event: InputEvent, row: Button) -> void:
+		_route_pointer(event, row)
+
+	func _route_pointer(event: InputEvent, source: Control) -> void:
+		# Godot delivers an emulated mouse event before each real touch event.
+		# Consume the duplicate only after the viewport routes it to this list.
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			if event is InputEventMouseMotion or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+				source.accept_event()
 			return
 		if event is InputEventScreenTouch:
-			if event.pressed:
-				if finger != -1 or not _inside(self, event.position):
-					return
-				finger = event.index
-				origin = get_global_transform_with_canvas().affine_inverse() * event.position
-				initial_scroll = scroll_vertical
-				swiped = false
-				tapped_row = _row_at(event.position)
-				get_viewport().set_input_as_handled()
-			elif event.index == finger:
-				var row: Button = tapped_row
-				var tap: bool = not event.canceled and not swiped and is_instance_valid(row) and row == _row_at(event.position)
-				finger = -1
-				tapped_row = null
-				get_viewport().set_input_as_handled()
-				if tap:
-					row.grab_focus()
-					row.pressed.emit()
+			_touch_event(event, source)
 		elif event is InputEventScreenDrag and event.index == finger:
-			var delta: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position - origin
-			if delta.length() >= scroll_deadzone:
+			var delta := _list_position(event.position, source) - origin
+			if not swiped and delta.length() >= scroll_deadzone:
 				swiped = true
-				tapped_row = null
+				_cancel_row_press()
 			if swiped:
 				scroll_vertical = roundi(initial_scroll - delta.y)
-			get_viewport().set_input_as_handled()
+				source.accept_event()
+
+	func _touch_event(event: InputEventScreenTouch, source: Control) -> void:
+		if event.pressed:
+			if finger != -1:
+				source.accept_event()
+				return
+			finger = event.index
+			origin = _list_position(event.position, source)
+			initial_scroll = scroll_vertical
+			swiped = false
+			pressed_row = source as Button
+		elif event.index == finger:
+			var outside := not Rect2(Vector2.ZERO, size).has_point(_list_position(event.position, source))
+			outside = outside or not Rect2(Vector2.ZERO, source.size).has_point(event.position)
+			if swiped or outside or event.canceled:
+				_cancel_row_press()
+				source.accept_event()
+			finger = -1
+			pressed_row = null
+		else:
+			source.accept_event()
+
+	func _list_position(at: Vector2, source: Control) -> Vector2:
+		return get_global_transform_with_canvas().affine_inverse() * (source.get_global_transform_with_canvas() * at)
+
+	func _cancel_row_press() -> void:
+		if is_instance_valid(pressed_row):
+			pressed_row.notification(NOTIFICATION_SCROLL_BEGIN)
+
+	func _cancel_touch() -> void:
+		_cancel_row_press()
+		finger = -1
+		pressed_row = null
 
 var chapter := ""
 var category := 0
@@ -100,7 +111,7 @@ func draw_marking(parent: VBoxContainer, language: String, picker: Callable, red
 	menu.accessibility_name = "품목군" if language=="ko" else "Product group"
 	var scroll := MakerScroll.new()
 	scroll.name = "rx_paf1_mark_scroll"
-	scroll.custom_minimum_size.y = 210
+	scroll.custom_minimum_size.y = 198
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	scroll.follow_focus = true
@@ -131,7 +142,7 @@ func draw_marking(parent: VBoxContainer, language: String, picker: Callable, red
 		Paper.ink_action(button,true)
 		rows.add_child(button)
 		options.append(button)
-		scroll.maker_rows.append(button)
+		button.gui_input.connect(scroll.route_row.bind(button))
 		button.pressed.connect(_choose_mark.bind(entry,button,options,scroll,preview,language))
 	var active: Dictionary = {}
 	for row: Dictionary in makers:
@@ -154,8 +165,6 @@ func _restore_scroll(scroll: ScrollContainer, selection_category: int, restored:
 
 func _choose_mark(entry: Dictionary,button: Button,options: Array[Button],scroll: ScrollContainer,
 		preview: VBoxContainer,language: String) -> void:
-	# MakerScroll separates a tap from a swipe before selection.
-	# Rows have only selection actions and are never drag sources.
 	selected = str(entry.id)
 	scroll_row = scroll.scroll_vertical
 	for option: Button in options:

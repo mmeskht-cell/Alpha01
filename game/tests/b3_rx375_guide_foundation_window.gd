@@ -225,7 +225,7 @@ func _check_text_ghost(source: Control) -> bool:
 func _pa_f1_reference_routes(size: Vector2i) -> bool:
 	if not await rx_press("rx_inspect"): return false
 	var before: Dictionary = host.session.snapshot()
-	if not await _choose_printed_option("rx375_chapter_index","marking"): return false
+	if not await _choose_pa_option("rx375_chapter_index","marking"): return false
 	var counter: Control = host.rx_counter
 	var generation: int = counter.get("_drag_generation")
 	var scroll := _control("rx_paf1_mark_scroll") as ScrollContainer
@@ -238,17 +238,29 @@ func _pa_f1_reference_routes(size: Vector2i) -> bool:
 	if not check(focus!=null and focus!=first and scroll.is_ancestor_of(focus),
 		"keyboard stays within the navigable maker list"): return false
 
-	var wheel := InputEventMouseButton.new()
-	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
-	wheel.pressed = true
-	wheel.factor = 4.0
-	wheel.position = _point(scroll)
-	wheel.global_position = wheel.position
-	root.push_input(wheel,true)
+	if not await _activate_native_window(): return false
+	if not await _pointer(_point(scroll)): return false
+	if not check(OS.execute("xdotool", ["click","5"])==0,"native wheel delivers paired press and release"): return false
 	await frames()
 	if not check(scroll.scroll_vertical>0 and counter.get("_drag_generation")==generation and not root.gui_is_dragging(),
 		"wheel changes only the independent list"): return false
+	var wheel_position := scroll.scroll_vertical
+	var bar := scroll.get_v_scroll_bar()
+	var bar_end := bar.get_global_transform_with_canvas() * Vector2(bar.size.x*0.5,bar.size.y*0.9)
+	if not await _pointer(bar_end): return false
+	_left(bar_end,true)
+	await process_frame
+	_left(bar_end,false)
+	await frames()
+	if not check(scroll.scroll_vertical>wheel_position and host.session.snapshot()==before
+		and counter.get("_drag_generation")==generation,"scrollbar changes only the list"): return false
 	var book = counter.get("_guide_book")
+	var touch_at := _point(scroll)
+	_maker_touch(touch_at,0,true)
+	await process_frame
+	_maker_touch(touch_at,0,false,true)
+	await frames()
+	if not check(book.selected.is_empty(),"cancelled touch does not activate a native row"): return false
 	if not await _swipe_makers(scroll): return false
 	if not check(book.selected.is_empty() and counter.get("_drag_generation")==generation
 		and host.session.snapshot()==before and not root.gui_is_dragging(),"swipe never selects or files a maker"): return false
@@ -256,18 +268,44 @@ func _pa_f1_reference_routes(size: Vector2i) -> bool:
 	if not check(chosen!=null,"last entry is reachable by scrolling"): return false
 	scroll.ensure_control_visible(chosen)
 	await frames()
+	var activations := [0]
+	chosen.pressed.connect(func()->void: activations[0] += 1)
 	if not await _touch(str(chosen.name)): return false
+	if not check(activations[0]==1,"a touch tap activates the native maker button exactly once"): return false
 	var scroll_position := scroll.scroll_vertical
 	if not check(book.selected=="precision_intl" and _control("rx_paf1_reference_image")!=null,
 		"explicit choice opens a large public plate"): return false
+	var start := _point(chosen)
+	var deposit := _point(_control("rx371_deposit"))
+	if not await _pointer(start): return false
+	_left(start,true)
+	var attempted_drag := false
+	for step: int in range(1,7):
+		var at := start.lerp(deposit,float(step)/6.0)
+		if not await _pointer(at,MOUSE_BUTTON_MASK_LEFT): return false
+		attempted_drag = attempted_drag or root.gui_is_dragging()
+	_left(deposit,false)
+	await frames()
+	if not check(not attempted_drag and host.session.snapshot()==before and book.selected=="precision_intl",
+		"dragging a public row toward the folder creates no drag source or observation"): return false
 	if not check(not counter.call("_accept_guide_drop",Vector2.ZERO,
 		{"rx_drag":"guide_to_deck","id":"rx_paf1_maker_precision_intl","scope":counter.get("_scope")},"",""),
-		"public maker row cannot masquerade as a filed observation"): return false
+		"drop validator rejects an unknown public reference payload"): return false
 	await capture("paf1_public_mark_comparison",size)
 	if not await _click_post_touch_gaze("rx_inspect_close"): return false
 	if not check(not counter.looking_down() and visible_action("rx_inspect"),"mouse gaze closes after a touch selection"): return false
 	if not await _click_post_touch_gaze("rx_inspect"): return false
 	if not check(counter.looking_down(),"mouse gaze reopens after a touch selection"): return false
+	var held_at := _point(_control("rx_paf1_mark_scroll"))
+	_maker_touch(held_at,0,true)
+	await process_frame
+	await counter_key(KEY_SPACE)
+	if not check(not counter.looking_down(),"keyboard closes the guide during an active touch"): return false
+	_maker_touch(held_at,0,false)
+	await frames()
+	if not await _click_post_touch_gaze("rx_inspect"): return false
+	if not check(counter.looking_down() and book.selected=="precision_intl"
+		and host.session.snapshot()==before,"remount drops the old touch without changing selection or authority"): return false
 	var original: Dictionary = counter.get("_view").duplicate(true)
 	var translated := original.duplicate(true)
 	translated.language = "en" if original.language=="ko" else "ko"
@@ -281,15 +319,21 @@ func _pa_f1_reference_routes(size: Vector2i) -> bool:
 	await frames()
 	var groups := GUIDE_MARKS.categories()
 	for category: int in groups.size():
-		if not await _choose_printed_option("rx_paf1_categories",str(category)): return false
+		if not await _choose_pa_option("rx_paf1_categories",str(category)): return false
 		for maker: Dictionary in groups[category].makers:
 			if not check(_control("rx_paf1_maker_"+str(maker.id))!=null,"public access to "+str(maker.id)): return false
-	if not _layout(["rx_paf1_guide_title","rx_paf1_reference_caption"],
+	if not await _choose_pa_option("rx_paf1_categories","0"): return false
+	var long_row := _control("rx_paf1_maker_precision_intl") as Button
+	scroll = _control("rx_paf1_mark_scroll") as ScrollContainer
+	scroll.ensure_control_visible(long_row)
+	await frames()
+	if not await rx_press(str(long_row.name)): return false
+	if not _layout(["rx_paf1_guide_title","rx_paf1_reference_caption","rx_paf1_reference_note"],
 		["rx375_chapter_index","rx_paf1_categories","rx375_observation_index"]): return false
 
-	if not await _choose_printed_option("rx375_chapter_index","surface"): return false
+	if not await _choose_pa_option("rx375_chapter_index","surface"): return false
 	for family: String in GUIDE_SURFACE.REFERENCE_ONLY:
-		if not await _choose_printed_option("rx375_material_index",family): return false
+		if not await _choose_pa_option("rx375_material_index",family): return false
 		for grade: String in GRADES:
 			var sample := _control("rx375_wear_print_"+grade) as TextureRect
 			if not check(sample!=null and sample.texture!=null and not sample.has_meta("guide_origin"),
@@ -310,6 +354,7 @@ func _pa_f1_reference_routes(size: Vector2i) -> bool:
 		_control("rx371_deposit")): return false
 	if not check(visible_action("rx371_deck_fact_batch_detail") and _money_unchanged(observed,host.session.snapshot()),
 		"only the acquired marking files through existing fact authority"): return false
+	if not await _choose_pa_option("rx375_chapter_index","marking"): return false
 	await capture("paf1_acquired_mark_filed",size)
 	var moved := original.duplicate(true)
 	moved.item = "paf1_other_fixture"
@@ -319,65 +364,85 @@ func _pa_f1_reference_routes(size: Vector2i) -> bool:
 	host.refresh()
 	return check(reset,"different item resets the local guide state")
 
-# Unlike a mouse-only navigation route, touch injection changes the pointer
-# source. Synchronize the real window cursor and deliver a normal motion
-# before pressing. Never invoke the button callback directly.
+# Use a real popup and key events so no picker selection signal is synthesized.
+func _choose_pa_option(id: String, key: String) -> bool:
+	var picker := _control(id) as OptionButton
+	if not check(picker!=null and picker.is_visible_in_tree(),"native option available "+id): return false
+	var popup := picker.get_popup()
+	var index := -1
+	for i: int in picker.item_count:
+		if str(popup.get_item_metadata(i))==key:
+			index = i
+			break
+	if not check(index>=0,"printed native option "+key): return false
+	if not await rx_press(id): return false
+	if not check(popup.visible,"picker opens its real popup "+id): return false
+	for step: int in picker.item_count:
+		if popup.get_focused_item()==index: break
+		await counter_key(KEY_DOWN)
+	if not check(popup.get_focused_item()==index,"keyboard targets "+key): return false
+	await counter_key(KEY_ENTER)
+	var updated := _control(id) as OptionButton
+	return check(updated!=null and updated.selected>=0
+		and str(updated.get_popup().get_item_metadata(updated.selected))==key,
+		"native picker activates "+key)
+
+func _activate_native_window() -> bool:
+	# Bare Xvfb has no window manager to assign direct X focus. A focus
+	# transition inside the first click drops the viewport's mouse capture.
+	var xid := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE,root.get_window_id())
+	var status := OS.execute("xdotool",["windowfocus","--sync",str(xid)])
+	await frames()
+	return check(status==0 and root.has_focus(),"native client has direct focus before mouse input")
+
 func _click_post_touch_gaze(id: String) -> bool:
 	var button := _control(id) as Button
 	if not check(button!=null and button.is_visible_in_tree() and not button.disabled,
 		"navigation control visible "+id): return false
 	var at := _point(button)
-	if not check(root.get_visible_rect().has_point(at),"post-touch gaze pointer inside viewport"): return false
-	if not check(await _pointer(at),"native mouse moves to gaze after touch"): return false
+	if not check(root.get_visible_rect().has_point(at) and await _pointer(at),
+		"native pointer reaches gaze after touch"): return false
 	var hovered := root.gui_get_hovered_control()
-	print("PAF1_GAZE_POINTER id=",id," at=",at," actual=",root.get_mouse_position(),
-		" hover=",str(hovered.get_path()) if is_instance_valid(hovered) else "none",
-		" mask=",Input.get_mouse_button_mask()," down=",host.rx_counter.looking_down())
 	if not check(hovered==button or (is_instance_valid(hovered) and button.is_ancestor_of(hovered)),
-		"native pointer actually hits gaze button "+id): return false
-	# Exercise the actual X11 mouse device, not Viewport.push_input after
-	# Input.parse_input_event touch emulation. Observe delivery without
-	# invoking any product callback or changing focus by hand.
+		"native pointer hits gaze button "+id): return false
+	var deliveries := [0,0]
 	button.gui_input.connect(func(event: InputEvent)->void:
-		if event is InputEventMouseButton:
-			print("PAF1_GAZE_GUI id=",id," event=",event.as_text()," device=",event.device))
-	button.button_down.connect(func()->void: print("PAF1_GAZE_BUTTON_DOWN id=",id))
-	button.button_up.connect(func()->void: print("PAF1_GAZE_BUTTON_UP id=",id))
-	button.pressed.connect(func()->void: print("PAF1_GAZE_PRESSED id=",id))
-	var output: Array = []
-	var press_status := OS.execute("xdotool",PackedStringArray(["mousedown","1"]),output,true)
-	await create_timer(0.12).timeout
-	print("PAF1_GAZE_AFTER_DOWN id=",id," mask=",Input.get_mouse_button_mask(),
-		" alive=",is_instance_valid(button))
-	var release_status := OS.execute("xdotool",PackedStringArray(["mouseup","1"]),output,true)
-	await create_timer(0.12).timeout
-	await frames()
-	print("PAF1_GAZE_RESULT id=",id," down=",host.rx_counter.looking_down(),
-		" mask=",Input.get_mouse_button_mask()," x11=",press_status,"/",release_status," output=",output)
-	return check(press_status==0 and release_status==0,"native X11 mouse press and release "+id)
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+			deliveries[0 if event.pressed else 1] += 1)
+	var pressed_status := OS.execute("xdotool",["mousedown","1"])
+	await create_timer(0.08).timeout
+	var released_status := OS.execute("xdotool",["mouseup","1"])
+	await create_timer(0.08).timeout
+	return check(pressed_status==0 and released_status==0 and deliveries==[1,1],
+		"gaze receives exactly one native mouse press and release "+id)
+
+func _maker_touch(at: Vector2, finger: int, down: bool, canceled: bool=false) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = root.get_screen_transform()*at
+	event.index = finger
+	event.pressed = down
+	event.canceled = canceled
+	Input.parse_input_event(event)
 
 func _swipe_makers(scroll: ScrollContainer) -> bool:
 	scroll.scroll_vertical = 0
 	await frames()
 	var transform := root.get_screen_transform()
 	var start := _point(scroll)+Vector2(0,60)
-	var press := InputEventScreenTouch.new()
-	press.index = 0
-	press.position = transform*start
-	press.pressed = true
-	Input.parse_input_event(press)
-	var position_at := press.position
+	var second := start-Vector2(50,0)
+	_maker_touch(start,0,true)
+	_maker_touch(second,1,true)
+	await process_frame
+	var previous := transform*start
 	for step: int in range(1,7):
 		var move := InputEventScreenDrag.new()
 		move.index = 0
 		move.position = transform*(start-Vector2(0,22*step))
-		move.relative = move.position-position_at
-		position_at = move.position
+		move.relative = move.position-previous
+		previous = move.position
 		Input.parse_input_event(move)
 		await process_frame
-	var release := InputEventScreenTouch.new()
-	release.index = 0
-	release.position = position_at
-	Input.parse_input_event(release)
+	_maker_touch(second,1,false)
+	_maker_touch(start-Vector2(0,132),0,false)
 	await frames()
-	return check(scroll.scroll_vertical>0,"touch swipe scrolls the maker list")
+	return check(scroll.scroll_vertical>0,"primary finger swipes with another finger on the maker list")
