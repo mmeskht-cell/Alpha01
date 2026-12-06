@@ -335,13 +335,26 @@ func _click_post_touch_gaze(id: String) -> bool:
 		" mask=",Input.get_mouse_button_mask()," down=",host.rx_counter.looking_down())
 	if not check(hovered==button or (is_instance_valid(hovered) and button.is_ancestor_of(hovered)),
 		"native pointer actually hits gaze button "+id): return false
-	_left(at,true)
-	await process_frame
-	_left(at,false)
+	# Exercise the actual X11 mouse device, not Viewport.push_input after
+	# Input.parse_input_event touch emulation. Observe delivery without
+	# invoking any product callback or changing focus by hand.
+	button.gui_input.connect(func(event: InputEvent)->void:
+		if event is InputEventMouseButton:
+			print("PAF1_GAZE_GUI id=",id," event=",event.as_text()," device=",event.device))
+	button.button_down.connect(func()->void: print("PAF1_GAZE_BUTTON_DOWN id=",id))
+	button.button_up.connect(func()->void: print("PAF1_GAZE_BUTTON_UP id=",id))
+	button.pressed.connect(func()->void: print("PAF1_GAZE_PRESSED id=",id))
+	var output: Array = []
+	var press_status := OS.execute("xdotool",PackedStringArray(["mousedown","1"]),output,true)
+	await create_timer(0.12).timeout
+	print("PAF1_GAZE_AFTER_DOWN id=",id," mask=",Input.get_mouse_button_mask(),
+		" alive=",is_instance_valid(button))
+	var release_status := OS.execute("xdotool",PackedStringArray(["mouseup","1"]),output,true)
+	await create_timer(0.12).timeout
 	await frames()
 	print("PAF1_GAZE_RESULT id=",id," down=",host.rx_counter.looking_down(),
-		" mask=",Input.get_mouse_button_mask())
-	return true
+		" mask=",Input.get_mouse_button_mask()," x11=",press_status,"/",release_status," output=",output)
+	return check(press_status==0 and release_status==0,"native X11 mouse press and release "+id)
 
 func _swipe_makers(scroll: ScrollContainer) -> bool:
 	scroll.scroll_vertical = 0
