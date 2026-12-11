@@ -1,0 +1,6 @@
+{
+  "status": "withheld_pending_data_audit",
+  "public_archives": [],
+  "original_input_sha256": "b0c70d849eca078a0e1cf9a4f7b47fd40b7435663f6f84de6725f84724500428",
+  "reason": "restricted competition input may be present in compressed archives; private lossless backup verified"
+}

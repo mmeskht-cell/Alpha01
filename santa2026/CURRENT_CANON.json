@@ -1,0 +1,24 @@
+{
+  "project": "SANTA 2026 Elf Calculator",
+  "founding_date": "2026-12-11",
+  "repository": "mmeskht-cell/Alpha01",
+  "branch": "santa2026/canon",
+  "scope": "santa2026/",
+  "visibility": "public; owner approved",
+  "objective": "official final rank #1",
+  "intermediate_instruction_target": 130000,
+  "incumbent": {
+    "instructions": 186664,
+    "valid_puzzles": 1000,
+    "total_puzzles": 1000,
+    "validation": "recorded founding local validator result; independent replay pending",
+    "official_submission": false,
+    "official_rank": null,
+    "input_sha256": "b0c70d849eca078a0e1cf9a4f7b47fd40b7435663f6f84de6725f84724500428",
+    "candidate_sha256": "c63e2b6f05c72a63686222223845d260aca0c3db69abffdd71116b05d50562b5"
+  },
+  "archive_manifest": "ARCHIVES.json",
+  "handoff": "HANDOFF.md",
+  "status": "public_metadata_only_restricted_archive_quarantined",
+  "external_candidate_124917": "unresolved provenance/rights; excluded"
+}

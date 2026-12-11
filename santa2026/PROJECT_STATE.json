@@ -1,0 +1,9 @@
+{
+  "status": "RESTRICTED_DATA_QUARANTINED",
+  "baseline": 186664,
+  "official_rank": "unknown",
+  "next": "independent replay and R01 validation in restricted environment",
+  "public_archive": "removed from current Santa refs; historical SHA access and caches not verified removed",
+  "scope": "Santa only; no official submission or paid computing",
+  "research_expansion_gate": "15% pilot reduction preferred"
+}
